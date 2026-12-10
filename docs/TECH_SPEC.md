@@ -1,6 +1,6 @@
 # moa — Technical Specification
 
-> PRD에서 정의한 MVP를 구현하기 위한 기술 및 데이터 설계 문서. 디자인 토큰과 UI 규칙은 `DESIGN.md`, 결정 근거는 `decisions.md`를 참고한다.
+> PRD에서 정의한 MVP를 구현하기 위한 기술 및 데이터 설계 문서. API 계약은 `API.md`, 디자인 토큰과 UI 규칙은 `DESIGN.md`, 결정 근거는 `decisions.md`를 참고한다.
 
 ## 1. 기술 스택
 

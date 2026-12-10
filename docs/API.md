@@ -1,0 +1,314 @@
+# moa — API 명세
+
+> Route Handlers(`src/app/api/**`)의 계약. 조회 로직은 `server/services`에 있고 서버 prefetch와 Route Handler가 같은 함수를 쓴다(`TECH_SPEC.md` §6). 결정 근거는 `decisions.md`.
+
+## 1. 공통 규칙
+
+### 요청·응답
+
+- 모든 응답은 JSON(`application/json; charset=utf-8`). 204는 본문 없음.
+- 변경 요청(`POST`, `PUT`, `PATCH`, `DELETE`에 본문이 있는 경우)은 `Content-Type: application/json`만 받는다. 아니면 415.
+- 필드 이름은 camelCase.
+- ID는 UUID 문자열.
+- 학습일·복습일 같은 날짜는 `"YYYY-MM-DD"`(KST 기준 달력 날짜), 시각은 ISO 8601 UTC(`"2026-12-11T03:20:00.000Z"`).
+- 학습 시간은 분 단위 정수(`durationMinutes`), 미입력은 `null`.
+- 이해도는 `1`~`5` 또는 `null`.
+
+### 인증·권한
+
+- 세션은 Better Auth 쿠키(`SameSite=Lax`). 세션이 없으면 401.
+- 모든 리소스는 현재 사용자 소유만 접근한다. 다른 사용자의 리소스는 존재 여부를 숨기기 위해 **404**로 응답한다.
+- 테스트 계정(`isDemo`)이 막힌 동작(계정 정보 변경, 계정 삭제)을 요청하면 403 `DEMO_FORBIDDEN`.
+
+### 오류 형식
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "입력값을 확인해 주세요.",
+    "fields": { "title": "200자 이하로 입력해 주세요." }
+  }
+}
+```
+
+| 상태 | code | 상황 |
+| --- | --- | --- |
+| 400 | `BAD_REQUEST` | JSON 파싱 실패, 알 수 없는 쿼리 값 |
+| 401 | `UNAUTHENTICATED` | 세션 없음·만료 |
+| 403 | `DEMO_FORBIDDEN` | 테스트 계정 제한 동작 |
+| 404 | `NOT_FOUND` | 없음 또는 타인 소유 |
+| 409 | `STALE_WRITE` | 기록 수정 시 `expectedUpdatedAt` 불일치 |
+| 409 | `DUPLICATE_NAME` | 분야명 중복(`lower(trim(name))` 기준) |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | JSON이 아닌 변경 요청 |
+| 422 | `VALIDATION_FAILED` | Zod 검증 실패, `fields`에 필드별 메시지 |
+| 429 | `RATE_LIMITED` | 가입·로그인·재설정·테스트 계정 로그인 제한 초과. `Retry-After` 헤더 |
+| 500 | `INTERNAL` | 그 외. 메시지에 내부 정보와 본문 데이터를 넣지 않는다 |
+
+### 페이지네이션
+
+- 페이지 번호 방식: `page`(1부터, 기본 1), 페이지 크기 20 고정.
+- 응답: `{ "items": [...], "page": 1, "pageSize": 20, "total": 24, "totalPages": 2 }`.
+
+## 2. 공통 타입
+
+```ts
+type ISODate = string;      // "2026-12-11"
+type ISODateTime = string;  // "2026-12-11T03:20:00.000Z"
+type CategoryColor = 'sage' | 'peach' | 'honey' | 'sky' | 'lavender' | 'rose' | 'teal' | 'clay';
+
+type CategoryRef = { id: string; name: string; color: CategoryColor };
+type TagRef = { id: string; name: string };
+
+type EditorDocument = {
+  type: 'doc';
+  version: 1;
+  blocks: unknown[];        // BlockNote 블록, 서버에서 허용 블록 타입 검증
+};
+
+type JournalSummary = {
+  id: string;
+  title: string;            // 빈 문자열 가능 (화면에서 "제목 없음")
+  studyDate: ISODate;
+  durationMinutes: number | null;
+  category: CategoryRef | null;
+  tags: TagRef[];
+  understanding: { initial: number | null; current: number | null };
+  review: { nextReviewDate: ISODate; overdueDays: number } | null;  // 일정 없으면 null
+  updatedAt: ISODateTime;
+};
+
+type JournalDetail = JournalSummary & {
+  content: EditorDocument;
+  createdAt: ISODateTime;
+  reviewSessions: ReviewSession[];   // 최신순
+};
+
+type ReviewSession = {
+  id: string;
+  reviewedAt: ISODateTime;
+  understandingLevel: number | null;
+  memo: string | null;
+  nextReviewDate: ISODate | null;    // 복습 종료면 null
+};
+```
+
+`understanding.current` = 최신 복습 세션의 이해도, 없으면 `initial`. `overdueDays` = `max(0, 오늘(KST) - nextReviewDate)`.
+
+## 3. 인증
+
+Better Auth 핸들러: `/api/auth/[...all]`. 클라이언트는 Better Auth 클라이언트 SDK로 호출한다.
+
+| 동작 | 경로 (Better Auth) | 비고 |
+| --- | --- | --- |
+| 이메일 가입 | `POST /api/auth/sign-up/email` | rate limit |
+| 이메일 로그인 | `POST /api/auth/sign-in/email` | rate limit |
+| OAuth 로그인 | `POST /api/auth/sign-in/social` | Google, GitHub. 프리뷰에서 비활성 |
+| 로그아웃 | `POST /api/auth/sign-out` | 클라이언트는 `queryClient.clear()` |
+| 재설정 메일 | `POST /api/auth/request-password-reset` | 존재 여부와 무관하게 같은 응답 |
+| 비밀번호 재설정 | `POST /api/auth/reset-password` | |
+| 비밀번호 변경 | `POST /api/auth/change-password` | 테스트 계정 403 |
+| 연결 계정 목록 | `GET /api/auth/list-accounts` | |
+
+실제 경로 이름은 설치한 Better Auth 버전 문서를 기준으로 확인하고 이 표를 맞춘다.
+
+### 테스트 계정 로그인
+
+`POST /api/demo/session` → 204, 테스트 계정 세션 쿠키 설정. 본문 없음. IP 기준 rate limit.
+
+## 4. 기록
+
+### `GET /api/journals`
+
+| 쿼리 | 타입 | 설명 |
+| --- | --- | --- |
+| `page` | number | 기본 1 |
+| `q` | string | 제목 부분 일치(`ILIKE`), 1~100자 |
+| `from`, `to` | ISODate | 학습일 범위(포함). 하루만: 같은 날짜 |
+| `categoryId` | UUID \| `"none"` | `"none"` = 미분류 |
+| `tagId` | UUID | |
+| `sort` | `"studyDate"` \| `"updatedAt"` | 기본 `studyDate` (내림차순) |
+
+응답 200: `Paginated<JournalSummary>`. 같은 학습일 안에서는 `createdAt` 내림차순.
+
+### `POST /api/journals`
+
+```ts
+type JournalInput = {
+  title: string;                    // 0~200자, 앞뒤 공백 제거
+  studyDate: ISODate;
+  durationMinutes: number | null;   // 0~1440
+  categoryId: string | null;
+  tagNames: string[];               // 0~10개, 각 1~50자. 없는 태그는 생성(대소문자·공백 무시 중복 매칭)
+  understandingLevel: number | null;
+  content: EditorDocument;          // 직렬화 크기 1MB 이하
+  review: { nextReviewDate: ISODate } | null;   // null = 복습 안 함
+};
+```
+
+응답 201: `{ journal: JournalDetail; isFirstJournal: boolean }`. `isFirstJournal`이 true면 축하 카드를 보여준다.
+
+### `GET /api/journals/:id`
+
+응답 200: `JournalDetail`.
+
+### `PATCH /api/journals/:id`
+
+본문: `Partial<JournalInput> & { expectedUpdatedAt: ISODateTime }`. `review`는 이 엔드포인트에서 받지 않는다(§6).
+
+- `expectedUpdatedAt`이 현재 값과 다르면 409 `STALE_WRITE`, 본문 `{ error, current: { updatedAt } }`.
+- `tagNames`를 보내면 태그 연결 전체를 교체한다.
+
+응답 200: `JournalDetail`.
+
+### `DELETE /api/journals/:id`
+
+하드 삭제. 태그 연결·복습 일정·복습 이력 CASCADE. 응답 204.
+
+## 5. 캘린더
+
+### `GET /api/calendar?month=2026-12`
+
+```ts
+type CalendarMonth = {
+  month: string;   // "2026-12"
+  days: { date: ISODate; count: number; totalMinutes: number; categoryColors: (CategoryColor | 'none')[] }[];
+};
+```
+
+기록이 있는 날만 담는다. `categoryColors`는 그날 기록 순서대로 최대 3개, 화면의 +N은 `count`로 계산. 날짜 선택 시 목록은 `GET /api/journals?from=D&to=D`.
+
+## 6. 복습
+
+### `GET /api/reviews`
+
+| 쿼리 | 값 |
+| --- | --- |
+| `tab` | `"today"` (지연 + 오늘 예정, 기본) \| `"upcoming"` (내일 이후) \| `"done"` (복습 이력) |
+| `page` | `upcoming`, `done`만 |
+
+- `today`: `{ items: JournalSummary[], overdueCount: number, todayCount: number }`. 지연 먼저, 각 그룹은 예정일 오름차순.
+- `upcoming`: `Paginated<JournalSummary>`, 예정일 오름차순. 주 단위 묶음은 클라이언트에서.
+- `done`: `Paginated<{ session: ReviewSession; journal: { id: string; title: string; category: CategoryRef | null } }>`, `reviewedAt` 내림차순.
+
+### `PUT /api/journals/:id/review-schedule`
+
+본문 `{ "nextReviewDate": ISODate }`. 일정 생성 또는 변경(upsert). 응답 200 `{ nextReviewDate }`.
+
+### `DELETE /api/journals/:id/review-schedule`
+
+복습 안 함. 응답 204.
+
+### `POST /api/journals/:id/review-sessions`
+
+```ts
+type ReviewSessionInput = {
+  understandingLevel: number | null;
+  memo: string | null;              // 0~1000자
+  nextReviewDate: ISODate | null;   // null = 복습 끝내기
+};
+```
+
+한 트랜잭션에서 세션 INSERT → 일정 upsert(날짜) 또는 삭제(null). 응답 201:
+
+```ts
+{ session: ReviewSession; isFirstReview: boolean }   // isFirstReview: 이 사용자의 첫 복습이면 true (축하 화면)
+```
+
+## 7. 대시보드
+
+### `GET /api/dashboard`
+
+```ts
+type Dashboard = {
+  isNewUser: boolean;   // 기록 0개
+  today: { minutes: number; count: number };
+  week: { minutes: number; daily: { date: ISODate; minutes: number; count: number }[] };  // 월~일 7개
+  review: { todayCount: number; overdueCount: number; top: JournalSummary[] };            // 최대 3
+  recent: JournalSummary[];  // 최대 5, createdAt 내림차순
+};
+```
+
+## 8. 분석
+
+### `GET /api/analytics`
+
+| 쿼리 | 값 |
+| --- | --- |
+| `preset` | `"week"` \| `"month"` \| `"30d"` \| `"custom"` (기본 `week`) |
+| `from`, `to` | `custom`일 때 필수, 최대 366일 |
+
+```ts
+type Totals = { minutes: number; studyDays: number; count: number };
+type Analytics = {
+  range: { from: ISODate; to: ISODate };
+  previousRange: { from: ISODate; to: ISODate };
+  totals: Totals;
+  previous: Totals | null;        // 이전 기간 전체가 가입 전이면 null (비교 줄 숨김)
+  daily: { date: ISODate; minutes: number; count: number }[];   // 범위의 모든 날짜, 빈 날 0
+  byCategory: { category: CategoryRef | null; minutes: number; ratio: number; count: number }[];  // null = 미분류, minutes 내림차순
+};
+```
+
+- `minutes`는 `durationMinutes`가 있는 기록만 합산. `studyDays`와 `count`는 시간 미입력 기록도 포함(`TECH_SPEC.md` §8).
+- `ratio`는 0~1, 합이 1이 되도록 최대 잔여 방식으로 반올림. 기간 학습 시간이 0이면 모두 0.
+- 증감률 계산과 0 나누기 처리는 클라이언트 표시 로직에서(`previous` 값이 0이면 "-").
+
+## 9. 분야·태그
+
+### `GET /api/categories`
+
+응답 200: `(CategoryRef & { journalCount: number })[]`, 이름순.
+
+### `POST /api/categories`
+
+본문 `{ name: string (1~50자), color: CategoryColor }`. 중복이면 409 `DUPLICATE_NAME`. 응답 201 `CategoryRef`.
+
+### `PATCH /api/categories/:id`
+
+본문 `{ name?, color? }`. 응답 200 `CategoryRef`.
+
+### `DELETE /api/categories/:id`
+
+연결된 기록은 미분류(`category_id = NULL`). 응답 204.
+
+### `GET /api/tags?q=re`
+
+자동완성. 이름 앞부분 일치(대소문자 무시) 최대 10개. 응답 200 `TagRef[]`. 태그 생성은 기록 저장의 `tagNames`로만 한다. 태그 관리 화면과 삭제 API는 MVP 범위 밖이다.
+
+## 10. 계정
+
+| 메서드 | 경로 | 본문 | 응답 |
+| --- | --- | --- | --- |
+| GET | `/api/me` | — | `{ id, email, name, isDemo, hasPassword }` |
+| PATCH | `/api/me` | `{ name: string (1~30자) }` | 200 `me`. 테스트 계정 허용 |
+| DELETE | `/api/me` | `{ confirmEmail: string }` | 204, 세션 종료. 이메일 불일치 422, 테스트 계정 403 |
+
+## 11. 크론
+
+`GET /api/cron/demo-reset` — Vercel Cron 전용. `Authorization: Bearer ${CRON_SECRET}`가 아니면 401. 테스트 계정 데이터를 지우고 시드를 다시 넣는다. 프로덕션에서만 스케줄 등록. 응답 200 `{ ok: true }`.
+
+## 12. TanStack Query 키와 무효화
+
+| 키 | 데이터 |
+| --- | --- |
+| `['me']` | 계정 |
+| `['journals', 'list', params]` | 목록 |
+| `['journals', 'detail', id]` | 상세 |
+| `['calendar', month]` | 캘린더 |
+| `['reviews', tab, page]` | 복습 |
+| `['dashboard']` | 대시보드 |
+| `['analytics', params]` | 분석 |
+| `['categories']` | 분야 |
+| `['tags', q]` | 태그 자동완성 |
+
+| 변경 | 무효화 |
+| --- | --- |
+| 기록 생성·수정·삭제 | `journals`, `calendar`, `reviews`, `dashboard`, `analytics`, `categories`(기록 수), `tags` |
+| 복습 일정 변경·복습 완료 | `journals`, `reviews`, `dashboard` |
+| 분야 생성·수정 | `categories`, `journals`, `calendar`, `analytics` |
+| 분야 삭제 | 위와 같음 + `dashboard` |
+| 이름 변경 | `me` |
+| 로그아웃·계정 삭제 | `queryClient.clear()` |
+
+query key에는 사용자 ID를 넣지 않는다. QueryClient는 브라우저 세션마다 만들고, 로그아웃 시 비운다(`TECH_SPEC.md` §6).

@@ -1,0 +1,37 @@
+# moa
+
+학습 기록 → 복습 → 분석을 돕는 개인 학습 다이어리. 1차 목적은 포트폴리오.
+
+## 문서 (작업 전 해당 문서를 먼저 읽는다)
+
+- `docs/PRD.md` — 범위(P0/P1)와 완료 기준
+- `docs/TECH_SPEC.md` — 스택, 데이터 모델, 캐싱·저장·분석 규칙
+- `docs/API.md` — Route Handler 계약, 오류 형식, query key·무효화
+- `docs/DESIGN.md` — 디자인 토큰, 컴포넌트, 마스코트 규칙
+- `docs/SCREENS.md` — 화면별 구성과 상태
+- `docs/TASKS.md` — 작업 순서와 완료 기준
+- `docs/decisions.md` — 결정 근거. 결정을 바꾸면 여기에 새 항목 추가
+
+## 스택
+
+Next.js App Router · TypeScript strict · Tailwind + shadcn/ui · BlockNote · TanStack Query · Prisma + PostgreSQL(Neon, 로컬 Docker) · Better Auth · Resend · Recharts · next-themes · Vitest + Playwright
+
+## 반드시 지킬 것
+
+- **소유권:** repository·service 함수는 `userId`를 필수 인자로 받고 모든 쿼리 조건에 넣는다. 타인 리소스는 404. RLS에 기대지 않는다.
+- **데이터 흐름:** Server Actions를 쓰지 않는다. 변경은 Route Handler + `useMutation`. 서버 컴포넌트는 service를 직접 호출해 prefetch하고, 자기 API로 HTTP 요청하지 않는다.
+- **API 계약:** 오류 형식·상태 코드·무효화는 `docs/API.md`를 따른다. 계약을 바꾸면 문서도 같은 커밋에서 고친다.
+- **날짜:** "오늘"과 기간 경계는 `lib/dates`의 `timeZone` 인자 유틸에 `APP_TIMEZONE`(`Asia/Seoul`)을 넘겨 계산한다. `new Date()`의 서버 로컬 날짜를 직접 쓰지 않는다.
+- **스타일:** 색은 디자인 토큰(CSS 변수)만 쓴다. 컴포넌트에 hex를 직접 쓰지 않는다. 분야 색은 토큰 키로 저장한다.
+- **마스코트:** `<Mascot>` 컴포넌트로만, `DESIGN.md` §6의 자리에서만 쓴다.
+- **개인정보:** 로그와 오류 메시지에 학습 기록 본문·메모를 넣지 않는다.
+- **범위:** `PRD.md`의 P0 밖 기능(자동 저장, 전문 검색, 이메일 알림 등)을 추가하지 않는다.
+- **TypeScript:** strict 유지, `any` 금지.
+
+## 완료 조건
+
+lint, typecheck, 관련 테스트(unit·integration·E2E)가 통과해야 완료로 본다. 통합 테스트는 Docker Postgres로 돌리고 Prisma를 mock하지 않는다.
+
+## 명령어
+
+TASK-001에서 프로젝트를 만든 뒤 여기에 채운다(dev, lint, typecheck, test, db).

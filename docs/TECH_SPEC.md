@@ -1,6 +1,6 @@
 # moa — Technical Specification
 
-> PRD에서 정의한 MVP를 구현하기 위한 기술 및 데이터 설계 문서. 결정 근거는 `decisions.md`를 참고한다.
+> PRD에서 정의한 MVP를 구현하기 위한 기술 및 데이터 설계 문서. 디자인 토큰과 UI 규칙은 `DESIGN.md`, 결정 근거는 `decisions.md`를 참고한다.
 
 ## 1. 기술 스택
 
@@ -17,6 +17,7 @@
 | Authentication | Better Auth (Prisma 어댑터) | 이메일·비밀번호, Google·GitHub OAuth, 세션 |
 | Email | Resend (개인 도메인) | 비밀번호 재설정, 이메일 인증 메일 |
 | Charts | Recharts | 통계 시각화 |
+| Theme | next-themes | 라이트·다크·시스템 테마 전환 |
 | Testing | Vitest + Playwright | 단위·통합 및 E2E 테스트 |
 | CI | GitHub Actions | lint, typecheck, 테스트 |
 | Deployment | Vercel (+ Vercel Cron) | 웹 배포, 테스트 계정 일일 초기화 |
@@ -150,7 +151,7 @@ Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스�
 | id | UUID | PK |
 | user_id | FK | 소유 사용자, `ON DELETE CASCADE` |
 | name | VARCHAR(50) | 분야명 |
-| color | VARCHAR(20) | 표시 색상 |
+| color | VARCHAR(20) | 분야 색 토큰 키 (`sage`, `peach` 등 8종, `DESIGN.md` §2.5). hex를 저장하지 않는다 |
 
 #### tags
 

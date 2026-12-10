@@ -43,6 +43,18 @@ pnpm typecheck      # next typegen + tsc
 pnpm test           # Vitest (unit)
 pnpm format         # Prettier
 pnpm build          # 프로덕션 빌드
+pnpm verify         # lint + typecheck + format:check + test (CI와 같음)
 ```
 
 DB·E2E 명령은 TASK-002, TASK-003에서 추가한다.
+
+## 작업 흐름
+
+이슈 1개 = 브랜치 1개 = PR 1개. 머지는 사용자가 한다.
+
+1. `/task <이슈 번호>` — 이슈를 읽고 `main`에서 브랜치를 만든 뒤, 참고 문서를 읽고 계획을 보여준다. 승인 전에는 구현하지 않는다.
+2. 구현 — 로직(service·집계·날짜·소유권·409)은 테스트를 먼저 쓴다. 커밋은 Conventional Commits.
+3. `/ui-check` — UI가 바뀌었으면 모바일·데스크톱 × 라이트·다크로 확인한다.
+4. `/task-done` — `pnpm verify`, `spec-reviewer` 에이전트 리뷰, `TASKS.md` 갱신 후 PR을 연다.
+
+`.claude/settings.json`의 Hook이 수정한 파일에 Prettier를 적용하고, `.env*`·`pnpm-lock.yaml`·`AGENTS.md` 직접 수정을 막는다.

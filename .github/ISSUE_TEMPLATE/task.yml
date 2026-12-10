@@ -1,0 +1,44 @@
+name: 작업
+description: docs/TASKS.md의 작업 단위 또는 새 구현 작업
+title: "[TASK-000] "
+labels: ["type: task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        하나의 사용자 가치 또는 기술 기반을 완성하는 단위로 만든다. 범위는 `docs/PRD.md`의 P0를 넘지 않는다.
+  - type: textarea
+    id: goal
+    attributes:
+      label: 목표
+      description: 이 작업이 끝나면 무엇이 가능해지는지 한두 문장으로
+    validations:
+      required: true
+  - type: textarea
+    id: checklist
+    attributes:
+      label: 할 일
+      description: 체크리스트로 작성
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 기준
+      description: 검증 가능한 조건. lint·typecheck·관련 테스트 통과는 기본 조건
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: refs
+    attributes:
+      label: 참고 문서
+      description: 관련 문서 섹션 (예. TECH_SPEC §6.2, API §4, SCREENS §5, decisions D11)
+  - type: textarea
+    id: notes
+    attributes:
+      label: 메모
+      description: 선행 작업, 필요한 키·계정, 열린 질문

@@ -34,4 +34,15 @@ lint, typecheck, 관련 테스트(unit·integration·E2E)가 통과해야 완료
 
 ## 명령어
 
-TASK-001에서 프로젝트를 만든 뒤 여기에 채운다(dev, lint, typecheck, test, db).
+pnpm 사용. Node 22(`pnpm-workspace.yaml`의 `useNodeVersion`).
+
+```bash
+pnpm dev            # 개발 서버
+pnpm lint           # ESLint
+pnpm typecheck      # next typegen + tsc
+pnpm test           # Vitest (unit)
+pnpm format         # Prettier
+pnpm build          # 프로덕션 빌드
+```
+
+DB·E2E 명령은 TASK-002, TASK-003에서 추가한다.

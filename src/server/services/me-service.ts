@@ -7,6 +7,8 @@ import {
   updateUserName,
 } from "@/server/repositories/user-repository";
 
+import { assertNotDemo } from "./demo-service";
+
 /** GET /api/me 응답. docs/API.md §10 */
 export type Me = {
   id: string;
@@ -42,7 +44,7 @@ export function getLinkedProviders(userId: string) {
 /** 계정 삭제. 이메일 확인이 맞아야 하고 테스트 계정은 막는다(API.md §10, D23). */
 export async function deleteMyAccount(userId: string, confirmEmail: string) {
   const me = await getMe(userId);
-  if (me.isDemo) throw new ApiError("DEMO_FORBIDDEN");
+  assertNotDemo(me);
   if (!isSameEmail(confirmEmail, me.email)) {
     throw new ApiError("VALIDATION_FAILED", undefined, {
       confirmEmail: "이메일이 일치하지 않아요.",

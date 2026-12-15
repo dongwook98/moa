@@ -814,4 +814,48 @@ describe("DB 제약", () => {
     expect(await db.category.count()).toBe(0);
     expect(await db.tag.count()).toBe(0);
   });
+
+  it("사용자를 지우면 복습 일정·이력과 세션·계정도 지워진다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user, {
+      review: { nextReviewDate: "2026-12-14" },
+    });
+    await db.reviewSession.create({
+      data: {
+        journalId: journal.id,
+        userId: user.id,
+        reviewedAt: new Date(),
+        understandingLevel: 4,
+      },
+    });
+    expect(await db.session.count()).toBeGreaterThan(0);
+    expect(await db.account.count()).toBeGreaterThan(0);
+
+    await db.user.delete({ where: { id: user.id } });
+    expect(await db.reviewSchedule.count()).toBe(0);
+    expect(await db.reviewSession.count()).toBe(0);
+    expect(await db.session.count()).toBe(0);
+    expect(await db.account.count()).toBe(0);
+  });
+
+  it("태그를 지우면 기록과의 연결만 지워지고 기록은 남는다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user, { tagNames: ["JS", "React"] });
+    await db.tag.deleteMany({ where: { userId: user.id, name: "JS" } });
+
+    const res = await getJournal(user, journal.id);
+    expect(res.status).toBe(200);
+    expect(res.body.tags.map((tag) => tag.name)).toEqual(["React"]);
+  });
+
+  it("태그 이름은 사용자별로 대소문자·앞뒤 공백을 무시하고 중복될 수 없다", async () => {
+    const [alice, bob] = [await createTestUser(), await createTestUser()];
+    await db.tag.create({ data: { userId: alice.id, name: "React" } });
+    await expect(
+      db.tag.create({ data: { userId: alice.id, name: " react " } }),
+    ).rejects.toThrow();
+    await expect(
+      db.tag.create({ data: { userId: bob.id, name: "React" } }),
+    ).resolves.toBeDefined();
+  });
 });

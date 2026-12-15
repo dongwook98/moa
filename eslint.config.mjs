@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Prisma 생성 코드
     "src/generated/**",
+    // Playwright 결과물
+    "test-results/**",
+    "playwright-report/**",
   ]),
 ]);
 

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LoaderCircle, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -16,7 +17,6 @@ import { FormAlert } from "@/components/form/form-parts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { ApiClientError } from "@/lib/api/client";
 import { APP_TIMEZONE, todayInTimeZone, type ISODate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,14 @@ import {
 } from "@/lib/validations/journal";
 import type { JournalDetail } from "@/server/services/journal-view";
 
-import { documentToText, textToDocument } from "./editor-document";
+import {
+  documentKey,
+  documentToPlainText,
+  fromEditorBlocks,
+  parseEditorDocument,
+  toEditorBlocks,
+} from "./editor-document/adapter";
+import type { JournalEditor as JournalEditorInstance } from "./editor/editor-schema";
 import {
   defaultReviewPreset,
   formatDuration,
@@ -52,6 +59,20 @@ import {
 } from "./save-feedback";
 import { deriveSaveStatus, type SaveError } from "./save-status";
 import { useUnsavedChangesGuard } from "./use-unsaved-changes-guard";
+
+// 에디터는 브라우저에서만 그리고, 상세·목록 번들에 BlockNote가 섞이지 않게 따로 불러온다.
+const JournalEditor = dynamic(
+  () => import("./editor/journal-editor").then((mod) => mod.JournalEditor),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-busy
+        className="min-h-80 animate-pulse rounded-lg bg-surface-soft"
+      />
+    ),
+  },
+);
 
 const QUICK_DURATIONS = [30, 60, 90, 120];
 const MAX_TAGS = 10;
@@ -78,7 +99,7 @@ function parseDuration(hours: string, minutes: string): number | null {
 }
 
 /**
- * 기록 작성·수정 폼(SCREENS §5). 본문은 BlockNote를 붙이기 전까지 textarea로 받는다(TASK-004).
+ * 기록 작성·수정 폼(SCREENS §5). 본문은 BlockNote 에디터(TECH_SPEC §4).
  * 분야 선택은 TASK-006에서 붙인다. 저장 보호(TECH_SPEC §6.2): 저장 상태 표시, 실패 시 내용 유지·재시도,
  * 미저장 변경 이탈 경고, 409 충돌 다이얼로그.
  */
@@ -87,14 +108,17 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const editorRef = useRef<JournalEditorInstance>(null);
   const ids = useId();
 
   const [today] = useState(() => todayInTimeZone(APP_TIMEZONE));
   const [title, setTitle] = useState(journal?.title ?? "");
-  const [body, setBody] = useState(() =>
-    journal ? documentToText(journal.content) : "",
+  // 형식이 틀린 본문은 에디터로 열지 않는다. 모르는 블록을 버린 채 저장하면 내용이 사라진다(D54).
+  const [initialDoc] = useState(() =>
+    journal ? parseEditorDocument(journal.content) : fromEditorBlocks([]),
   );
+  // 에디터의 지금 문서. 형식이 틀린 본문이면 null이고 에디터를 열지 않으므로 바뀌지 않는다.
+  const [doc, setDoc] = useState(initialDoc);
   const [studyDate, setStudyDate] = useState<ISODate>(
     journal?.studyDate ?? today,
   );
@@ -145,7 +169,7 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
     durationMinutes,
     understandingLevel: level,
     tagNames: allTags(),
-    body,
+    body: documentKey(doc),
   };
   // 처음 그릴 때의 값이 기준이고, 수정 저장에 성공하면 그때 보낸 값으로 바꾼다.
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
@@ -215,15 +239,16 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
     setTagDraft("");
 
     if (isEdit) {
-      const bodyChanged = body !== documentToText(journal.content);
       const result = journalPatchSchema.safeParse({
         title,
         studyDate,
         durationMinutes,
         understandingLevel: level,
         tagNames,
-        // 본문을 고치지 않았으면 원래 문서를 그대로 둔다(문단이 아닌 블록 보존).
-        ...(bodyChanged ? { content: textToDocument(body) } : {}),
+        // 본문을 고치지 않았으면 보내지 않아 저장된 문서를 그대로 둔다.
+        ...(doc && submitted.body !== savedSnapshot.body
+          ? { content: doc }
+          : {}),
         expectedUpdatedAt,
       });
       if (!result.success) {
@@ -244,7 +269,7 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
       categoryId: null,
       tagNames,
       understandingLevel: level,
-      content: textToDocument(body),
+      content: doc ?? fromEditorBlocks([]),
       review: reviewDate ? { nextReviewDate: reviewDate } : null,
     };
     const result = journalInputSchema.safeParse(input);
@@ -362,7 +387,7 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
         <ConflictDialog
           open={conflictOpen}
           onOpenChange={setConflictOpen}
-          textToCopy={body}
+          textToCopy={conflictOpen && doc ? documentToPlainText(doc) : ""}
           onLoadLatest={loadLatest}
           loading={reloading}
         />
@@ -378,7 +403,7 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                 event.preventDefault();
-                bodyRef.current?.focus();
+                editorRef.current?.focus();
               }
             }}
             placeholder="오늘 배운 것"
@@ -580,16 +605,24 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
         </aside>
 
         <div className="flex max-w-[680px] flex-col gap-2 lg:col-start-1 lg:row-start-2">
-          <Label htmlFor={`${ids}-body`}>본문</Label>
-          <Textarea
-            id={`${ids}-body`}
-            ref={bodyRef}
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            placeholder="배운 내용, 헷갈린 점, 다음에 볼 것을 적어 보세요."
-            aria-invalid={errors.content ? true : undefined}
-            className="min-h-80 rounded-lg bg-paper px-4 py-3 text-[16px] leading-[1.8] md:text-[16px]"
-          />
+          <Label id={`${ids}-body`} onClick={() => editorRef.current?.focus()}>
+            본문
+          </Label>
+          {initialDoc ? (
+            <div className="min-h-80 rounded-lg bg-paper py-3">
+              <JournalEditor
+                initialContent={toEditorBlocks(initialDoc)}
+                onChange={(editor) => setDoc(fromEditorBlocks(editor.document))}
+                labelledBy={`${ids}-body`}
+                editorRef={editorRef}
+              />
+            </div>
+          ) : (
+            <p className="rounded-lg bg-paper px-4 py-3 text-text-muted">
+              본문 형식이 올바르지 않아 여기서 고칠 수 없어요. 다른 항목은
+              저장할 수 있어요.
+            </p>
+          )}
           <FieldError message={errors.content} />
         </div>
       </div>

@@ -125,8 +125,8 @@ Better Auth의 429 응답은 Route Handler(`src/app/api/auth/[...all]/route.ts`)
 | 쿼리 | 타입 | 설명 |
 | --- | --- | --- |
 | `page` | number | 기본 1 |
-| `q` | string | 제목 부분 일치(`ILIKE`), 1~100자 |
-| `from`, `to` | ISODate | 학습일 범위(포함). 하루만: 같은 날짜 |
+| `q` | string | 제목 부분 일치(`ILIKE`, 대소문자 무시, `%`·`_`는 글자 그대로), 앞뒤 공백 제거 후 1~100자. 비면 검색하지 않음 |
+| `from`, `to` | ISODate | 학습일 범위(포함). 하루만: 같은 날짜. 한쪽만 줄 수 있음. `from > to`면 400 |
 | `categoryId` | UUID \| `"none"` | `"none"` = 미분류 |
 | `tagId` | UUID | |
 | `sort` | `"studyDate"` \| `"updatedAt"` | 기본 `studyDate` (내림차순) |

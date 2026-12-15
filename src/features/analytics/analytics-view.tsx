@@ -95,7 +95,10 @@ function AnalyticsBody({
 }) {
   const { totals, previous } = data;
   const compareLabel = COMPARE_LABEL[params.preset];
-  const minutesUp = previous !== null && totals.minutes > previous.minutes;
+  // 비교 문구가 증가(+%)일 때만. 이전 값이 0이면 "-"(비교 불가)라 모아도 없다.
+  const minutesUp =
+    previous !== null &&
+    changeOf(totals.minutes, previous.minutes).trend === "up";
 
   return (
     <>

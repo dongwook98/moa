@@ -339,6 +339,62 @@ describe("PATCH /api/journals/:id", () => {
     expect((await getJournal(user, journal.id)).body.title).toBe("탭 1");
   });
 
+  it("409면 본문·태그도 앞선 저장 그대로이고 새 태그를 만들지 않는다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user, { tagNames: ["A"] });
+    const firstContent = input({
+      content: {
+        type: "doc",
+        version: 1,
+        blocks: [
+          {
+            id: "b1",
+            type: "paragraph",
+            content: [{ type: "text", text: "탭 1 본문" }],
+          },
+        ],
+      },
+    }).content;
+    await patchJournal(user, journal.id, {
+      content: firstContent,
+      expectedUpdatedAt: journal.updatedAt,
+    });
+
+    const staleSave = await patchJournal(user, journal.id, {
+      content: input().content,
+      tagNames: ["탭 2 태그"],
+      expectedUpdatedAt: journal.updatedAt,
+    });
+    expect(staleSave.status).toBe(409);
+
+    // 새로고침하면 마지막으로 저장된 내용을 받는다.
+    const reloaded = (await getJournal(user, journal.id)).body;
+    expect(reloaded.content).toEqual(firstContent);
+    expect(reloaded.tags).toMatchObject([{ name: "A" }]);
+    expect(await db.tag.count({ where: { userId: user.id } })).toBe(1);
+  });
+
+  it("같은 시점에서 동시에 저장하면 하나만 성공하고 나머지는 409다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user);
+
+    const results = await Promise.all(
+      ["탭 1", "탭 2", "탭 3"].map((title) =>
+        patchJournal(user, journal.id, {
+          title,
+          expectedUpdatedAt: journal.updatedAt,
+        }),
+      ),
+    );
+    const statuses = results.map((res) => res.status).sort();
+    expect(statuses).toEqual([200, 409, 409]);
+
+    const winner = results.find((res) => res.status === 200)!;
+    expect((await getJournal(user, journal.id)).body.title).toBe(
+      winner.body.title,
+    );
+  });
+
   it("다른 사용자의 기록은 404이고 고쳐지지 않는다", async () => {
     const [alice, bob] = [await createTestUser(), await createTestUser()];
     const bobJournal = await created(bob);

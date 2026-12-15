@@ -109,7 +109,8 @@ export function totalsOf(rows: AnalyticsRow[]): Totals {
   return { minutes, studyDays: days.size, count };
 }
 
-function dailyOf(rows: AnalyticsRow[], range: DateRange): DailyPoint[] {
+/** range의 날짜마다 한 칸. 기록이 없는 날은 0으로 채운다. */
+export function dailyOf(rows: AnalyticsRow[], range: DateRange): DailyPoint[] {
   const byDate = new Map<ISODate, DailyPoint>();
   for (let date = range.from; date <= range.to; date = addDays(date, 1)) {
     byDate.set(date, { date, minutes: 0, count: 0 });

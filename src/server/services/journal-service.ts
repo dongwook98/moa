@@ -36,7 +36,7 @@ type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 const today = () => todayInTimeZone(APP_TIMEZONE);
 
 /** UUID가 아닌 id는 DB에 묻기 전에 없는 기록으로 처리한다. */
-function assertJournalId(journalId: string) {
+export function assertJournalId(journalId: string) {
   if (!z.uuid().safeParse(journalId).success) throw new ApiError("NOT_FOUND");
 }
 

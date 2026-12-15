@@ -95,14 +95,24 @@ export function toJournalDetail(
     // 저장 전에 editorDocumentSchema로 검증한 값이다.
     content: row.content as EditorDocument,
     createdAt: row.createdAt.toISOString(),
-    reviewSessions: row.reviewSessions.map((session) => ({
-      id: session.id,
-      reviewedAt: session.reviewedAt.toISOString(),
-      understandingLevel: session.understandingLevel,
-      memo: session.memo,
-      nextReviewDate: session.nextReviewDate
-        ? dbDateToISODate(session.nextReviewDate)
-        : null,
-    })),
+    reviewSessions: row.reviewSessions.map(toReviewSession),
+  };
+}
+
+export function toReviewSession(row: {
+  id: string;
+  reviewedAt: Date;
+  understandingLevel: number | null;
+  memo: string | null;
+  nextReviewDate: Date | null;
+}): ReviewSession {
+  return {
+    id: row.id,
+    reviewedAt: row.reviewedAt.toISOString(),
+    understandingLevel: row.understandingLevel,
+    memo: row.memo,
+    nextReviewDate: row.nextReviewDate
+      ? dbDateToISODate(row.nextReviewDate)
+      : null,
   };
 }

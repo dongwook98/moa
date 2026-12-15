@@ -67,7 +67,7 @@ export async function listJournals(
   userId: string,
   query: JournalListQuery,
 ): Promise<Paginated<JournalSummary>> {
-  const { rows, total } = await findJournalPage(userId, query.page);
+  const { rows, total } = await findJournalPage(userId, query);
   const now = today();
   return paginated(
     rows.map((row) => toJournalSummary(row, now)),

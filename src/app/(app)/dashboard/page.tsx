@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
+import { buttonVariants } from "@/components/ui/button";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { requireUser } from "@/lib/auth/session";
 
@@ -20,7 +22,10 @@ export default function DashboardPage() {
       <p className="text-text-muted">
         곧 오늘의 학습 현황을 여기에서 보여 드릴게요.
       </p>
-      <div>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/journal" className={buttonVariants()}>
+          기록 보기
+        </Link>
         <LogoutButton />
       </div>
     </main>

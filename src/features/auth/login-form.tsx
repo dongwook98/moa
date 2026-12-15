@@ -7,7 +7,12 @@ import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth/client";
 
 import { authErrorMessage, safeNextPath } from "./errors";
-import { Divider, Field, FormAlert, SubmitButton } from "./form-parts";
+import {
+  Divider,
+  Field,
+  FormAlert,
+  SubmitButton,
+} from "@/components/form/form-parts";
 import { OAUTH_ENABLED, OAuthButtons } from "./oauth-buttons";
 
 export function LoginForm() {

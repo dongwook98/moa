@@ -1,0 +1,298 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { Mascot } from "@/components/mascot/mascot";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { JournalDetail as Journal } from "@/server/services/journal-view";
+
+import { documentToText } from "./editor-document";
+import {
+  formatDuration,
+  formatMonthDay,
+  formatStudyDate,
+  UNDERSTANDING_LABELS,
+} from "./format";
+import { CategoryLabel, Chip, ReviewChip, TagList } from "./journal-parts";
+import {
+  deleteJournal,
+  fetchJournal,
+  invalidateAfterJournalChange,
+  journalKeys,
+} from "./queries";
+
+/** SCREENS §6. 복습 진행·일정 변경 버튼은 TASK-009·010에서 붙인다. */
+export function JournalDetail({ id }: { id: string }) {
+  const { data: journal } = useQuery({
+    queryKey: journalKeys.detail(id),
+    queryFn: () => fetchJournal(id),
+  });
+  // 서버에서 prefetch한 뒤 렌더링하므로 처음부터 데이터가 있다. 삭제 직후처럼 캐시가 비면 아무것도 그리지 않는다.
+  if (!journal) return null;
+
+  return (
+    <article className="flex flex-col gap-6">
+      <FirstJournalCelebration />
+      <header className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href="/journal"
+            className={buttonVariants({ variant: "ghost", className: "-ml-3" })}
+          >
+            <ArrowLeft aria-hidden />
+            기록
+          </Link>
+          <div className="flex items-center gap-1">
+            <Link
+              href={`/journal/${id}/edit`}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              <Pencil aria-hidden />
+              수정
+            </Link>
+            <MoreMenu journal={journal} />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-text-muted">
+          <Chip>
+            <CategoryLabel category={journal.category} />
+          </Chip>
+          <time dateTime={journal.studyDate}>
+            {formatStudyDate(journal.studyDate, { withYear: true })}
+          </time>
+          <span className="tabular-nums">
+            {formatDuration(journal.durationMinutes)}
+          </span>
+        </div>
+        <h1 className="text-[24px] leading-[1.35] font-bold break-words sm:text-[28px]">
+          {journal.title || <span className="text-text-muted">제목 없음</span>}
+        </h1>
+        <TagList tags={journal.tags} />
+      </header>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <UnderstandingCard journal={journal} />
+        <ReviewCard journal={journal} />
+      </div>
+
+      <section aria-label="본문" className="max-w-[680px]">
+        <JournalBody journal={journal} />
+      </section>
+    </article>
+  );
+}
+
+function levelText(level: number | null) {
+  return level === null ? "미입력" : `${UNDERSTANDING_LABELS[level]}(${level})`;
+}
+
+/** "처음 헷갈려요(2) → 지금 이해했어요(4)". 복습 이력이 없으면 처음 값만. */
+function UnderstandingCard({ journal }: { journal: Journal }) {
+  const { initial, current } = journal.understanding;
+  return (
+    <section className="rounded-xl bg-paper p-5 shadow-card sm:p-6">
+      <h2 className="text-[13px] text-text-muted">이해도</h2>
+      <p className="mt-2 text-[15px] text-text">
+        처음 {levelText(initial)}
+        {journal.reviewSessions.length > 0 ? (
+          <>
+            {" "}
+            <span aria-label="에서">→</span> 지금 {levelText(current)}
+          </>
+        ) : null}
+      </p>
+    </section>
+  );
+}
+
+function ReviewCard({ journal }: { journal: Journal }) {
+  return (
+    <section className="rounded-xl bg-paper p-5 shadow-card sm:p-6">
+      <h2 className="text-[13px] text-text-muted">복습</h2>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-[15px] text-text">
+        {journal.review ? (
+          <>
+            다음 복습 {formatStudyDate(journal.review.nextReviewDate)}
+            {journal.review.overdueDays > 0 ? (
+              <ReviewChip review={journal.review} />
+            ) : null}
+          </>
+        ) : (
+          <span className="text-text-muted">예약된 복습이 없어요</span>
+        )}
+      </div>
+      {journal.reviewSessions.length > 0 ? (
+        <ul className="mt-4 flex flex-col gap-2 border-t border-border pt-4 text-[13px]">
+          {journal.reviewSessions.map((session) => (
+            <li key={session.id} className="flex gap-3">
+              <span className="shrink-0 text-text-muted tabular-nums">
+                {formatMonthDay(session.reviewedAt.slice(0, 10))}
+              </span>
+              <span className="shrink-0 text-text">
+                {levelText(session.understandingLevel)}
+              </span>
+              {session.memo ? (
+                <span className="truncate text-text-muted">{session.memo}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+/** 읽기 전용 본문. BlockNote 렌더링은 TASK-004에서 붙인다. */
+function JournalBody({ journal }: { journal: Journal }) {
+  const text = documentToText(journal.content);
+  if (text.trim() === "") {
+    return <p className="text-text-muted">본문이 없어요.</p>;
+  }
+  return (
+    <p className="text-[16px] leading-[1.8] whitespace-pre-wrap text-text">
+      {text}
+    </p>
+  );
+}
+
+function MoreMenu({ journal }: { journal: Journal }) {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button variant="ghost" size="default" aria-label="더 보기">
+              <MoreHorizontal aria-hidden />
+            </Button>
+          }
+        />
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => setConfirming(true)}
+          >
+            <Trash2 aria-hidden />
+            삭제
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DeleteDialog
+        journal={journal}
+        open={confirming}
+        onOpenChange={setConfirming}
+      />
+    </>
+  );
+}
+
+function DeleteDialog({
+  journal,
+  open,
+  onOpenChange,
+}: {
+  journal: Journal;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: () => deleteJournal(journal.id),
+    onSuccess: () => {
+      router.push("/journal");
+      toast("기록을 삭제했어요.");
+      queryClient.removeQueries({
+        queryKey: journalKeys.detail(journal.id),
+        exact: true,
+      });
+      void invalidateAfterJournalChange(queryClient);
+    },
+  });
+
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!mutation.isPending) onOpenChange(next);
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>기록을 삭제할까요?</AlertDialogTitle>
+          <AlertDialogDescription>
+            이 기록과 복습 이력이 모두 삭제돼요. 되돌릴 수 없어요.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {mutation.isError ? (
+          <p role="alert" className="text-[13px] text-danger">
+            삭제하지 못했어요. 잠시 후 다시 시도해 주세요.
+          </p>
+        ) : null}
+        <AlertDialogFooter>
+          <AlertDialogCancel variant="secondary" disabled={mutation.isPending}>
+            취소
+          </AlertDialogCancel>
+          <Button
+            className="bg-danger-bg text-danger hover:bg-danger-bg/80"
+            disabled={mutation.isPending}
+            aria-busy={mutation.isPending}
+            onClick={() => mutation.mutate()}
+          >
+            삭제
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** 첫 기록 저장 직후(?first=1) 모아 축하 인라인 카드(DESIGN §6.1) */
+function FirstJournalCelebration() {
+  const searchParams = useSearchParams();
+  const [dismissed, setDismissed] = useState(false);
+  if (searchParams.get("first") !== "1" || dismissed) return null;
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-4 rounded-2xl bg-surface-soft p-5 sm:p-6"
+    >
+      <Mascot expression="celebrating" size="sm" />
+      <div className="flex-1">
+        <p className="text-[17px] font-semibold text-text">
+          첫 기록을 모았어요!
+        </p>
+        <p className="text-[15px] text-text-muted">
+          작은 배움이 쌓이면 큰 성장이 돼요. 정해 둔 날에 다시 만나요.
+        </p>
+      </div>
+      <Button
+        variant="ghost"
+        aria-label="닫기"
+        onClick={() => setDismissed(true)}
+      >
+        <X aria-hidden />
+      </Button>
+    </div>
+  );
+}

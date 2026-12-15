@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { JournalForm } from "@/features/journal/journal-form";
+import { loadJournalOr404 } from "@/features/journal/server";
+import { requireUser } from "@/lib/auth/session";
+
+export const metadata: Metadata = { title: "기록 수정" };
+
+export default function EditJournalPage({
+  params,
+}: PageProps<"/journal/[id]/edit">) {
+  return (
+    <main className="mx-auto flex w-full max-w-5xl flex-col px-5 pb-10">
+      <h1 className="sr-only">기록 수정</h1>
+      <Suspense
+        fallback={
+          <div
+            aria-busy
+            className="mt-20 h-96 animate-pulse rounded-xl bg-surface-soft"
+          />
+        }
+      >
+        <EditForm params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function EditForm({
+  params,
+}: Pick<PageProps<"/journal/[id]/edit">, "params">) {
+  const { id } = await params;
+  const user = await requireUser(`/journal/${id}/edit`);
+  const journal = await loadJournalOr404(user.id, id);
+  // 같은 기록을 다시 열면 새 값으로 폼을 처음부터 채운다.
+  return <JournalForm key={journal.updatedAt} journal={journal} />;
+}

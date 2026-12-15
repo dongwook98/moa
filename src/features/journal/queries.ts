@@ -1,0 +1,67 @@
+import type { QueryClient } from "@tanstack/react-query";
+
+import { apiFetch } from "@/lib/api/client";
+import type { Paginated } from "@/lib/pagination";
+import type {
+  JournalInput,
+  JournalListQuery,
+  JournalPatch,
+} from "@/lib/validations/journal";
+import type {
+  JournalDetail,
+  JournalSummary,
+} from "@/server/services/journal-view";
+
+/** query key. 사용자 ID는 넣지 않는다(docs/API.md §12). 서버 prefetch도 같은 키를 쓴다. */
+export const journalKeys = {
+  all: ["journals"] as const,
+  list: (params: JournalListQuery) => ["journals", "list", params] as const,
+  detail: (id: string) => ["journals", "detail", id] as const,
+};
+
+export function fetchJournalList(params: JournalListQuery) {
+  return apiFetch<Paginated<JournalSummary>>(
+    `/api/journals?${new URLSearchParams({ page: String(params.page) })}`,
+  );
+}
+
+export function fetchJournal(id: string) {
+  return apiFetch<JournalDetail>(`/api/journals/${id}`);
+}
+
+export function createJournal(input: JournalInput) {
+  return apiFetch<{ journal: JournalDetail; isFirstJournal: boolean }>(
+    "/api/journals",
+    { method: "POST", body: input },
+  );
+}
+
+export function updateJournal(id: string, patch: JournalPatch) {
+  return apiFetch<JournalDetail>(`/api/journals/${id}`, {
+    method: "PATCH",
+    body: patch,
+  });
+}
+
+export function deleteJournal(id: string) {
+  return apiFetch<void>(`/api/journals/${id}`, { method: "DELETE" });
+}
+
+/** 기록 생성·수정·삭제 후 무효화할 데이터(docs/API.md §12) */
+const AFFECTED_BY_JOURNAL_CHANGE = [
+  "journals",
+  "calendar",
+  "reviews",
+  "dashboard",
+  "analytics",
+  "categories",
+  "tags",
+] as const;
+
+export function invalidateAfterJournalChange(queryClient: QueryClient) {
+  return Promise.all(
+    AFFECTED_BY_JOURNAL_CHANGE.map((key) =>
+      queryClient.invalidateQueries({ queryKey: [key] }),
+    ),
+  );
+}

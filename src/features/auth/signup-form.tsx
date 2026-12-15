@@ -9,7 +9,12 @@ import { authClient } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 
 import { authErrorMessage } from "./errors";
-import { Divider, Field, FormAlert, SubmitButton } from "./form-parts";
+import {
+  Divider,
+  Field,
+  FormAlert,
+  SubmitButton,
+} from "@/components/form/form-parts";
 import { OAUTH_ENABLED, OAuthButtons } from "./oauth-buttons";
 
 const MIN_PASSWORD = 8;

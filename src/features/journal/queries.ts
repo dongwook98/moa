@@ -12,6 +12,8 @@ import type {
   JournalSummary,
 } from "@/server/services/journal-view";
 
+import { toSearchParams } from "./list-params";
+
 /** query key. 사용자 ID는 넣지 않는다(docs/API.md §12). 서버 prefetch도 같은 키를 쓴다. */
 export const journalKeys = {
   all: ["journals"] as const,
@@ -21,7 +23,7 @@ export const journalKeys = {
 
 export function fetchJournalList(params: JournalListQuery) {
   return apiFetch<Paginated<JournalSummary>>(
-    `/api/journals?${new URLSearchParams({ page: String(params.page) })}`,
+    `/api/journals?${toSearchParams(params)}`,
   );
 }
 

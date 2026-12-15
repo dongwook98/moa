@@ -18,14 +18,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { ApiClientError } from "@/lib/api/client";
 import { APP_TIMEZONE, todayInTimeZone } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import type { JournalDetail } from "@/server/services/journal-view";
 
 import {
   defaultReviewPreset,
   formatStudyDate,
   UNDERSTANDING_LABELS,
 } from "../journal/format";
-import { documentToText } from "../journal/editor-document";
+import { DocumentView } from "../journal/document-view";
 import { CategoryLabel } from "../journal/journal-parts";
 import { fetchJournal, journalKeys } from "../journal/queries";
 import { completeReview, invalidateAfterReviewChange } from "./queries";
@@ -197,7 +196,7 @@ function ReviewRun({
             ) : null}
           </div>
           {journal ? (
-            <ReviewBody content={journal.content} />
+            <DocumentView content={journal.content} />
           ) : isError ? (
             <p className="text-text-muted">기록을 불러오지 못했어요.</p>
           ) : (
@@ -281,22 +280,6 @@ function ReviewRun({
         </div>
       </form>
     </>
-  );
-}
-
-/**
- * 읽기 전용 본문. 기록 상세와 같은 방식으로 그린다.
- * TODO(TASK-004 머지 후): 상세처럼 BlockNote 읽기 전용 렌더러(DocumentView)로 바꾼다.
- */
-function ReviewBody({ content }: { content: JournalDetail["content"] }) {
-  const text = documentToText(content);
-  if (text.trim() === "") {
-    return <p className="text-text-muted">본문이 없어요.</p>;
-  }
-  return (
-    <p className="text-[16px] leading-[1.8] whitespace-pre-wrap text-text">
-      {text}
-    </p>
   );
 }
 

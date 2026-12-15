@@ -191,7 +191,7 @@ type CalendarMonth = {
 | `tab` | `"today"` (지연 + 오늘 예정, 기본) \| `"upcoming"` (내일 이후) \| `"done"` (복습 이력) |
 | `page` | `upcoming`, `done`만 |
 
-- `today`: `{ items: JournalSummary[], overdueCount: number, todayCount: number }`. 지연 먼저, 각 그룹은 예정일 오름차순.
+- `today`: `{ items: JournalSummary[], overdueCount: number, todayCount: number, nextUpcomingDate: ISODate | null }`. 지연 먼저, 각 그룹은 예정일 오름차순. `nextUpcomingDate`는 내일 이후 가장 가까운 복습일(빈 상태의 "다음 예정일" 안내), 없으면 null.
 - `upcoming`: `Paginated<JournalSummary>`, 예정일 오름차순. 주 단위 묶음은 클라이언트에서.
 - `done`: `Paginated<{ session: ReviewSession; journal: { id: string; title: string; category: CategoryRef | null } }>`, `reviewedAt` 내림차순.
 
@@ -199,9 +199,11 @@ type CalendarMonth = {
 
 본문 `{ "nextReviewDate": ISODate }`. 일정 생성 또는 변경(upsert). 응답 200 `{ nextReviewDate }`.
 
+`nextReviewDate`가 오늘(KST)보다 이전이면 422 `VALIDATION_FAILED`, `fields.nextReviewDate`. 복습 완료(`POST …/review-sessions`)의 `nextReviewDate`도 같다. 기록이 내 것이 아니면 본문 값과 상관없이 404가 먼저다(D45).
+
 ### `DELETE /api/journals/:id/review-schedule`
 
-복습 안 함. 응답 204.
+복습 안 함. 응답 204. 일정이 이미 없어도 204.
 
 ### `POST /api/journals/:id/review-sessions`
 

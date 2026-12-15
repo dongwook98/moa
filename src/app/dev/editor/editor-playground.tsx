@@ -3,7 +3,12 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
-import type { JournalEditorBlock } from "@/features/journal/editor/editor-schema";
+import { DocumentView } from "@/features/journal/document-view";
+import {
+  fromEditorBlocks,
+  toEditorBlocks,
+} from "@/features/journal/editor-document/adapter";
+import type { EditorDocument } from "@/features/journal/editor-document/schema";
 
 const JournalEditor = dynamic(
   () =>
@@ -14,10 +19,12 @@ const JournalEditor = dynamic(
 );
 
 export function EditorPlayground() {
-  const [blocks, setBlocks] = useState<JournalEditorBlock[]>([]);
+  const [saved, setSaved] = useState<EditorDocument>(() =>
+    fromEditorBlocks([]),
+  );
   const [reopened, setReopened] = useState<{
     key: number;
-    blocks: JournalEditorBlock[];
+    doc: EditorDocument;
   } | null>(null);
 
   return (
@@ -26,15 +33,15 @@ export function EditorPlayground() {
       <div className="rounded-xl bg-paper py-4">
         <JournalEditor
           key={reopened?.key ?? 0}
-          initialContent={reopened?.blocks}
-          onChange={(editor) => setBlocks(editor.document)}
+          initialContent={reopened ? toEditorBlocks(reopened.doc) : undefined}
+          onChange={(editor) => setSaved(fromEditorBlocks(editor.document))}
         />
       </div>
       <button
         type="button"
         className="mt-4 rounded-lg border px-3 py-1 text-sm"
         onClick={() =>
-          setReopened((prev) => ({ key: (prev?.key ?? 0) + 1, blocks }))
+          setReopened((prev) => ({ key: (prev?.key ?? 0) + 1, doc: saved }))
         }
       >
         다시 열기
@@ -43,8 +50,12 @@ export function EditorPlayground() {
         data-testid="document-json"
         className="mt-4 overflow-x-auto rounded-lg bg-surface-soft p-3 text-xs"
       >
-        {JSON.stringify(blocks, null, 2)}
+        {JSON.stringify(saved, null, 2)}
       </pre>
+      <h2 className="mt-8 mb-2 text-lg font-semibold">읽기 전용</h2>
+      <section data-testid="document-view">
+        <DocumentView content={saved} />
+      </section>
     </main>
   );
 }

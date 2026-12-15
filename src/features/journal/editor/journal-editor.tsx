@@ -1,6 +1,7 @@
 "use client";
 
 import "@blocknote/shadcn/style.css";
+import "./journal-editor.css";
 
 import { filterSuggestionItems } from "@blocknote/core";
 import { ko } from "@blocknote/core/locales";

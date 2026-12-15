@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatDuration, formatStudyDate } from "@/features/journal/format";
 import { JournalCard } from "@/features/journal/journal-card";
 import { CATEGORY_DOT } from "@/features/journal/journal-parts";
+import { fetchJournalList, journalKeys } from "@/features/journal/queries";
 import {
   addMonths,
   APP_TIMEZONE,
@@ -23,12 +24,7 @@ import { cn } from "@/lib/utils";
 import type { CalendarDay } from "@/server/services/calendar-view";
 
 import { calendarHref, parseCalendarParams } from "./params";
-import {
-  calendarKeys,
-  dayJournalsKey,
-  fetchCalendarMonth,
-  fetchJournalsOnDate,
-} from "./queries";
+import { calendarKeys, dayJournalsParams, fetchCalendarMonth } from "./queries";
 
 const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 const MAX_DOTS = 3;
@@ -278,9 +274,10 @@ function DayPanel({ date }: { date: ISODate | null }) {
 }
 
 function DayJournals({ date }: { date: ISODate }) {
+  const params = dayJournalsParams(date);
   const { data, isPending, isError, refetch } = useQuery({
-    queryKey: dayJournalsKey(date),
-    queryFn: () => fetchJournalsOnDate(date),
+    queryKey: journalKeys.list(params),
+    queryFn: () => fetchJournalList(params),
   });
 
   if (isPending) {

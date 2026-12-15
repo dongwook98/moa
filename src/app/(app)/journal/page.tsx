@@ -34,7 +34,7 @@ export default function JournalListPage({
         </div>
         <Link
           href="/journal/new"
-          className={cn(buttonVariants(), "max-sm:hidden")}
+          className={cn(buttonVariants(), "max-lg:hidden")}
         >
           <Plus aria-hidden />새 기록
         </Link>

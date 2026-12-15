@@ -25,7 +25,6 @@ import type { SetFilters } from "./use-list-params";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-/** 32px 칩의 터치 영역을 위아래로 넓혀 44px로 맞춘다(DESIGN §5). */
 const SORT_LABELS: Record<JournalListQuery["sort"], string> = {
   studyDate: "학습일순",
   updatedAt: "최근 수정순",

@@ -8,6 +8,7 @@ import {
   DashboardView,
 } from "@/features/dashboard/dashboard-view";
 import { dashboardKeys } from "@/features/dashboard/queries";
+import { VerifyEmailNotice } from "@/features/dashboard/verify-email-notice";
 import { requireUser } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/query/get-query-client";
 import { getDashboard } from "@/server/services/dashboard-service";
@@ -42,8 +43,13 @@ async function PrefetchedDashboard() {
     queryFn: () => getDashboard(user.id),
   });
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <DashboardView />
-    </HydrationBoundary>
+    <div className="flex flex-col gap-4">
+      {user.emailVerified ? null : (
+        <VerifyEmailNotice userId={user.id} email={user.email} />
+      )}
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <DashboardView />
+      </HydrationBoundary>
+    </div>
   );
 }

@@ -28,6 +28,7 @@
   --action: #6b795e;
   --action-hover: #5f6b53;
   --action-fg: #ffffff;
+  --link: #5f6b53;
   --selected: #e3e8da;
   --focus-ring: #6b795e;
 
@@ -100,6 +101,7 @@
   --action: #a2ae8e;
   --action-hover: #b4bfa1;
   --action-fg: #1c1814;
+  --link: #a2ae8e;
   --selected: #343b2d;
   --focus-ring: #b4bfa1;
 
@@ -134,6 +136,7 @@
   --color-action: var(--action);
   --color-action-hover: var(--action-hover);
   --color-action-fg: var(--action-fg);
+  --color-link: var(--link);
   --color-selected: var(--selected);
   --color-danger: var(--danger-fg);
   --color-danger-bg: var(--danger-bg);
@@ -194,9 +197,29 @@
   --radius-4xl: 32px;
 }
 
+/* 모양은 그대로 두고 누르는 영역만 44×44px까지 넓힌다(DESIGN §10). */
+@utility touch-target {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
+  }
+  /* 자체 포커스 스타일이 없는 요소의 기본 포커스 링(DESIGN §2.2 focus-ring 2px, §10) */
+  :focus-visible {
+    outline-style: solid;
+    outline-width: 2px;
+    outline-offset: 2px;
   }
   body {
     @apply bg-background text-foreground;

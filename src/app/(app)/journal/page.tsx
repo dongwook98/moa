@@ -14,6 +14,7 @@ import { journalKeys } from "@/features/journal/queries";
 import { ViewSwitch } from "@/features/journal/view-switch";
 import { requireUser } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/query/get-query-client";
+import { cn } from "@/lib/utils";
 import { listJournals } from "@/server/services/journal-service";
 
 export const metadata: Metadata = { title: "기록" };
@@ -31,7 +32,10 @@ export default function JournalListPage({
           </h1>
           <ViewSwitch current="list" />
         </div>
-        <Link href="/journal/new" className={buttonVariants()}>
+        <Link
+          href="/journal/new"
+          className={cn(buttonVariants(), "max-lg:hidden")}
+        >
           <Plus aria-hidden />새 기록
         </Link>
       </div>

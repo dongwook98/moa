@@ -101,7 +101,7 @@ export function SignupForm() {
         이미 계정이 있나요?{" "}
         <Link
           href="/login"
-          className="font-semibold text-action underline-offset-4 hover:underline"
+          className="font-semibold text-link underline-offset-4 hover:underline"
         >
           로그인
         </Link>

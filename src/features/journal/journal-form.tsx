@@ -490,7 +490,7 @@ export function JournalForm({
                 <label
                   key={value}
                   className={cn(
-                    "flex h-10 cursor-pointer items-center justify-center rounded-sm text-[15px] text-text-muted tabular-nums transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                    "flex h-10 cursor-pointer items-center justify-center rounded-sm touch-target text-[15px] text-text-muted tabular-nums transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
                     level === value &&
                       "bg-paper font-semibold text-text shadow-card",
                   )}
@@ -538,7 +538,7 @@ export function JournalForm({
                       type="button"
                       aria-label={`${tag} 태그 빼기`}
                       onClick={() => setTags(tags.filter((t) => t !== tag))}
-                      className="inline-flex size-5 items-center justify-center rounded-full text-text-muted hover:bg-paper"
+                      className="inline-flex size-5 touch-target items-center justify-center rounded-full text-text-muted hover:bg-paper"
                     >
                       <X aria-hidden className="size-3.5" />
                     </button>
@@ -662,7 +662,7 @@ function ChoiceChip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 items-center rounded-full px-3 text-[13px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex h-9 items-center rounded-full px-3 text-[13px] touch-target transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected
           ? "bg-selected font-semibold text-text"
           : "bg-surface-soft text-text-muted hover:text-text",

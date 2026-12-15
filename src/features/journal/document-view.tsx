@@ -194,7 +194,7 @@ function renderInline(content: EditorInline[]): ReactNode {
         href={item.href}
         target="_blank"
         rel="noopener noreferrer nofollow"
-        className="text-action underline underline-offset-2"
+        className="text-link underline underline-offset-2"
       >
         {item.content.map(renderText)}
       </a>

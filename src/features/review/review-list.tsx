@@ -304,7 +304,7 @@ function ReviewItemCard({
           <UnderstandingDots level={journal.understanding.current} />
         </div>
       </div>
-      <Button onClick={onReview} className="h-11 shrink-0 sm:h-10">
+      <Button onClick={onReview} className="h-11 shrink-0 touch-target sm:h-10">
         복습하기
       </Button>
     </article>

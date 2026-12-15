@@ -6,6 +6,7 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 type FieldProps = Omit<ComponentProps<typeof Input>, "id"> & {
   label: string;
@@ -65,17 +66,22 @@ export function FormAlert({
 /** 제출 중에는 폭을 유지한 채 스피너를 보이고 비활성화한다(중복 제출 방지). */
 export function SubmitButton({
   pending,
+  disabled = false,
+  className = "w-full",
   children,
 }: {
   pending: boolean;
+  disabled?: boolean;
+  /** 폭·색 등. 기본은 폼 폭에 맞춘다. */
+  className?: string;
   children: ReactNode;
 }) {
   return (
     <Button
       type="submit"
-      disabled={pending}
+      disabled={pending || disabled}
       aria-busy={pending}
-      className="relative w-full"
+      className={cn("relative", className)}
     >
       <span className={pending ? "invisible" : undefined}>{children}</span>
       {pending ? (

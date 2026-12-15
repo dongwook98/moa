@@ -66,13 +66,13 @@ type EditorDocument = {
   blocks: EditorBlock[];    // BlockNote 블록의 부분집합(TECH_SPEC §4)
 };
 
-// props·children을 생략하면 빈 값으로 채운다. 중첩은 8단계까지.
-type EditorBlock = { id: string; children: EditorBlock[] } & (
+// children과 빈 props({})는 생략할 수 있다(빈 값으로 채움). 중첩은 8단계까지.
+type EditorBlock = { id: string /* 1~100자 */; children: EditorBlock[] } & (
   | { type: 'paragraph' | 'bulletListItem' | 'quote'; props: {}; content: EditorInline[] }
   | { type: 'heading'; props: { level: 1 | 2 | 3 }; content: EditorInline[] }
-  | { type: 'numberedListItem'; props: { start?: number }; content: EditorInline[] }
+  | { type: 'numberedListItem'; props: { start?: number /* 1 이상 정수 */ }; content: EditorInline[] }
   | { type: 'checkListItem'; props: { checked: boolean }; content: EditorInline[] }
-  | { type: 'codeBlock'; props: { language: string }; content: EditorText[] }  // styles는 {}
+  | { type: 'codeBlock'; props: { language: string /* 50자 이하 */ }; content: EditorText[] }  // styles는 {}
   | { type: 'divider'; props: {} }
 );
 

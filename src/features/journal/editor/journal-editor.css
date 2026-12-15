@@ -54,7 +54,7 @@
   accent-color: var(--action);
 }
 .journal-editor .bn-inline-content code {
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background-color: var(--surface-soft);
   padding-inline: 4px;
   font-family: var(--font-mono);
@@ -64,7 +64,7 @@
 .journal-editor .bn-block-content[data-content-type="codeBlock"] {
   background-color: var(--surface-soft);
   color: var(--text);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
 }
 .journal-editor .bn-block-content[data-content-type="codeBlock"] > pre {
   font-family: var(--font-mono);

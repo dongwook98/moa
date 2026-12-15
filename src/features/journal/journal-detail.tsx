@@ -24,9 +24,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ReviewSheet } from "@/features/review/review-sheet";
+import { ScheduleDialog } from "@/features/review/schedule-dialog";
 import type { JournalDetail as Journal } from "@/server/services/journal-view";
 
-import { documentToText } from "./editor-document";
+import { DocumentView } from "./document-view";
 import {
   formatDuration,
   formatReviewedAt,
@@ -41,7 +43,7 @@ import {
   journalKeys,
 } from "./queries";
 
-/** SCREENS §6. 복습 진행·일정 변경 버튼은 TASK-009·010에서 붙인다. */
+/** SCREENS §6 */
 export function JournalDetail({ id }: { id: string }) {
   const { data: journal } = useQuery({
     queryKey: journalKeys.detail(id),
@@ -96,7 +98,7 @@ export function JournalDetail({ id }: { id: string }) {
       </div>
 
       <section aria-label="본문" className="max-w-[680px]">
-        <JournalBody journal={journal} />
+        <DocumentView content={journal.content} />
       </section>
     </article>
   );
@@ -126,6 +128,8 @@ function UnderstandingCard({ journal }: { journal: Journal }) {
 }
 
 function ReviewCard({ journal }: { journal: Journal }) {
+  const [reviewing, setReviewing] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
   return (
     <section className="rounded-xl bg-paper p-5 shadow-card sm:p-6">
       <h2 className="text-[13px] text-text-muted">복습</h2>
@@ -141,6 +145,31 @@ function ReviewCard({ journal }: { journal: Journal }) {
           <span className="text-text-muted">예약된 복습이 없어요</span>
         )}
       </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {journal.review ? (
+          <>
+            <Button onClick={() => setReviewing(true)}>지금 복습하기</Button>
+            <Button variant="secondary" onClick={() => setScheduling(true)}>
+              일정 변경
+            </Button>
+          </>
+        ) : (
+          <Button variant="secondary" onClick={() => setScheduling(true)}>
+            복습 예약하기
+          </Button>
+        )}
+      </div>
+      <ReviewSheet
+        journalId={reviewing ? journal.id : null}
+        onClose={() => setReviewing(false)}
+      />
+      <ScheduleDialog
+        journalId={journal.id}
+        currentDate={journal.review?.nextReviewDate ?? null}
+        understanding={journal.understanding.current}
+        open={scheduling}
+        onOpenChange={setScheduling}
+      />
       {journal.reviewSessions.length > 0 ? (
         <ul className="mt-4 flex flex-col gap-2 border-t border-border pt-4 text-[13px]">
           {journal.reviewSessions.map((session) => (
@@ -159,19 +188,6 @@ function ReviewCard({ journal }: { journal: Journal }) {
         </ul>
       ) : null}
     </section>
-  );
-}
-
-/** 읽기 전용 본문. BlockNote 렌더링은 TASK-004에서 붙인다. */
-function JournalBody({ journal }: { journal: Journal }) {
-  const text = documentToText(journal.content);
-  if (text.trim() === "") {
-    return <p className="text-text-muted">본문이 없어요.</p>;
-  }
-  return (
-    <p className="text-[16px] leading-[1.8] whitespace-pre-wrap text-text">
-      {text}
-    </p>
   );
 }
 

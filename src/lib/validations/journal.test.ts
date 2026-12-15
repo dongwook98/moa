@@ -163,16 +163,69 @@ describe("journalPatchSchema", () => {
 });
 
 describe("journalListQuerySchema", () => {
-  it("page 기본값은 1", () => {
-    expect(journalListQuerySchema.parse({})).toEqual({ page: 1 });
-    expect(journalListQuerySchema.parse({ page: "3" })).toEqual({ page: 3 });
+  const UUID = "11111111-1111-4111-8111-111111111111";
+  const accepts = (input: Record<string, string>) =>
+    journalListQuerySchema.safeParse(input).success;
+
+  it("기본값은 page 1, 학습일순", () => {
+    expect(journalListQuerySchema.parse({})).toEqual({
+      page: 1,
+      sort: "studyDate",
+    });
+    expect(journalListQuerySchema.parse({ page: "3" })).toMatchObject({
+      page: 3,
+    });
   });
 
   it("1보다 작거나 정수가 아닌 page는 거부한다", () => {
-    expect(journalListQuerySchema.safeParse({ page: "0" }).success).toBe(false);
-    expect(journalListQuerySchema.safeParse({ page: "abc" }).success).toBe(
-      false,
-    );
+    expect(accepts({ page: "0" })).toBe(false);
+    expect(accepts({ page: "abc" })).toBe(false);
+  });
+
+  it("필터·검색·정렬 값을 읽는다", () => {
+    expect(
+      journalListQuerySchema.parse({
+        q: "클로저",
+        from: "2026-12-01",
+        to: "2026-12-31",
+        categoryId: UUID,
+        tagId: UUID,
+        sort: "updatedAt",
+      }),
+    ).toEqual({
+      page: 1,
+      q: "클로저",
+      from: "2026-12-01",
+      to: "2026-12-31",
+      categoryId: UUID,
+      tagId: UUID,
+      sort: "updatedAt",
+    });
+    expect(journalListQuerySchema.parse({ categoryId: "none" })).toMatchObject({
+      categoryId: "none",
+    });
+  });
+
+  it("검색어는 앞뒤 공백을 지우고, 비면 검색하지 않는다. 100자를 넘으면 거부한다", () => {
+    expect(journalListQuerySchema.parse({ q: "  클로저 " }).q).toBe("클로저");
+    expect(journalListQuerySchema.parse({ q: "   " }).q).toBeUndefined();
+    expect(accepts({ q: "가".repeat(100) })).toBe(true);
+    expect(accepts({ q: "가".repeat(101) })).toBe(false);
+  });
+
+  it("기간은 하루만 고를 수 있고, 시작일이 종료일보다 늦으면 거부한다", () => {
+    expect(accepts({ from: "2026-12-11", to: "2026-12-11" })).toBe(true);
+    expect(accepts({ from: "2026-12-12", to: "2026-12-11" })).toBe(false);
+    expect(accepts({ from: "2026-12-12" })).toBe(true);
+    expect(accepts({ to: "2026-12-11" })).toBe(true);
+  });
+
+  it("알 수 없는 값은 거부한다", () => {
+    expect(accepts({ from: "2026-02-30" })).toBe(false);
+    expect(accepts({ to: "12/11" })).toBe(false);
+    expect(accepts({ categoryId: "uncategorized" })).toBe(false);
+    expect(accepts({ tagId: "none" })).toBe(false);
+    expect(accepts({ sort: "title" })).toBe(false);
   });
 });
 
@@ -202,8 +255,9 @@ describe("오류 메시지", () => {
     for (const message of Object.values(result)) {
       expect(message).toMatch(/요\.$/);
     }
+    // 본문 오류는 내부 구조를 드러내지 않고 content 한 곳에 낸다.
     expect(Object.keys(result).sort()).toEqual([
-      "content.version",
+      "content",
       "durationMinutes",
       "understandingLevel",
     ]);

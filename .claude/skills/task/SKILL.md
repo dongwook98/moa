@@ -79,6 +79,6 @@ TASK-NNN <제목> — feat/task-NNN-...
 
 ## 구현 중 규칙
 
-- 커밋은 의미 있는 단위마다, Conventional Commits (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`).
+- 커밋은 의미 있는 단위마다, Conventional Commits (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`). 타입만 영어, 요약·본문은 한국어로 쓴다 (예. `feat: 복습 일정 API 추가`, `fix: 지연 복습 날짜 계산 수정`).
 - 계약이 바뀌면 같은 커밋에서 `docs/API.md`를, 결정이 바뀌면 `docs/decisions.md`에 새 항목을 추가한다.
 - 끝나면 `/task-done`으로 마무리한다.

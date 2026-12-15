@@ -5,12 +5,15 @@ import {
   APP_TIMEZONE,
   daysBetween,
   dbDateToISODate,
+  endOfMonth,
   isISODate,
   isISOMonth,
   isoDateToDbDate,
   monthGrid,
   monthInTimeZone,
   monthRange,
+  startOfMonth,
+  startOfWeek,
   toISODateInTimeZone,
   todayInTimeZone,
 } from ".";
@@ -155,5 +158,22 @@ describe("월 계산", () => {
     expect(weeks[0].slice(0, 6)).toEqual([null, null, null, null, null, null]);
     expect(weeks[0][6]).toBe("2026-11-01");
     expect(weeks).toHaveLength(6);
+  });
+});
+
+describe("주·월 경계", () => {
+  it("startOfWeek는 월요일", () => {
+    expect(startOfWeek("2026-12-14")).toBe("2026-12-14"); // 월
+    expect(startOfWeek("2026-12-15")).toBe("2026-12-14"); // 화
+    expect(startOfWeek("2026-12-20")).toBe("2026-12-14"); // 일
+    expect(startOfWeek("2027-01-01")).toBe("2026-12-28"); // 연도 경계
+  });
+
+  it("startOfMonth·endOfMonth", () => {
+    expect(startOfMonth("2026-12-15")).toBe("2026-12-01");
+    expect(endOfMonth("2026-12-15")).toBe("2026-12-31");
+    expect(endOfMonth("2026-11-30")).toBe("2026-11-30");
+    expect(endOfMonth("2026-02-10")).toBe("2026-02-28");
+    expect(endOfMonth("2028-02-10")).toBe("2028-02-29");
   });
 });

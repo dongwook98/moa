@@ -9,16 +9,16 @@ import {
   JournalList,
   JournalListSkeleton,
 } from "@/features/journal/journal-list";
+import { parseListParams } from "@/features/journal/list-params";
 import { journalKeys } from "@/features/journal/queries";
 import { ViewSwitch } from "@/features/journal/view-switch";
 import { requireUser } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/query/get-query-client";
-import { journalListQuerySchema } from "@/lib/validations/journal";
 import { listJournals } from "@/server/services/journal-service";
 
 export const metadata: Metadata = { title: "기록" };
 
-/** SCREENS §4. 필터는 TASK-007에서 만든다. */
+/** SCREENS §4. */
 export default function JournalListPage({
   searchParams,
 }: PageProps<"/journal">) {
@@ -47,11 +47,7 @@ async function PrefetchedJournalList({
   searchParams,
 }: Pick<PageProps<"/journal">, "searchParams">) {
   const user = await requireUser("/journal");
-  const { page } = await searchParams;
-  const parsed = journalListQuerySchema.safeParse({
-    page: typeof page === "string" ? page : undefined,
-  });
-  const params = parsed.success ? parsed.data : { page: 1 };
+  const params = parseListParams(await searchParams);
 
   const queryClient = getQueryClient();
   await queryClient.prefetchQuery({

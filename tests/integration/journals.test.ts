@@ -54,7 +54,9 @@ function input(overrides: Partial<JournalInput> = {}): JournalInput {
         {
           id: "b1",
           type: "paragraph",
-          content: [{ type: "text", text: "본문" }],
+          props: {},
+          content: [{ type: "text", text: "본문", styles: {} }],
+          children: [],
         },
       ],
     },
@@ -215,6 +217,96 @@ describe("POST /api/journals", () => {
   });
 });
 
+describe("본문 문서(TASK-004)", () => {
+  const richContent: JournalInput["content"] = {
+    type: "doc",
+    version: 1,
+    blocks: [
+      {
+        id: "h",
+        type: "heading",
+        props: { level: 2 },
+        content: [{ type: "text", text: "오늘 배운 내용", styles: {} }],
+        children: [],
+      },
+      {
+        id: "l",
+        type: "bulletListItem",
+        props: {},
+        content: [
+          { type: "text", text: "클로저", styles: { bold: true } },
+          {
+            type: "link",
+            href: "https://developer.mozilla.org/",
+            content: [{ type: "text", text: "MDN", styles: {} }],
+          },
+        ],
+        children: [
+          {
+            id: "c",
+            type: "checkListItem",
+            props: { checked: true },
+            content: [{ type: "text", text: "예제 풀기", styles: {} }],
+            children: [],
+          },
+        ],
+      },
+      {
+        id: "code",
+        type: "codeBlock",
+        props: { language: "typescript" },
+        content: [{ type: "text", text: "const a = 1;", styles: {} }],
+        children: [],
+      },
+      { id: "d", type: "divider", props: {}, children: [] },
+    ],
+  };
+
+  it("저장한 문서를 같은 구조로 다시 준다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user, { content: richContent });
+    const res = await getJournal(user, journal.id);
+    expect(res.status).toBe(200);
+    expect(res.body.content).toEqual(richContent);
+  });
+
+  it("빈 문서를 저장하고 수정으로 본문을 바꿀 수 있다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user, {
+      content: { type: "doc", version: 1, blocks: [] },
+    });
+    expect(journal.content.blocks).toEqual([]);
+    const res = await patchJournal(user, journal.id, {
+      content: richContent,
+      expectedUpdatedAt: journal.updatedAt,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.content).toEqual(richContent);
+  });
+
+  it.each([
+    ["허용하지 않은 블록", { id: "i", type: "image", props: { url: "x" } }],
+    [
+      "javascript: 링크",
+      {
+        id: "p",
+        type: "paragraph",
+        content: [{ type: "link", href: "javascript:alert(1)", content: [] }],
+      },
+    ],
+  ])("%s가 있으면 422 fields.content", async (_, block) => {
+    const user = await createTestUser();
+    const res = await createJournal(user, {
+      ...input(),
+      content: { type: "doc", version: 1, blocks: [block] },
+    });
+    expect(res.status).toBe(422);
+    expect(res.body.error?.fields).toEqual({
+      content: "본문 형식이 올바르지 않아요.",
+    });
+  });
+});
+
 describe("GET /api/journals", () => {
   it("내 기록만, 학습일 내림차순 → 같은 날은 최근 작성 순으로 준다", async () => {
     const [alice, bob] = [await createTestUser(), await createTestUser()];
@@ -259,9 +351,183 @@ describe("GET /api/journals", () => {
 
   it("잘못된 쿼리 값은 400", async () => {
     const user = await createTestUser();
-    const res = await listJournals(user, "?page=0");
-    expect(res.status).toBe(400);
-    expect(res.body.error?.code).toBe("BAD_REQUEST");
+    for (const query of [
+      "?page=0",
+      "?from=2026-12-12&to=2026-12-11",
+      "?categoryId=abc",
+      "?sort=title",
+      `?q=${"가".repeat(101)}`,
+    ]) {
+      const res = await listJournals(user, query);
+      expect(res.status, query).toBe(400);
+      expect(res.body.error?.code).toBe("BAD_REQUEST");
+    }
+  });
+});
+
+describe("GET /api/journals 탐색", () => {
+  const titles = (res: { body: Paginated<JournalSummary> }) =>
+    res.body.items.map((item) => item.title);
+
+  it("제목 부분 일치는 대소문자를 무시하고, %·_·\\는 글자 그대로 찾는다", async () => {
+    const user = await createTestUser();
+    await created(user, { title: "React 훅 정리" });
+    await created(user, { title: "react-query 캐시" });
+    await created(user, { title: "100% 이해" });
+    await created(user, { title: "snake_case 규칙" });
+    await created(user, { title: "C:\\Users 경로" });
+    await created(user, { title: "Vue" });
+
+    expect(titles(await listJournals(user, "?q=REACT")).sort()).toEqual(
+      ["React 훅 정리", "react-query 캐시"].sort(),
+    );
+    expect(titles(await listJournals(user, "?q=%25"))).toEqual(["100% 이해"]);
+    expect(titles(await listJournals(user, "?q=_"))).toEqual([
+      "snake_case 규칙",
+    ]);
+    expect(titles(await listJournals(user, "?q=%5C"))).toEqual([
+      "C:\\Users 경로",
+    ]);
+    expect(titles(await listJournals(user, "?q=%20%20"))).toHaveLength(6);
+  });
+
+  it("학습일 범위는 양 끝을 포함하고, 하루만 고를 수 있다", async () => {
+    const user = await createTestUser();
+    for (const day of [
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-15",
+      "2026-12-16",
+    ]) {
+      await created(user, { title: day, studyDate: day });
+    }
+
+    expect(
+      titles(await listJournals(user, "?from=2026-12-01&to=2026-12-15")),
+    ).toEqual(["2026-12-15", "2026-12-01"]);
+    expect(
+      titles(await listJournals(user, "?from=2026-12-15&to=2026-12-15")),
+    ).toEqual(["2026-12-15"]);
+    expect(titles(await listJournals(user, "?from=2026-12-15"))).toEqual([
+      "2026-12-16",
+      "2026-12-15",
+    ]);
+    expect(titles(await listJournals(user, "?to=2026-11-30"))).toEqual([
+      "2026-11-30",
+    ]);
+  });
+
+  it("분야 필터와 미분류(none)", async () => {
+    const user = await createTestUser();
+    const js = await createCategory(user, "JavaScript");
+    const cs = await createCategory(user, "CS");
+    await created(user, { title: "JS", categoryId: js.id });
+    await created(user, { title: "CS", categoryId: cs.id });
+    await created(user, { title: "미분류", categoryId: null });
+
+    expect(titles(await listJournals(user, `?categoryId=${js.id}`))).toEqual([
+      "JS",
+    ]);
+    expect(titles(await listJournals(user, "?categoryId=none"))).toEqual([
+      "미분류",
+    ]);
+  });
+
+  it("태그 필터", async () => {
+    const user = await createTestUser();
+    await created(user, { title: "둘 다", tagNames: ["함수", "클로저"] });
+    await created(user, { title: "함수만", tagNames: ["함수"] });
+    await created(user, { title: "태그 없음" });
+    const [tag] = await db.tag.findMany({
+      where: { userId: user.id, name: "클로저" },
+    });
+
+    expect(titles(await listJournals(user, `?tagId=${tag.id}`))).toEqual([
+      "둘 다",
+    ]);
+  });
+
+  it("다른 사용자의 분야·태그로 걸러도 남의 기록은 나오지 않는다", async () => {
+    const [alice, bob] = [await createTestUser(), await createTestUser()];
+    const bobCategory = await createCategory(bob);
+    await created(bob, { categoryId: bobCategory.id, tagNames: ["비밀"] });
+    await created(alice, { tagNames: ["비밀"] });
+    const [bobTag] = await db.tag.findMany({ where: { userId: bob.id } });
+
+    for (const query of [
+      `?categoryId=${bobCategory.id}`,
+      `?tagId=${bobTag.id}`,
+    ]) {
+      const res = await listJournals(alice, query);
+      expect(res.status).toBe(200);
+      expect(res.body.total, query).toBe(0);
+    }
+    expect((await listJournals(alice, "?categoryId=none")).body.total).toBe(1);
+  });
+
+  it("조건을 함께 쓰면 모두 만족하는 기록만, total도 걸러진 개수다", async () => {
+    const user = await createTestUser();
+    const js = await createCategory(user, "JavaScript");
+    const match = {
+      title: "클로저 복습",
+      studyDate: "2026-12-10",
+      categoryId: js.id,
+      tagNames: ["함수"],
+    };
+    await created(user, match);
+    await created(user, { ...match, title: "스코프" });
+    await created(user, { ...match, studyDate: "2026-11-01" });
+    await created(user, { ...match, categoryId: null });
+    await created(user, { ...match, tagNames: [] });
+    const [tag] = await db.tag.findMany({ where: { userId: user.id } });
+
+    const res = await listJournals(
+      user,
+      `?q=클로저&from=2026-12-01&to=2026-12-31&categoryId=${js.id}&tagId=${tag.id}`,
+    );
+    expect(titles(res)).toEqual(["클로저 복습"]);
+    expect(res.body).toMatchObject({ total: 1, totalPages: 1 });
+  });
+
+  it("최근 수정순으로 정렬할 수 있다", async () => {
+    const user = await createTestUser();
+    const old = await created(user, {
+      title: "옛 기록",
+      studyDate: "2026-11-01",
+    });
+    await created(user, { title: "새 기록", studyDate: "2026-12-11" });
+    const patched = await patchJournal(user, old.id, {
+      title: "옛 기록(수정)",
+      expectedUpdatedAt: old.updatedAt,
+    });
+    expect(patched.status).toBe(200);
+
+    expect(titles(await listJournals(user, "?sort=updatedAt"))).toEqual([
+      "옛 기록(수정)",
+      "새 기록",
+    ]);
+    expect(titles(await listJournals(user, "?sort=studyDate"))).toEqual([
+      "새 기록",
+      "옛 기록(수정)",
+    ]);
+  });
+
+  it("걸러진 결과도 20개씩 나눈다", async () => {
+    const user = await createTestUser();
+    await db.journal.createMany({
+      data: Array.from({ length: 25 }, (_, i) => ({
+        userId: user.id,
+        title: i % 5 === 4 ? `기타 ${i}` : `알고리즘 ${i}`,
+        studyDate: isoDateToDbDate(`2026-11-${String(i + 1).padStart(2, "0")}`),
+        content: { type: "doc", version: 1, blocks: [] },
+      })),
+    });
+
+    const page2 = await listJournals(user, "?q=알고리즘&page=2");
+    expect(page2.body).toMatchObject({ page: 2, total: 20, totalPages: 1 });
+    expect(page2.body.items).toEqual([]);
+    const page1 = await listJournals(user, "?q=알고리즘");
+    expect(page1.body.items).toHaveLength(20);
   });
 });
 
@@ -337,6 +603,64 @@ describe("PATCH /api/journals/:id", () => {
       updatedAt: firstSave.body.updatedAt,
     });
     expect((await getJournal(user, journal.id)).body.title).toBe("탭 1");
+  });
+
+  it("409면 본문·태그도 앞선 저장 그대로이고 새 태그를 만들지 않는다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user, { tagNames: ["A"] });
+    const firstContent = input({
+      content: {
+        type: "doc",
+        version: 1,
+        blocks: [
+          {
+            id: "b1",
+            type: "paragraph",
+            props: {},
+            content: [{ type: "text", text: "탭 1 본문", styles: {} }],
+            children: [],
+          },
+        ],
+      },
+    }).content;
+    await patchJournal(user, journal.id, {
+      content: firstContent,
+      expectedUpdatedAt: journal.updatedAt,
+    });
+
+    const staleSave = await patchJournal(user, journal.id, {
+      content: input().content,
+      tagNames: ["탭 2 태그"],
+      expectedUpdatedAt: journal.updatedAt,
+    });
+    expect(staleSave.status).toBe(409);
+
+    // 새로고침하면 마지막으로 저장된 내용을 받는다.
+    const reloaded = (await getJournal(user, journal.id)).body;
+    expect(reloaded.content).toEqual(firstContent);
+    expect(reloaded.tags).toMatchObject([{ name: "A" }]);
+    expect(await db.tag.count({ where: { userId: user.id } })).toBe(1);
+  });
+
+  it("같은 시점에서 동시에 저장하면 하나만 성공하고 나머지는 409다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user);
+
+    const results = await Promise.all(
+      ["탭 1", "탭 2", "탭 3"].map((title) =>
+        patchJournal(user, journal.id, {
+          title,
+          expectedUpdatedAt: journal.updatedAt,
+        }),
+      ),
+    );
+    const statuses = results.map((res) => res.status).sort();
+    expect(statuses).toEqual([200, 409, 409]);
+
+    const winner = results.find((res) => res.status === 200)!;
+    expect((await getJournal(user, journal.id)).body.title).toBe(
+      winner.body.title,
+    );
   });
 
   it("다른 사용자의 기록은 404이고 고쳐지지 않는다", async () => {

@@ -1,7 +1,11 @@
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { isoDateToDbDate } from "@/lib/dates";
 import { PAGE_SIZE } from "@/lib/pagination";
-import type { EditorDocument } from "@/lib/validations/journal";
+import type {
+  EditorDocument,
+  JournalListQuery,
+} from "@/lib/validations/journal";
 
 /**
  * repository 규칙(CLAUDE.md "소유권"): 모든 함수는 userId를 필수 인자로 받고
@@ -54,20 +58,44 @@ export type JournalDetailRow = Prisma.JournalGetPayload<{
   select: typeof journalDetailSelect;
 }>;
 
-/** 학습일 내림차순 → 같은 날은 생성 시각 내림차순(docs/API.md §4) */
-const listOrder: Prisma.JournalOrderByWithRelationInput[] = [
-  { studyDate: "desc" },
-  { createdAt: "desc" },
-  { id: "desc" },
-];
+/** 학습일순은 같은 날 안에서 생성 시각 내림차순(docs/API.md §4). id는 동점 처리용. */
+const listOrder: Record<
+  JournalListQuery["sort"],
+  Prisma.JournalOrderByWithRelationInput[]
+> = {
+  studyDate: [{ studyDate: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+  updatedAt: [{ updatedAt: "desc" }, { id: "desc" }],
+};
 
-export async function findJournalPage(userId: string, page: number) {
-  const where = { userId };
+/** LIKE 패턴에서 \ · % · _를 글자 그대로 찾도록 이스케이프한다(PostgreSQL 기본 ESCAPE '\'). */
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+export async function findJournalPage(
+  userId: string,
+  { page, q, from, to, categoryId, tagId, sort }: JournalListQuery,
+) {
+  const where: Prisma.JournalWhereInput = {
+    userId,
+    // ILIKE '%q%'. Prisma는 와일드카드를 이스케이프하지 않으므로 직접 한다.
+    ...(q && { title: { contains: escapeLike(q), mode: "insensitive" } }),
+    ...((from || to) && {
+      studyDate: {
+        ...(from && { gte: isoDateToDbDate(from) }),
+        ...(to && { lte: isoDateToDbDate(to) }),
+      },
+    }),
+    ...(categoryId && {
+      categoryId: categoryId === "none" ? null : categoryId,
+    }),
+    ...(tagId && { tags: { some: { tagId } } }),
+  };
   const [rows, total] = await db.$transaction([
     db.journal.findMany({
       where,
       select: journalSummarySelect,
-      orderBy: listOrder,
+      orderBy: listOrder[sort],
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),

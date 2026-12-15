@@ -63,8 +63,27 @@ type TagRef = { id: string; name: string };
 type EditorDocument = {
   type: 'doc';
   version: 1;
-  blocks: unknown[];        // BlockNote 블록, 서버에서 허용 블록 타입 검증
+  blocks: EditorBlock[];    // BlockNote 블록의 부분집합(TECH_SPEC §4)
 };
+
+// children과 빈 props({})는 생략할 수 있다(빈 값으로 채움). 중첩은 8단계까지.
+type EditorBlock = { id: string /* 1~100자 */; children: EditorBlock[] } & (
+  | { type: 'paragraph' | 'bulletListItem' | 'quote'; props: {}; content: EditorInline[] }
+  | { type: 'heading'; props: { level: 1 | 2 | 3 }; content: EditorInline[] }
+  | { type: 'numberedListItem'; props: { start?: number /* 1 이상 정수 */ }; content: EditorInline[] }
+  | { type: 'checkListItem'; props: { checked: boolean }; content: EditorInline[] }
+  | { type: 'codeBlock'; props: { language: string /* 50자 이하 */ }; content: EditorText[] }  // styles는 {}
+  | { type: 'divider'; props: {} }
+);
+
+type EditorText = {
+  type: 'text';
+  text: string;
+  styles: { bold?: true; italic?: true; underline?: true; strike?: true; code?: true };  // 생략하면 {}
+};
+type EditorInline =
+  | EditorText
+  | { type: 'link'; href: string; content: EditorText[] };  // href는 http(s)·mailto 절대 주소만
 
 type JournalSummary = {
   id: string;
@@ -125,8 +144,8 @@ Better Auth의 429 응답은 Route Handler(`src/app/api/auth/[...all]/route.ts`)
 | 쿼리 | 타입 | 설명 |
 | --- | --- | --- |
 | `page` | number | 기본 1 |
-| `q` | string | 제목 부분 일치(`ILIKE`), 1~100자 |
-| `from`, `to` | ISODate | 학습일 범위(포함). 하루만: 같은 날짜 |
+| `q` | string | 제목 부분 일치(`ILIKE`, 대소문자 무시, `%`·`_`는 글자 그대로), 앞뒤 공백 제거 후 1~100자. 비면 검색하지 않음 |
+| `from`, `to` | ISODate | 학습일 범위(포함). 하루만: 같은 날짜. 한쪽만 줄 수 있음. `from > to`면 400 |
 | `categoryId` | UUID \| `"none"` | `"none"` = 미분류 |
 | `tagId` | UUID | |
 | `sort` | `"studyDate"` \| `"updatedAt"` | 기본 `studyDate` (내림차순) |
@@ -151,6 +170,8 @@ type JournalInput = {
 응답 201: `{ journal: JournalDetail; isFirstJournal: boolean }`. `isFirstJournal`이 true면 축하 카드를 보여준다.
 
 `categoryId`가 내 분야가 아니거나 없으면 422 `VALIDATION_FAILED`, `fields.categoryId`(D45). PATCH도 같다.
+
+`content`에 위에 없는 블록·props·스타일이나 허용하지 않은 링크가 있으면 422 `VALIDATION_FAILED`, `fields.content: "본문 형식이 올바르지 않아요."`. 어느 부분이 틀렸는지는 알려 주지 않는다. 1MB를 넘으면 `"본문이 너무 길어요."`. PATCH도 같다.
 
 ### `GET /api/journals/:id`
 
@@ -191,7 +212,7 @@ type CalendarMonth = {
 | `tab` | `"today"` (지연 + 오늘 예정, 기본) \| `"upcoming"` (내일 이후) \| `"done"` (복습 이력) |
 | `page` | `upcoming`, `done`만 |
 
-- `today`: `{ items: JournalSummary[], overdueCount: number, todayCount: number }`. 지연 먼저, 각 그룹은 예정일 오름차순.
+- `today`: `{ items: JournalSummary[], overdueCount: number, todayCount: number, nextUpcomingDate: ISODate | null }`. 지연 먼저, 각 그룹은 예정일 오름차순. `nextUpcomingDate`는 내일 이후 가장 가까운 복습일(빈 상태의 "다음 예정일" 안내), 없으면 null.
 - `upcoming`: `Paginated<JournalSummary>`, 예정일 오름차순. 주 단위 묶음은 클라이언트에서.
 - `done`: `Paginated<{ session: ReviewSession; journal: { id: string; title: string; category: CategoryRef | null } }>`, `reviewedAt` 내림차순.
 
@@ -199,9 +220,11 @@ type CalendarMonth = {
 
 본문 `{ "nextReviewDate": ISODate }`. 일정 생성 또는 변경(upsert). 응답 200 `{ nextReviewDate }`.
 
+`nextReviewDate`가 오늘(KST)보다 이전이면 422 `VALIDATION_FAILED`, `fields.nextReviewDate`. 복습 완료(`POST …/review-sessions`)의 `nextReviewDate`도 같다. 기록이 내 것이 아니면 이 "오늘 이전" 검증보다 404가 먼저다. 날짜 형식 자체가 틀린 본문은 소유권 확인 전에 422다.
+
 ### `DELETE /api/journals/:id/review-schedule`
 
-복습 안 함. 응답 204.
+복습 안 함. 응답 204. 일정이 이미 없어도 204.
 
 ### `POST /api/journals/:id/review-sessions`
 
@@ -242,6 +265,10 @@ type Dashboard = {
 | `preset` | `"week"` \| `"month"` \| `"30d"` \| `"custom"` (기본 `week`) |
 | `from`, `to` | `custom`일 때 필수, 최대 366일 |
 
+- 기간: `week`는 이번 주 월~일, `month`는 이번 달 1일~말일, `30d`는 오늘 포함 30일, `custom`은 `from`~`to`(양 끝 포함). 날짜는 `APP_TIMEZONE` 기준.
+- `previousRange`: 같은 길이의 직전 기간. `month`만 지난 달력월(`decisions.md` D52).
+- `custom`인데 `from`·`to`가 없거나, `from > to`이거나, 366일을 넘으면 400 `BAD_REQUEST`. `custom`이 아니면 `from`·`to`는 무시한다.
+
 ```ts
 type Totals = { minutes: number; studyDays: number; count: number };
 type Analytics = {
@@ -255,7 +282,9 @@ type Analytics = {
 ```
 
 - `minutes`는 `durationMinutes`가 있는 기록만 합산. `studyDays`와 `count`는 시간 미입력 기록도 포함(`TECH_SPEC.md` §8).
-- `ratio`는 0~1, 합이 1이 되도록 최대 잔여 방식으로 반올림. 기간 학습 시간이 0이면 모두 0.
+- `ratio`는 0~1, 0.001 단위. 합이 1이 되도록 최대 잔여 방식으로 반올림. 기간 학습 시간이 0이면 모두 0.
+- `byCategory` 정렬: `minutes` 내림차순 → `count` 내림차순 → 미분류는 같은 순위의 맨 뒤 → 이름순. 기간에 기록이 없는 분야는 넣지 않는다.
+- `previous`: `previousRange.to`가 가입일(`APP_TIMEZONE` 기준)보다 앞이면 `null`.
 - 증감률 계산과 0 나누기 처리는 클라이언트 표시 로직에서(`previous` 값이 0이면 "-").
 
 ## 9. 분야·태그

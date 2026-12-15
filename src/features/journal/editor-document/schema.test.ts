@@ -62,6 +62,31 @@ describe("editorDocumentSchema", () => {
     });
   });
 
+  it("styles가 없는 글자는 서식 없음으로 채운다", () => {
+    const result = parse(
+      doc({
+        id: "1",
+        type: "paragraph",
+        content: [{ type: "text", text: "글" }],
+      }),
+    );
+    expect(result.success && result.data.blocks[0]).toMatchObject({
+      content: [text("글")],
+    });
+  });
+
+  it("직렬화 크기가 1MB를 넘으면 거부한다", () => {
+    // 한글은 UTF-8로 3바이트다. 문자 수가 아니라 바이트 수로 잰다.
+    const large = doc({
+      id: "1",
+      type: "paragraph",
+      content: [text("가".repeat(350_000))],
+    });
+    expect(parse(large).error?.issues).toEqual([
+      expect.objectContaining({ message: "본문이 너무 길어요." }),
+    ]);
+  });
+
   it("서식과 http(s)·mailto 링크를 받는다", () => {
     const result = parse(
       doc({

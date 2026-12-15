@@ -63,8 +63,27 @@ type TagRef = { id: string; name: string };
 type EditorDocument = {
   type: 'doc';
   version: 1;
-  blocks: unknown[];        // BlockNote 블록, 서버에서 허용 블록 타입 검증
+  blocks: EditorBlock[];    // BlockNote 블록의 부분집합(TECH_SPEC §4)
 };
+
+// props·children을 생략하면 빈 값으로 채운다. 중첩은 8단계까지.
+type EditorBlock = { id: string; children: EditorBlock[] } & (
+  | { type: 'paragraph' | 'bulletListItem' | 'quote'; props: {}; content: EditorInline[] }
+  | { type: 'heading'; props: { level: 1 | 2 | 3 }; content: EditorInline[] }
+  | { type: 'numberedListItem'; props: { start?: number }; content: EditorInline[] }
+  | { type: 'checkListItem'; props: { checked: boolean }; content: EditorInline[] }
+  | { type: 'codeBlock'; props: { language: string }; content: EditorText[] }  // styles는 {}
+  | { type: 'divider'; props: {} }
+);
+
+type EditorText = {
+  type: 'text';
+  text: string;
+  styles: { bold?: true; italic?: true; underline?: true; strike?: true; code?: true };  // 생략하면 {}
+};
+type EditorInline =
+  | EditorText
+  | { type: 'link'; href: string; content: EditorText[] };  // href는 http(s)·mailto 절대 주소만
 
 type JournalSummary = {
   id: string;
@@ -151,6 +170,8 @@ type JournalInput = {
 응답 201: `{ journal: JournalDetail; isFirstJournal: boolean }`. `isFirstJournal`이 true면 축하 카드를 보여준다.
 
 `categoryId`가 내 분야가 아니거나 없으면 422 `VALIDATION_FAILED`, `fields.categoryId`(D45). PATCH도 같다.
+
+`content`에 위에 없는 블록·props·스타일이나 허용하지 않은 링크가 있으면 422 `VALIDATION_FAILED`, `fields.content: "본문 형식이 올바르지 않아요."`. 어느 부분이 틀렸는지는 알려 주지 않는다. 1MB를 넘으면 `"본문이 너무 길어요."`. PATCH도 같다.
 
 ### `GET /api/journals/:id`
 

@@ -54,7 +54,9 @@ function input(overrides: Partial<JournalInput> = {}): JournalInput {
         {
           id: "b1",
           type: "paragraph",
-          content: [{ type: "text", text: "본문" }],
+          props: {},
+          content: [{ type: "text", text: "본문", styles: {} }],
+          children: [],
         },
       ],
     },
@@ -212,6 +214,96 @@ describe("POST /api/journals", () => {
       "title",
       "understandingLevel",
     ]);
+  });
+});
+
+describe("본문 문서(TASK-004)", () => {
+  const richContent: JournalInput["content"] = {
+    type: "doc",
+    version: 1,
+    blocks: [
+      {
+        id: "h",
+        type: "heading",
+        props: { level: 2 },
+        content: [{ type: "text", text: "오늘 배운 내용", styles: {} }],
+        children: [],
+      },
+      {
+        id: "l",
+        type: "bulletListItem",
+        props: {},
+        content: [
+          { type: "text", text: "클로저", styles: { bold: true } },
+          {
+            type: "link",
+            href: "https://developer.mozilla.org/",
+            content: [{ type: "text", text: "MDN", styles: {} }],
+          },
+        ],
+        children: [
+          {
+            id: "c",
+            type: "checkListItem",
+            props: { checked: true },
+            content: [{ type: "text", text: "예제 풀기", styles: {} }],
+            children: [],
+          },
+        ],
+      },
+      {
+        id: "code",
+        type: "codeBlock",
+        props: { language: "typescript" },
+        content: [{ type: "text", text: "const a = 1;", styles: {} }],
+        children: [],
+      },
+      { id: "d", type: "divider", props: {}, children: [] },
+    ],
+  };
+
+  it("저장한 문서를 같은 구조로 다시 준다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user, { content: richContent });
+    const res = await getJournal(user, journal.id);
+    expect(res.status).toBe(200);
+    expect(res.body.content).toEqual(richContent);
+  });
+
+  it("빈 문서를 저장하고 수정으로 본문을 바꿀 수 있다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user, {
+      content: { type: "doc", version: 1, blocks: [] },
+    });
+    expect(journal.content.blocks).toEqual([]);
+    const res = await patchJournal(user, journal.id, {
+      content: richContent,
+      expectedUpdatedAt: journal.updatedAt,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.content).toEqual(richContent);
+  });
+
+  it.each([
+    ["허용하지 않은 블록", { id: "i", type: "image", props: { url: "x" } }],
+    [
+      "javascript: 링크",
+      {
+        id: "p",
+        type: "paragraph",
+        content: [{ type: "link", href: "javascript:alert(1)", content: [] }],
+      },
+    ],
+  ])("%s가 있으면 422 fields.content", async (_, block) => {
+    const user = await createTestUser();
+    const res = await createJournal(user, {
+      ...input(),
+      content: { type: "doc", version: 1, blocks: [block] },
+    });
+    expect(res.status).toBe(422);
+    expect(res.body.error?.fields).toEqual({
+      content: "본문 형식이 올바르지 않아요.",
+    });
   });
 });
 

@@ -202,8 +202,9 @@ describe("오류 메시지", () => {
     for (const message of Object.values(result)) {
       expect(message).toMatch(/요\.$/);
     }
+    // 본문 오류는 내부 구조를 드러내지 않고 content 한 곳에 낸다.
     expect(Object.keys(result).sort()).toEqual([
-      "content.version",
+      "content",
       "durationMinutes",
       "understandingLevel",
     ]);

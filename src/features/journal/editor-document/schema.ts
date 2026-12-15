@@ -12,6 +12,8 @@ export const MAX_NESTING_DEPTH = 8;
 
 const DOCUMENT_ERROR = "본문 형식이 올바르지 않아요.";
 
+const MAX_DOCUMENT_BYTES = 1024 * 1024;
+
 const SAFE_LINK_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
 
 /** 링크로 둘 수 있는 주소인지. 절대 주소의 http(s)·mailto만 허용한다. */
@@ -38,32 +40,61 @@ export type EditorLink = { type: "link"; href: string; content: EditorText[] };
 export type EditorInline = EditorText | EditorLink;
 export type HeadingLevel = 1 | 2 | 3;
 
-interface BlockBase<T extends string, P> {
-  id: string;
-  type: T;
-  props: P;
-  children: EditorBlock[];
-}
-
 type NoProps = Record<string, never>;
 
-interface InlineBlock<T extends string, P = NoProps> extends BlockBase<T, P> {
-  content: EditorInline[];
-}
-
-interface CodeBlock extends BlockBase<"codeBlock", { language: string }> {
-  content: EditorText[];
-}
-
+// Prisma JSON 타입과 오갈 수 있게 interface 대신 객체 리터럴 타입으로 둔다.
+// 재귀 타입이라 제네릭 별칭으로 묶지 않고 블록마다 적는다.
 export type EditorBlock =
-  | InlineBlock<"paragraph">
-  | InlineBlock<"heading", { level: HeadingLevel }>
-  | InlineBlock<"bulletListItem">
-  | InlineBlock<"numberedListItem", { start?: number }>
-  | InlineBlock<"checkListItem", { checked: boolean }>
-  | InlineBlock<"quote">
-  | CodeBlock
-  | BlockBase<"divider", NoProps>;
+  | {
+      id: string;
+      type: "paragraph";
+      props: NoProps;
+      content: EditorInline[];
+      children: EditorBlock[];
+    }
+  | {
+      id: string;
+      type: "heading";
+      props: { level: HeadingLevel };
+      content: EditorInline[];
+      children: EditorBlock[];
+    }
+  | {
+      id: string;
+      type: "bulletListItem";
+      props: NoProps;
+      content: EditorInline[];
+      children: EditorBlock[];
+    }
+  | {
+      id: string;
+      type: "numberedListItem";
+      props: { start?: number };
+      content: EditorInline[];
+      children: EditorBlock[];
+    }
+  | {
+      id: string;
+      type: "checkListItem";
+      props: { checked: boolean };
+      content: EditorInline[];
+      children: EditorBlock[];
+    }
+  | {
+      id: string;
+      type: "quote";
+      props: NoProps;
+      content: EditorInline[];
+      children: EditorBlock[];
+    }
+  | {
+      id: string;
+      type: "codeBlock";
+      props: { language: string };
+      content: EditorText[];
+      children: EditorBlock[];
+    }
+  | { id: string; type: "divider"; props: NoProps; children: EditorBlock[] };
 
 export type EditorBlockType = EditorBlock["type"];
 
@@ -82,13 +113,13 @@ const styles = z.strictObject(
 const styledText = z.strictObject({
   type: z.literal("text"),
   text: z.string(),
-  styles,
+  styles: styles.default({}),
 });
 
 const plainText = z.strictObject({
   type: z.literal("text"),
   text: z.string(),
-  styles: z.strictObject({}),
+  styles: z.strictObject({}).default({}),
 });
 
 const link = z.strictObject({
@@ -173,12 +204,18 @@ const documentShape = z.strictObject({
 });
 
 /**
- * 저장 문서 검증. 어느 부분이 틀렸든 한 문장의 오류만 낸다(폼의 본문 필드에 그대로 표시).
+ * 저장 문서 검증. 직렬화 크기 1MB 이하(API §4). 어느 부분이 틀렸든 한 문장의 오류만 낸다(폼의 본문 필드에 그대로 표시).
  * 버전이 오르면 여기서 이전 버전 문서를 변환한다.
  */
 export const editorDocumentSchema = z
   .unknown()
   .transform((value, ctx): EditorDocument => {
+    // 크기를 먼저 재서 큰 입력은 블록 검증 전에 거부한다.
+    const bytes = new TextEncoder().encode(JSON.stringify(value) ?? "").length;
+    if (bytes > MAX_DOCUMENT_BYTES) {
+      ctx.addIssue({ code: "custom", message: "본문이 너무 길어요." });
+      return z.NEVER;
+    }
     const result = documentShape.safeParse(value);
     if (!result.success) {
       ctx.addIssue({ code: "custom", message: DOCUMENT_ERROR });

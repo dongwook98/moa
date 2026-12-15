@@ -345,7 +345,8 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
           <button
             type="button"
             onClick={retry}
-            className="font-semibold underline underline-offset-2"
+            // 글줄 높이는 그대로 두고 누르는 영역만 44px로 넓힌다.
+            className="relative font-semibold underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
           >
             다시 시도
           </button>

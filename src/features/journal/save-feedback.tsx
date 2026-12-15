@@ -40,7 +40,7 @@ export function SaveStatusIndicator({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1 text-danger underline-offset-2 hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 text-danger underline-offset-2 hover:underline"
         >
           <CircleAlert aria-hidden className="size-3.5" />
           저장 실패 · 다시 시도

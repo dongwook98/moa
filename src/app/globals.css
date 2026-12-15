@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* BlockNote shadcn UI가 쓰는 Tailwind 클래스를 생성한다. */
+@source "../../node_modules/@blocknote/shadcn";
+
 @custom-variant dark (&:is(.dark *));
 
 /* moa 디자인 토큰 — 값과 대비 수치는 docs/DESIGN.md §2 */

@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { resetPasswordEmail, verifyEmailEmail } from "@/lib/email/templates";
 
+import { demoAccount } from "./demo-plugin";
+
 // 키가 설정된 OAuth 공급자만 켠다. 로컬·CI는 키 없이 이메일 로그인만 쓴다.
 function socialProviders() {
   const providers: Parameters<typeof betterAuth>[0]["socialProviders"] = {};
@@ -71,7 +73,8 @@ export const auth = betterAuth({
     // 서버리스 인스턴스 간에 공유되도록 DB에 기록한다.
     storage: "database",
   },
-  plugins: [nextCookies()],
+  // nextCookies는 Set-Cookie를 Next 응답에 옮기므로 마지막에 둔다.
+  plugins: [demoAccount(), nextCookies()],
 });
 
 export type Session = typeof auth.$Infer.Session;

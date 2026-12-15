@@ -46,6 +46,7 @@ pnpm build          # 프로덕션 빌드
 pnpm verify         # lint + typecheck + format:check + test (CI와 같음)
 pnpm db:up          # Docker Postgres 시작 (호스트 포트 5433, moa·moa_test DB)
 pnpm db:migrate     # prisma migrate dev
+pnpm db:seed        # 테스트 계정을 오늘 기준 시드 상태로 리셋
 pnpm test:integration  # 통합 테스트 (Docker Postgres moa_test)
 ```
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 
+import { DemoBanner } from "@/features/demo/demo-banner";
 import { requireUser } from "@/lib/auth/session";
 
 // 비공개 페이지는 검색엔진 색인을 막는다(TECH_SPEC §10).
@@ -21,6 +22,11 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 }
 
 async function SessionGate({ children }: { children: ReactNode }) {
-  await requireUser();
-  return children;
+  const user = await requireUser();
+  return (
+    <>
+      {user.isDemo ? <DemoBanner /> : null}
+      {children}
+    </>
+  );
 }

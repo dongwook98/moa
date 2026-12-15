@@ -190,7 +190,7 @@ function ReviewCounts({ review }: { review: Dashboard["review"] }) {
   return (
     <p className="flex shrink-0 gap-1.5">
       <Chip className="bg-success-bg text-success">
-        오늘 {review.todayCount}
+        오늘 예정 {review.todayCount}
       </Chip>
       <Chip className="bg-warning-bg text-warning">
         지연 {review.overdueCount}

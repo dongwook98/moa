@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   defaultReviewPreset,
   formatDuration,
+  formatReviewedAt,
   formatStudyDate,
   reviewPresetDate,
   reviewStatus,
@@ -56,5 +57,14 @@ describe("reviewStatus", () => {
     expect(
       reviewStatus({ nextReviewDate: "2026-12-08", overdueDays: 3 }),
     ).toEqual({ tone: "overdue", label: "3일 지연" });
+  });
+});
+
+describe("formatReviewedAt", () => {
+  it("복습 시각(UTC)을 KST 달력 날짜로 보여 준다", () => {
+    // KST 12월 11일 08:30 = UTC 12월 10일 23:30
+    expect(formatReviewedAt("2026-12-10T23:30:00.000Z")).toBe("12월 11일");
+    expect(formatReviewedAt("2026-12-11T14:59:00.000Z")).toBe("12월 11일");
+    expect(formatReviewedAt("2026-12-11T15:00:00.000Z")).toBe("12월 12일");
   });
 });

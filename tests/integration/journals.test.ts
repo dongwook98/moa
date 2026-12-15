@@ -13,6 +13,10 @@ import { db } from "@/lib/db";
 import { isoDateToDbDate } from "@/lib/dates";
 import type { Paginated } from "@/lib/pagination";
 import type { JournalInput } from "@/lib/validations/journal";
+import {
+  findOrCreateTagIds,
+  replaceJournalTags,
+} from "@/server/repositories/journal-repository";
 import type {
   JournalDetail,
   JournalSummary,
@@ -348,6 +352,16 @@ describe("PATCH /api/journals/:id", () => {
     );
   });
 
+  it("다른 사용자의 기록이면 본문 값이 틀려도 404가 먼저다", async () => {
+    const [alice, bob] = [await createTestUser(), await createTestUser()];
+    const bobJournal = await created(bob);
+    const res = await patchJournal(alice, bobJournal.id, {
+      categoryId: MISSING_ID,
+      expectedUpdatedAt: bobJournal.updatedAt,
+    });
+    expect(res.status).toBe(404);
+  });
+
   it("다른 사용자의 분야로 바꾸면 422", async () => {
     const [alice, bob] = [await createTestUser(), await createTestUser()];
     const journal = await created(alice);
@@ -401,6 +415,26 @@ describe("DELETE /api/journals/:id", () => {
     const bobJournal = await created(bob);
     expect((await deleteJournal(alice, bobJournal.id)).status).toBe(404);
     expect((await getJournal(bob, bobJournal.id)).status).toBe(200);
+  });
+});
+
+describe("journal-repository 소유권", () => {
+  it("replaceJournalTags는 다른 사용자의 기록 연결을 건드리지 않는다", async () => {
+    const [alice, bob] = [await createTestUser(), await createTestUser()];
+    const bobJournal = await created(bob, { tagNames: ["B"] });
+    const aliceTagIds = await findOrCreateTagIds(alice.id, ["A"], db);
+
+    const replaced = await replaceJournalTags(
+      alice.id,
+      bobJournal.id,
+      aliceTagIds,
+      db,
+    );
+
+    expect(replaced).toBe(false);
+    expect(
+      (await getJournal(bob, bobJournal.id)).body.tags.map((tag) => tag.name),
+    ).toEqual(["B"]);
   });
 });
 

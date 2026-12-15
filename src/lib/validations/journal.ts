@@ -6,8 +6,10 @@ import { isISODate } from "@/lib/dates";
 
 const MAX_DOCUMENT_BYTES = 1024 * 1024;
 
+const DOCUMENT_ERROR = { error: "본문 형식이 올바르지 않아요." };
+
 const isoDate = z
-  .string()
+  .string({ error: "날짜 형식이 올바르지 않아요." })
   .refine(isISODate, { message: "날짜 형식이 올바르지 않아요." });
 
 /**
@@ -15,9 +17,12 @@ const isoDate = z
  */
 export const editorDocumentSchema = z
   .object({
-    type: z.literal("doc"),
-    version: z.literal(1),
-    blocks: z.array(z.looseObject({ id: z.string(), type: z.string() })),
+    type: z.literal("doc", DOCUMENT_ERROR),
+    version: z.literal(1, DOCUMENT_ERROR),
+    blocks: z.array(
+      z.looseObject({ id: z.string(), type: z.string() }, DOCUMENT_ERROR),
+      DOCUMENT_ERROR,
+    ),
   })
   .refine(
     (doc) =>
@@ -32,7 +37,7 @@ export const journalInputSchema = z.object({
   title: z.string().trim().max(200, "200자 이하로 입력해 주세요."),
   studyDate: isoDate,
   durationMinutes: z
-    .number()
+    .number({ error: "숫자로 입력해 주세요." })
     .int("분 단위 정수로 입력해 주세요.")
     .min(0, "0분 이상으로 입력해 주세요.")
     .max(1440, "하루(1440분) 이하로 입력해 주세요.")
@@ -47,7 +52,12 @@ export const journalInputSchema = z.object({
         .max(50, "태그는 50자 이하로 입력해 주세요."),
     )
     .max(10, "태그는 10개까지 달 수 있어요."),
-  understandingLevel: z.number().int().min(1).max(5).nullable(),
+  understandingLevel: z
+    .number({ error: "이해도를 다시 골라 주세요." })
+    .int("이해도를 다시 골라 주세요.")
+    .min(1, "이해도를 다시 골라 주세요.")
+    .max(5, "이해도를 다시 골라 주세요.")
+    .nullable(),
   content: editorDocumentSchema,
   review: z.object({ nextReviewDate: isoDate }).nullable(),
 });
@@ -58,7 +68,11 @@ export type JournalInput = z.infer<typeof journalInputSchema>;
 export const journalPatchSchema = journalInputSchema
   .omit({ review: true })
   .partial()
-  .extend({ expectedUpdatedAt: z.iso.datetime() });
+  .extend({
+    expectedUpdatedAt: z.iso.datetime({
+      error: "수정 시각이 올바르지 않아요. 새로고침해 주세요.",
+    }),
+  });
 
 export type JournalPatch = z.infer<typeof journalPatchSchema>;
 

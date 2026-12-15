@@ -1,4 +1,10 @@
-import { addDays, isoDateToDbDate, type ISODate } from "@/lib/dates";
+import {
+  addDays,
+  APP_TIMEZONE,
+  isoDateToDbDate,
+  toISODateInTimeZone,
+  type ISODate,
+} from "@/lib/dates";
 import type { JournalSummary } from "@/server/services/journal-view";
 
 /** SCREENS.md "이해도 표기" */
@@ -27,6 +33,13 @@ const weekdayFormatter = new Intl.DateTimeFormat("ko-KR", {
 export function formatMonthDay(date: ISODate): string {
   const [, month, day] = date.split("-").map(Number);
   return `${month}월 ${day}일`;
+}
+
+/** 복습 시각(UTC ISO)을 KST 달력 날짜 "12월 11일"로 보여 준다. */
+export function formatReviewedAt(reviewedAt: string): string {
+  return formatMonthDay(
+    toISODateInTimeZone(new Date(reviewedAt), APP_TIMEZONE),
+  );
 }
 
 /**

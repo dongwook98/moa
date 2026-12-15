@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { z } from "zod";
 
 import {
   editorDocumentSchema,
@@ -172,5 +173,44 @@ describe("journalListQuerySchema", () => {
     expect(journalListQuerySchema.safeParse({ page: "abc" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("오류 메시지", () => {
+  function messages(
+    input: unknown,
+    schema: z.ZodType = journalInputSchema,
+  ): Record<string, string> {
+    const result = schema.safeParse(input);
+    return result.success
+      ? {}
+      : Object.fromEntries(
+          result.error.issues.map((issue) => [
+            issue.path.join("."),
+            issue.message,
+          ]),
+        );
+  }
+
+  it("숫자가 아닌 학습 시간, 범위 밖 이해도, 잘못된 문서도 해요체로 안내한다", () => {
+    const result = messages({
+      ...valid,
+      durationMinutes: Number("abc"),
+      understandingLevel: 6,
+      content: { type: "doc", version: 2, blocks: [] },
+    });
+    for (const message of Object.values(result)) {
+      expect(message).toMatch(/요\.$/);
+    }
+    expect(Object.keys(result).sort()).toEqual([
+      "content.version",
+      "durationMinutes",
+      "understandingLevel",
+    ]);
+  });
+
+  it("expectedUpdatedAt 형식 오류도 해요체", () => {
+    const result = messages({ expectedUpdatedAt: "어제" }, journalPatchSchema);
+    expect(result.expectedUpdatedAt).toMatch(/요\.$/);
   });
 });

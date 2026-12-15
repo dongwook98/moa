@@ -104,7 +104,7 @@ export async function createJournal(
       tx,
     );
     const tagIds = await findOrCreateTagIds(userId, input.tagNames, tx);
-    await replaceJournalTags(journalId, tagIds, tx);
+    await replaceJournalTags(userId, journalId, tagIds, tx);
     if (input.review) {
       await insertReviewSchedule(
         userId,
@@ -135,6 +135,10 @@ export async function updateJournal(
   };
 
   return db.$transaction(async (tx) => {
+    // URL 리소스(기록) 확인이 본문 값 검증보다 먼저다(D44).
+    if (!(await findJournalUpdatedAt(userId, journalId, tx))) {
+      throw new ApiError("NOT_FOUND");
+    }
     await assertCategoryOwned(userId, patch.categoryId, tx);
     const count = await updateJournalIfUnchanged(
       userId,
@@ -152,7 +156,7 @@ export async function updateJournal(
     }
     if (tagNames !== undefined) {
       const tagIds = await findOrCreateTagIds(userId, tagNames, tx);
-      await replaceJournalTags(journalId, tagIds, tx);
+      await replaceJournalTags(userId, journalId, tagIds, tx);
     }
     return loadDetail(userId, journalId, tx);
   });

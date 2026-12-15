@@ -195,18 +195,29 @@ export async function findOrCreateTagIds(
   return rows.map((row) => row.id);
 }
 
-/** 기록의 태그 연결을 통째로 바꾼다. 호출 전에 기록 소유권을 확인해야 한다. */
+/**
+ * 내 기록의 태그 연결을 통째로 바꾼다. 내 기록이 아니면 아무것도 바꾸지 않고 false.
+ * tagIds는 findOrCreateTagIds(userId, ...)로 얻은 내 태그여야 한다.
+ */
 export async function replaceJournalTags(
+  userId: string,
   journalId: string,
   tagIds: string[],
   client: Client,
 ) {
-  await client.journalTag.deleteMany({ where: { journalId } });
+  const owned = await client.journal.count({
+    where: { id: journalId, userId },
+  });
+  if (owned === 0) return false;
+  await client.journalTag.deleteMany({
+    where: { journalId, journal: { userId } },
+  });
   if (tagIds.length > 0) {
     await client.journalTag.createMany({
       data: tagIds.map((tagId) => ({ journalId, tagId })),
     });
   }
+  return true;
 }
 
 export async function insertReviewSchedule(

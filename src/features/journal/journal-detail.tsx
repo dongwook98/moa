@@ -29,7 +29,7 @@ import type { JournalDetail as Journal } from "@/server/services/journal-view";
 import { documentToText } from "./editor-document";
 import {
   formatDuration,
-  formatMonthDay,
+  formatReviewedAt,
   formatStudyDate,
   UNDERSTANDING_LABELS,
 } from "./format";
@@ -146,7 +146,7 @@ function ReviewCard({ journal }: { journal: Journal }) {
           {journal.reviewSessions.map((session) => (
             <li key={session.id} className="flex gap-3">
               <span className="shrink-0 text-text-muted tabular-nums">
-                {formatMonthDay(session.reviewedAt.slice(0, 10))}
+                {formatReviewedAt(session.reviewedAt)}
               </span>
               <span className="shrink-0 text-text">
                 {levelText(session.understandingLevel)}

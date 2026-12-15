@@ -1,0 +1,215 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* moa 디자인 토큰 — 값과 대비 수치는 docs/DESIGN.md §2 */
+:root {
+  /* 브랜드 팔레트 (일러스트·장식용, 텍스트에 쓰지 않음) */
+  --vanilla: #f6ebdd;
+  --sage: #a2ae8e;
+  --moss: #78866a;
+  --cocoa: #655447;
+  --peach: #e8b8a9;
+
+  /* UI 토큰 — 라이트 */
+  --canvas: #fbf8f2;
+  --paper: #fffefb;
+  --surface-soft: #f3efe6;
+  --line: #eae2d6;
+  --text: #493f36;
+  --text-muted: #746a5f;
+  --text-subtle: #92877a;
+  --brand: #829273;
+  --action: #6b795e;
+  --action-hover: #5f6b53;
+  --action-fg: #ffffff;
+  --selected: #e3e8da;
+  --focus-ring: #6b795e;
+
+  /* 상태 색 */
+  --danger-fg: #a3443a;
+  --danger-bg: #f8e5e0;
+  --warning-fg: #85601a;
+  --warning-bg: #f6ebd2;
+  --success-fg: #56684a;
+  --success-bg: #e6ecdd;
+
+  /* 분야 색 — 라이트·다크 공통 */
+  --category-sage: #7b9966;
+  --category-peach: #cc7b67;
+  --category-honey: #b38934;
+  --category-sky: #6e95b1;
+  --category-lavender: #9b87b7;
+  --category-rose: #ba8093;
+  --category-teal: #589c8b;
+  --category-clay: #aa8a72;
+  --category-none: #968f89;
+
+  --shadow-card: 0 2px 12px rgb(101 84 71 / 0.06);
+  --shadow-raised: 0 8px 24px rgb(101 84 71 / 0.1);
+
+  /* shadcn/ui 변수 매핑 */
+  --background: var(--canvas);
+  --foreground: var(--text);
+  --card: var(--paper);
+  --card-foreground: var(--text);
+  --popover: var(--paper);
+  --popover-foreground: var(--text);
+  --primary: var(--action);
+  --primary-foreground: var(--action-fg);
+  --secondary: var(--surface-soft);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-soft);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--selected);
+  --accent-foreground: var(--text);
+  --destructive: var(--danger-fg);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--focus-ring);
+  --chart-1: var(--category-sky);
+  --chart-2: var(--category-sage);
+  --chart-3: var(--category-peach);
+  --chart-4: var(--category-honey);
+  --chart-5: var(--category-lavender);
+  --radius: 14px;
+  --sidebar: var(--paper);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--action);
+  --sidebar-primary-foreground: var(--action-fg);
+  --sidebar-accent: var(--selected);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--focus-ring);
+}
+
+.dark {
+  --canvas: #1c1814;
+  --paper: #25201b;
+  --surface-soft: #2e2822;
+  --line: #3b342d;
+  --text: #f1e8dc;
+  --text-muted: #b3a797;
+  --text-subtle: #8a7f72;
+  --brand: #a2ae8e;
+  --action: #a2ae8e;
+  --action-hover: #b4bfa1;
+  --action-fg: #1c1814;
+  --selected: #343b2d;
+  --focus-ring: #b4bfa1;
+
+  --danger-fg: #ee9f91;
+  --danger-bg: #3b2420;
+  --warning-fg: #e3bc6a;
+  --warning-bg: #372c17;
+  --success-fg: #b5c3a2;
+  --success-bg: #283022;
+
+  /* 다크 모드는 그림자 대신 배경 단계와 경계선으로 구분 */
+  --shadow-card: 0 0 0 1px var(--line);
+  --shadow-raised: 0 0 0 1px var(--line), 0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans:
+    "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-heading: var(--font-sans);
+
+  --color-canvas: var(--canvas);
+  --color-paper: var(--paper);
+  --color-surface-soft: var(--surface-soft);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-brand: var(--brand);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-fg: var(--action-fg);
+  --color-selected: var(--selected);
+  --color-danger: var(--danger-fg);
+  --color-danger-bg: var(--danger-bg);
+  --color-warning: var(--warning-fg);
+  --color-warning-bg: var(--warning-bg);
+  --color-success: var(--success-fg);
+  --color-success-bg: var(--success-bg);
+  --color-category-sage: var(--category-sage);
+  --color-category-peach: var(--category-peach);
+  --color-category-honey: var(--category-honey);
+  --color-category-sky: var(--category-sky);
+  --color-category-lavender: var(--category-lavender);
+  --color-category-rose: var(--category-rose);
+  --color-category-teal: var(--category-teal);
+  --color-category-clay: var(--category-clay);
+  --color-category-none: var(--category-none);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-raised: var(--shadow-raised);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* DESIGN.md §4: small 10 / button 14 / card 20 / panel·modal 24 */
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: var(--radius);
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
+  --radius-4xl: 32px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  html {
+    @apply font-sans;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

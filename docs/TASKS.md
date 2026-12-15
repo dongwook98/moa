@@ -18,19 +18,19 @@
 
 ### TASK-001 프로젝트 초기 설정
 
-- [ ] Next.js App Router 프로젝트 생성
-- [ ] TypeScript strict 설정
-- [ ] Tailwind CSS 및 shadcn/ui 설정
-- [ ] ESLint 및 포맷 규칙 설정
-- [ ] 환경 변수 예시 파일 작성
-- [ ] Pretendard 폰트, 타이포 스케일 설정
-- [ ] 디자인 토큰 CSS 변수 (라이트·다크, 상태 색, 분야 색) 및 shadcn/ui 테마 적용 (`DESIGN.md`)
-- [ ] `next-themes` 테마 전환 (시스템 기본)
-- [ ] `<Mascot>` 컴포넌트 (없는 표정은 `default`로 대체)
-- [ ] 기본 레이아웃
-- [ ] TanStack Query Provider 및 서버 prefetch·하이드레이션 헬퍼
-- [ ] `lib/dates` 기반: `APP_TIMEZONE`, `timeZone` 인자 기반 "오늘" 유틸
-- [ ] GitHub Actions CI (lint, typecheck)
+- [x] Next.js App Router 프로젝트 생성
+- [x] TypeScript strict 설정
+- [x] Tailwind CSS 및 shadcn/ui 설정
+- [x] ESLint 및 포맷 규칙 설정
+- [x] 환경 변수 예시 파일 작성
+- [x] Pretendard 폰트, 타이포 스케일 설정
+- [x] 디자인 토큰 CSS 변수 (라이트·다크, 상태 색, 분야 색) 및 shadcn/ui 테마 적용 (`DESIGN.md`)
+- [x] `next-themes` 테마 전환 (시스템 기본)
+- [x] `<Mascot>` 컴포넌트 (없는 표정은 `default`로 대체)
+- [x] 기본 레이아웃
+- [x] TanStack Query Provider 및 서버 prefetch·하이드레이션 헬퍼
+- [x] `lib/dates` 기반: `APP_TIMEZONE`, `timeZone` 인자 기반 "오늘" 유틸
+- [x] GitHub Actions CI (lint, typecheck)
 
 완료 기준:
 

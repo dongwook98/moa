@@ -60,7 +60,7 @@ moa는 단순한 학습 관리 도구가 아니라, 매일 찾아와 자신의 �
 | `action` | `#6B795E` | 기본 버튼 배경, 활성 아이콘 | 흰 글자 4.64 |
 | `action-hover` | `#5F6B53` | 기본 버튼 hover·pressed | 흰 글자 5.65 |
 | `action-fg` | `#FFFFFF` | 기본 버튼 글자 | — |
-| `link` | `#5F6B53` | 텍스트 링크 (`action`은 canvas 4.38로 AA 미달, D59) | canvas 5.33 / surface-soft 4.93 |
+| `link` | `#5F6B53` | 텍스트 링크 (`action`은 canvas 4.38로 AA 미달, D63) | canvas 5.33 / surface-soft 4.93 |
 | `selected` | `#E3E8DA` | 선택된 메뉴·칩 배경 | text 8.22 |
 | `focus-ring` | `#6B795E` | 키보드 포커스 링 (2px) | — |
 

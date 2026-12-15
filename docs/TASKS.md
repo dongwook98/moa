@@ -219,10 +219,10 @@
 
 ### TASK-013 테스트 계정
 
-- [ ] `is_demo` 계정 및 시드 스크립트 (4~6주 기록, 분야 3~4개, 태그, 복습 예정·지연·완료)
-- [ ] 로그인 화면 "테스트 계정으로 체험" 버튼
-- [ ] 비밀번호·이메일 변경, 계정 삭제 서버 차단
-- [ ] 일일 리셋 Route Handler + Vercel Cron (`CRON_SECRET`, 프로덕션 전용)
+- [x] `is_demo` 계정 및 시드 스크립트 (4~6주 기록, 분야 3~4개, 태그, 복습 예정·지연·완료) — `pnpm db:seed`, 첫 체험 요청에서도 자동 시드(D60)
+- [x] 로그인 화면 "테스트 계정으로 체험" 버튼 — 상단 고정 배너(D38) 포함
+- [x] 비밀번호·이메일 변경, 계정 삭제 서버 차단 — 세션 종료·OAuth 연결도 차단(D59). `DELETE /api/me`의 403은 TASK-012에서 `assertNotDemo`로 연결
+- [x] 일일 리셋 Route Handler + Vercel Cron (`CRON_SECRET`, 프로덕션 전용) — 매일 04:00 KST, 세션 유지(D61)
 
 완료 기준:
 
@@ -237,9 +237,9 @@
 - [x] 데스크톱 사이드바 (새 기록 버튼, 테마 전환)
 - [x] 태블릿 접힌 사이드바
 - [x] 모바일 하단 탭 바 (홈 / 기록 / + / 복습 / 분석), 기록 탭의 목록·캘린더 전환 — 전환 UI는 TASK-008
-- [x] 라이트·다크 모드 전 화면 대비 확인 — 토큰 대비 테스트 `src/app/design-tokens.test.ts`, 텍스트 링크용 `link` 토큰(D59)
+- [x] 라이트·다크 모드 전 화면 대비 확인 — 토큰 대비 테스트 `src/app/design-tokens.test.ts`, 텍스트 링크용 `link` 토큰(D63)
 - [x] `prefers-reduced-motion` 대응 — `globals.css` 전역 미디어 쿼리(TASK-001), Recharts 3 `isAnimationActive: 'auto'`
-- [ ] 에디터 모바일 사용성 — 탭 바 숨김(D60)·상단 [저장] 고정·`interactiveWidget: resizes-content` 완료. "세부 정보" 요약 줄 + 하단 시트(SCREENS §5)는 TASK-017(#32)로 분리
+- [ ] 에디터 모바일 사용성 — 탭 바 숨김(D64)·상단 [저장] 고정·`interactiveWidget: resizes-content` 완료. "세부 정보" 요약 줄 + 하단 시트(SCREENS §5)는 TASK-017(#32)로 분리
 - [x] 키보드 포커스 및 레이블 — 2px 포커스 링, 본문 바로가기, 44px `touch-target`
 - [x] 차트 대체 텍스트/요약
 

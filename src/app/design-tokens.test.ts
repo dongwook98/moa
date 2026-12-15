@@ -47,7 +47,7 @@ const on = (fg: string, bgs: string[], min = 4.5): Pair[] =>
 const PAIRS: Pair[] = [
   ...on("text", [...SURFACES, "selected"]),
   ...on("text-muted", SURFACES),
-  ...on("link", SURFACES),
+  ...on("link", [...SURFACES, "selected"]),
   ...on("action-fg", ["action", "action-hover"]),
   ...["danger", "warning", "success"].flatMap((s) =>
     on(`${s}-fg`, [`${s}-bg`, ...SURFACES]),

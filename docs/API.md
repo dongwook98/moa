@@ -135,7 +135,19 @@ Better Auth의 429 응답은 Route Handler(`src/app/api/auth/[...all]/route.ts`)
 
 ### 테스트 계정 로그인
 
-`POST /api/demo/session` → 204, 테스트 계정 세션 쿠키 설정. 본문 없음. IP 기준 rate limit.
+`POST /api/demo/session` → 204, 테스트 계정 세션 쿠키 설정. 본문 없음. IP 기준 rate limit(1분 10회, 초과 시 429 `RATE_LIMITED`). 테스트 계정이 아직 없으면(로컬·새 DB) 시드해서 만든 뒤 로그인한다.
+
+내부적으로 Better Auth 플러그인 경로(`POST /api/auth/demo/sign-in`, 응답 200)로 넘겨 세션 생성·쿠키 서명·rate limit을 Better Auth가 처리한다. 앱은 `/api/demo/session`만 쓴다.
+
+### 테스트 계정 제한
+
+테스트 계정 세션으로 아래 Better Auth 경로를 부르면 403 `{ "code": "DEMO_FORBIDDEN", "message": "테스트 계정에서는 할 수 없어요." }`(Better Auth 오류 형식). 공용 계정이라 다른 리뷰어에게 영향을 주는 세션 종료·계정 연결도 막는다(D59).
+
+`/change-password`, `/change-email`, `/delete-user`, `/link-social`, `/unlink-account`, `/revoke-session`, `/revoke-sessions`, `/revoke-other-sessions`, `/list-sessions`, 그리고 `image`가 든 `/update-user`
+
+앱 Route Handler(예. `DELETE /api/me`)는 `assertNotDemo(user)`로 403 `DEMO_FORBIDDEN`(공통 오류 형식)을 돌려준다. 표시 이름 변경(`/update-user`의 `name`만, `PATCH /api/me`)은 허용한다.
+
+`/api/auth/demo/sign-in`을 직접 부르면 Better Auth 형식으로 응답한다. 테스트 계정을 불러오지 못하면 500 `{ "code": "INTERNAL" }`.
 
 ## 4. 기록
 
@@ -319,7 +331,11 @@ type Analytics = {
 
 ## 11. 크론
 
-`GET /api/cron/demo-reset` — Vercel Cron 전용. `Authorization: Bearer ${CRON_SECRET}`가 아니면 401. 테스트 계정 데이터를 지우고 시드를 다시 넣는다. 프로덕션에서만 스케줄 등록. 응답 200 `{ ok: true }`.
+`GET /api/cron/demo-reset` — Vercel Cron 전용. `Authorization: Bearer ${CRON_SECRET}`가 아니면 401(`CRON_SECRET`이 비어 있으면 항상 401). 테스트 계정 데이터를 지우고 시드를 다시 넣는다. 프로덕션에서만 스케줄 등록(`vercel.json`, 매일 04:00 KST = `0 19 * * *` UTC). 응답 200 `{ ok: true }`.
+
+- 지우는 것: 기록(태그 연결·복습 일정·복습 이력 CASCADE), 분야, 태그, 연결된 OAuth 계정. 이름·프로필 이미지·가입일은 시드 값으로 되돌린다.
+- 남기는 것: 세션. 보던 리뷰어가 끊기지 않는다.
+- 시드 날짜는 리셋 시점의 오늘(KST) 기준 상대 날짜다. 로컬·프리뷰는 `pnpm db:seed`로 같은 리셋을 실행한다.
 
 ## 12. TanStack Query 키와 무효화
 

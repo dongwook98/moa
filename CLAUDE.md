@@ -52,7 +52,9 @@ DB·E2E 명령은 TASK-002, TASK-003에서 추가한다.
 
 이슈 1개 = 브랜치 1개 = PR 1개. 머지는 사용자가 한다.
 
-1. `/task <이슈 번호>` — 이슈를 읽고 `main`에서 브랜치를 만든 뒤, 참고 문서를 읽고 계획을 보여준다. 승인 전에는 구현하지 않는다.
+브랜치: `develop`(기본, 개발 통합) ← 기능 브랜치(`feat/…`, `fix/…`, `chore/…`)를 squash 머지. 배포는 `develop` → `main` 릴리스 PR을 merge commit으로 머지한다. `main`은 프로덕션이다(D43).
+
+1. `/task <이슈 번호>` — 이슈를 읽고 `develop`에서 브랜치를 만든 뒤, 참고 문서를 읽고 계획을 보여준다. 승인 전에는 구현하지 않는다.
 2. 구현 — 로직(service·집계·날짜·소유권·409)은 테스트를 먼저 쓴다. 커밋은 Conventional Commits.
 3. `/ui-check` — UI가 바뀌었으면 모바일·데스크톱 × 라이트·다크로 확인한다.
 4. `/task-done` — `pnpm verify`, `spec-reviewer` 에이전트 리뷰, `TASKS.md` 갱신 후 PR을 연다.

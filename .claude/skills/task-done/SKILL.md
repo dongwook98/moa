@@ -5,7 +5,7 @@ description: moa 작업 브랜치를 마무리한다. pnpm verify, UI 확인, sp
 
 # /task-done — 작업 마무리
 
-현재 브랜치에서 진행한다. `main`이면 멈춘다.
+현재 브랜치에서 진행한다. `develop`이나 `main`이면 멈춘다.
 
 ## 1. 작업 정보
 
@@ -35,7 +35,7 @@ pnpm verify
 
 ## 4. 리뷰
 
-`spec-reviewer` 에이전트에 diff 범위(`main...HEAD`)와 이슈 번호만 넘긴다. 구현 의도나 결론은 넘기지 않는다.
+`spec-reviewer` 에이전트에 diff 범위(`develop...HEAD`)와 이슈 번호만 넘긴다. 구현 의도나 결론은 넘기지 않는다.
 
 - 차단(blocking) 지적은 고치고 2단계부터 다시 한다.
 - 고치지 않기로 한 지적은 이유와 함께 PR "리뷰 포인트"에 남긴다.
@@ -52,7 +52,7 @@ push와 PR 생성은 사용자에게 한 번 확인받은 뒤 한다.
 
 ```bash
 git push -u origin HEAD
-gh pr create --repo dongwook98/moa --base main --title "<type>: <요약> (TASK-NNN)" \
+gh pr create --repo dongwook98/moa --base develop --title "<type>: <요약> (TASK-NNN)" \
   --body-file <본문 파일> --label "type: task" --milestone "<이슈의 마일스톤>"
 ```
 

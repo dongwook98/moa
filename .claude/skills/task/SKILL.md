@@ -1,6 +1,6 @@
 ---
 name: task
-description: GitHub 이슈 번호로 moa 작업을 시작한다. 이슈를 읽고, main에서 브랜치를 만들고, 참고 문서 섹션을 읽은 뒤 구현 계획을 보여주고 승인을 기다린다. "/task 2", "TASK-002 시작", "이슈 #5 작업하자"일 때 쓴다.
+description: GitHub 이슈 번호로 moa 작업을 시작한다. 이슈를 읽고, develop에서 브랜치를 만들고, 참고 문서 섹션을 읽은 뒤 구현 계획을 보여주고 승인을 기다린다. "/task 2", "TASK-002 시작", "이슈 #5 작업하자"일 때 쓴다.
 argument-hint: <이슈 번호>
 ---
 
@@ -26,15 +26,15 @@ gh issue view $ARGUMENTS --repo dongwook98/moa --json number,title,body,mileston
 gh pr list --repo dongwook98/moa --state open --json number,title,headRefName
 ```
 
-선행 작업이 `main`에 머지되지 않았으면 알리고, 그 브랜치 위에서 시작할지(stacked) 기다릴지 묻는다.
+선행 작업이 `develop`에 머지되지 않았으면 알리고, 그 브랜치 위에서 시작할지(stacked) 기다릴지 묻는다.
 
 ## 3. 브랜치 만들기
 
-작업 트리가 깨끗한지 확인한 뒤 최신 `main`에서 만든다.
+작업 트리가 깨끗한지 확인한 뒤 최신 `develop`에서 만든다. `main`은 릴리스 전용이라 기능 브랜치의 출발점으로 쓰지 않는다.
 
 ```bash
 git status --short
-git fetch origin && git switch main && git pull --ff-only
+git fetch origin && git switch develop && git pull --ff-only
 git switch -c feat/task-NNN-<짧은-영문-슬러그>
 ```
 

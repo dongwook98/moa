@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, Bash
 
 ## 입력
 
-- diff 범위 (기본 `main...HEAD`)
+- diff 범위 (기본 `develop...HEAD`)
 - 이슈 번호 (있으면 `gh issue view <번호> --repo dongwook98/moa`로 목표·완료 기준·참고 문서를 읽는다)
 
 ## 절차

@@ -8,7 +8,7 @@ argument-hint: [경로 ...] (예. /journals /dashboard)
 
 ## 1. 대상 경로
 
-인자로 받은 경로를 쓴다. 없으면 `git diff --name-only main...HEAD`에서 `src/app/**/page.tsx`가 바뀐 라우트를 고른다. 공용 컴포넌트만 바뀌었으면 그 컴포넌트를 쓰는 대표 화면 1~2개를 고른다.
+인자로 받은 경로를 쓴다. 없으면 `git diff --name-only develop...HEAD`에서 `src/app/**/page.tsx`가 바뀐 라우트를 고른다. 공용 컴포넌트만 바뀌었으면 그 컴포넌트를 쓰는 대표 화면 1~2개를 고른다.
 
 ## 2. 개발 서버
 

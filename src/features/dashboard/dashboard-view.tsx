@@ -66,7 +66,7 @@ export function DashboardView() {
         action={
           <Link
             href="/journal"
-            className="-my-2 inline-flex min-h-11 items-center rounded-sm text-[14px] font-semibold text-action outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className="-my-2 inline-flex min-h-11 items-center rounded-sm text-[14px] font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             전체 보기
           </Link>
@@ -289,7 +289,7 @@ function WidgetError({ onRetry }: { onRetry: () => void }) {
       <button
         type="button"
         onClick={onRetry}
-        className="inline-flex min-h-11 items-center rounded-sm font-semibold text-action outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex min-h-11 items-center rounded-sm font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
       >
         다시 시도
       </button>

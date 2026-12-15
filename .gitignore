@@ -50,3 +50,6 @@ next-env.d.ts
 
 # prisma client
 /src/generated
+
+# design source assets (large originals, kept locally — DESIGN.md §6.4)
+/assets/

@@ -82,7 +82,7 @@ export function LoginForm() {
         </Link>
         <Link
           href="/signup"
-          className="font-semibold text-action underline-offset-4 hover:underline"
+          className="font-semibold text-link underline-offset-4 hover:underline"
         >
           계정 만들기
         </Link>

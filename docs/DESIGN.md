@@ -57,9 +57,10 @@ moa는 단순한 학습 관리 도구가 아니라, 매일 찾아와 자신의 �
 | `text-muted` | `#746A5F` | 보조 텍스트, 캡션 | surface-soft 4.61 / canvas 4.99 |
 | `text-subtle` | `#92877A` | 플레이스홀더, 비활성 (읽기를 기대하지 않는 곳만) | canvas 3.32 |
 | `brand` | `#829273` | 브랜드 녹색 면, 아이콘, 진행 막대 | 텍스트 사용 금지 |
-| `action` | `#6B795E` | 기본 버튼 배경, 링크 | 흰 글자 4.64 |
+| `action` | `#6B795E` | 기본 버튼 배경, 활성 아이콘 | 흰 글자 4.64 |
 | `action-hover` | `#5F6B53` | 기본 버튼 hover·pressed | 흰 글자 5.65 |
 | `action-fg` | `#FFFFFF` | 기본 버튼 글자 | — |
+| `link` | `#5F6B53` | 텍스트 링크 (`action`은 canvas 4.38로 AA 미달, D59) | canvas 5.33 / surface-soft 4.93 |
 | `selected` | `#E3E8DA` | 선택된 메뉴·칩 배경 | text 8.22 |
 | `focus-ring` | `#6B795E` | 키보드 포커스 링 (2px) | — |
 
@@ -80,6 +81,7 @@ moa는 단순한 학습 관리 도구가 아니라, 매일 찾아와 자신의 �
 | `action` | `#A2AE8E` | 버튼 글자 `#1C1814` 7.55 |
 | `action-hover` | `#B4BFA1` | 버튼 글자 `#1C1814` 9.17 |
 | `action-fg` | `#1C1814` | — |
+| `link` | `#A2AE8E` | canvas 7.55 / surface-soft 6.22 |
 | `selected` | `#343B2D` | text 9.57 |
 | `focus-ring` | `#B4BFA1` | — |
 

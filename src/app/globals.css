@@ -28,6 +28,7 @@
   --action: #6b795e;
   --action-hover: #5f6b53;
   --action-fg: #ffffff;
+  --link: #5f6b53;
   --selected: #e3e8da;
   --focus-ring: #6b795e;
 
@@ -100,6 +101,7 @@
   --action: #a2ae8e;
   --action-hover: #b4bfa1;
   --action-fg: #1c1814;
+  --link: #a2ae8e;
   --selected: #343b2d;
   --focus-ring: #b4bfa1;
 
@@ -134,6 +136,7 @@
   --color-action: var(--action);
   --color-action-hover: var(--action-hover);
   --color-action-fg: var(--action-fg);
+  --color-link: var(--link);
   --color-selected: var(--selected);
   --color-danger: var(--danger-fg);
   --color-danger-bg: var(--danger-bg);

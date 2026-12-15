@@ -46,7 +46,7 @@
 /* 링크·체크박스·인라인 코드는 읽기 화면(DocumentView)과 같게 보인다.
    BlockNote shadcn이 링크 색을 브라우저 기본값으로 되돌리므로 .bn-root까지 붙여 덮는다. */
 .bn-root.journal-editor .bn-editor a {
-  color: var(--action);
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { DemoSignInButton } from "@/features/demo/demo-sign-in-button";
 import { authClient } from "@/lib/auth/client";
 
 import { authErrorMessage, safeNextPath } from "./errors";
@@ -49,6 +50,8 @@ export function LoginForm() {
   return (
     <div className="flex flex-col gap-6">
       {notice ? <FormAlert tone="success">{notice}</FormAlert> : null}
+      <DemoSignInButton next={next} />
+      <Divider>또는</Divider>
       {OAUTH_ENABLED ? (
         <>
           <OAuthButtons next={next} />

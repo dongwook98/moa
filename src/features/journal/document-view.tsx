@@ -1,4 +1,7 @@
+import { Check } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
 
 import { parseEditorDocument } from "./editor-document/adapter";
 import type {
@@ -67,15 +70,30 @@ function renderList(list: ListType, items: ListItem[]): ReactNode {
       className={list === "checkListItem" ? "flex flex-wrap gap-2" : undefined}
     >
       {item.type === "checkListItem" && (
-        <input
-          type="checkbox"
-          checked={item.props.checked}
-          disabled
+        // 바꿀 수 없는 체크 표시. disabled 입력은 흐리게 보여 읽기 어렵다.
+        <span
+          role="checkbox"
+          aria-checked={item.props.checked}
+          aria-readonly
           aria-label={item.props.checked ? "완료" : "미완료"}
-          className="mt-[0.45em] size-4 accent-action"
-        />
+          className={cn(
+            "mt-[0.4em] inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border",
+            item.props.checked
+              ? "border-action bg-action text-action-fg"
+              : "border-text-subtle",
+          )}
+        >
+          {item.props.checked && <Check aria-hidden className="size-3" />}
+        </span>
       )}
-      <span className={list === "checkListItem" ? "flex-1" : undefined}>
+      <span
+        className={cn(
+          list === "checkListItem" && "flex-1",
+          item.type === "checkListItem" &&
+            item.props.checked &&
+            "text-text-muted line-through",
+        )}
+      >
         {renderInline(item.content)}
       </span>
       {item.children.length > 0 && (

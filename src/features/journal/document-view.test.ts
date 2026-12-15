@@ -66,7 +66,11 @@ describe("DocumentView", () => {
     expect(html.match(/<ul/g)).toHaveLength(3);
     expect(html).toMatch(/<li[^>]*>.*a.*<ul[^>]*><li[^>]*>.*a-1/);
     expect(html).toContain('<ol start="3"');
-    expect(html).toMatch(/<input[^>]*type="checkbox"[^>]*checked=""/);
+    // 읽기 전용 체크 표시. 끝낸 일은 에디터처럼 취소선으로 보인다.
+    expect(html).toMatch(/role="checkbox"[^>]*aria-checked="true"/);
+    expect(html).toMatch(
+      /<span class="[^"]*line-through[^"]*">끝낸 일<\/span>/,
+    );
   });
 
   it("서식과 링크를 그린다", () => {

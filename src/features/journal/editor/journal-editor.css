@@ -43,6 +43,24 @@
   --level: 17px;
 }
 
+/* 링크·체크박스·인라인 코드는 읽기 화면(DocumentView)과 같게 보인다.
+   BlockNote shadcn이 링크 색을 브라우저 기본값으로 되돌리므로 .bn-root까지 붙여 덮는다. */
+.bn-root.journal-editor .bn-editor a {
+  color: var(--action);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.journal-editor .bn-editor input[type="checkbox"] {
+  accent-color: var(--action);
+}
+.journal-editor .bn-inline-content code {
+  border-radius: 10px;
+  background-color: var(--surface-soft);
+  padding-inline: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
 .journal-editor .bn-block-content[data-content-type="codeBlock"] {
   background-color: var(--surface-soft);
   color: var(--text);

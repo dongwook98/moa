@@ -26,12 +26,24 @@ const DEMO_BLOCKED_PATHS = [
   "/revoke-session",
   "/revoke-sessions",
   "/revoke-other-sessions",
+  // 공용 계정이라 다른 리뷰어 세션의 IP·User-Agent·토큰이 보인다.
+  "/list-sessions",
 ];
 
 export function isDemoBlockedPath(path: string | undefined) {
   return (
     path !== undefined &&
     DEMO_BLOCKED_PATHS.some((p) => path === p || path.startsWith(`${p}/`))
+  );
+}
+
+/** 테스트 계정은 표시 이름만 바꿀 수 있다. 프로필 이미지(임의 URL)는 다른 리뷰어에게도 보이므로 막는다. */
+function isDemoBlockedUpdate(ctx: { path?: string; body?: unknown }) {
+  return (
+    ctx.path === "/update-user" &&
+    typeof ctx.body === "object" &&
+    ctx.body !== null &&
+    "image" in ctx.body
   );
 }
 
@@ -47,7 +59,7 @@ export const demoAccount = () =>
           const user = await ctx.context.internalAdapter.findUserById(userId);
           if (!user)
             throw APIError.from("INTERNAL_SERVER_ERROR", {
-              code: "DEMO_UNAVAILABLE",
+              code: "INTERNAL",
               message: "테스트 계정을 불러오지 못했어요.",
             });
           const session = await ctx.context.internalAdapter.createSession(
@@ -61,7 +73,8 @@ export const demoAccount = () =>
     hooks: {
       before: [
         {
-          matcher: (ctx) => isDemoBlockedPath(ctx.path),
+          matcher: (ctx) =>
+            isDemoBlockedPath(ctx.path) || isDemoBlockedUpdate(ctx),
           handler: createAuthMiddleware(async (ctx) => {
             const session = await getSessionFromCtx(ctx, {
               disableRefresh: true,

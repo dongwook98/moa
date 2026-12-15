@@ -23,7 +23,11 @@ export function assertNotDemo(user: Pick<CurrentUser, "isDemo">) {
   if (user.isDemo) throw new ApiError("DEMO_FORBIDDEN");
 }
 
-/** 그 날짜의 KST 시각. "21:00"이면 그날 저녁 9시 */
+/**
+ * 그 날짜의 APP_TIMEZONE(Asia/Seoul) 시각. "21:00"이면 그날 저녁 9시.
+ * lib/dates에 시간대 시각 변환 유틸이 없고, 한국은 서머타임이 없어 오프셋이 항상 +09:00이다.
+ * 시드 기록의 작성 시각을 그럴듯하게 만드는 용도라 날짜 경계 계산에는 쓰지 않는다.
+ */
 function kstTime(date: ISODate, time: string) {
   return new Date(`${date}T${time}:00.000+09:00`);
 }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as analyticsRoute } from "@/app/api/analytics/route";
+import { GET as calendarRoute } from "@/app/api/calendar/route";
 import { GET as cronRoute } from "@/app/api/cron/demo-reset/route";
 import { POST as demoSessionRoute } from "@/app/api/demo/session/route";
 import { POST as createJournalRoute } from "@/app/api/journals/route";
@@ -124,6 +125,23 @@ describe("POST /api/demo/session", () => {
     expect(
       analytics.body.byCategory.filter((c) => c.category !== null).length,
     ).toBe(SEED.categories.length);
+
+    const calendar = await readJson<{
+      days: { date: string; count: number }[];
+    }>(
+      await calendarRoute(
+        apiRequest("/api/calendar?month=2026-12", { user }),
+        noParams,
+      ),
+    );
+    const decemberDates = new Set(
+      SEED.journals
+        .map((j) => j.studyDate)
+        .filter((d) => d.startsWith("2026-12")),
+    );
+    expect(calendar.body.days.map((d) => d.date).sort()).toEqual(
+      [...decemberDates].sort(),
+    );
   });
 
   it("이미 있는 테스트 계정은 다시 시드하지 않고 같은 계정으로 로그인한다", async () => {
@@ -176,6 +194,7 @@ describe("테스트 계정 제한", () => {
     ["/revoke-sessions", {}],
     ["/revoke-other-sessions", {}],
     ["/revoke-session", { token: "x" }],
+    ["/update-user", { image: "https://example.com/a.png" }],
   ])("%s → 403 DEMO_FORBIDDEN", async (path, body) => {
     const { cookie } = await demoUser();
 
@@ -183,6 +202,29 @@ describe("테스트 계정 제한", () => {
 
     expect(res.status).toBe(403);
     expect(res.body).toMatchObject({ code: "DEMO_FORBIDDEN" });
+  });
+
+  it("다른 리뷰어의 세션 목록을 볼 수 없다", async () => {
+    const { cookie } = await demoUser();
+
+    const res = await authCall("GET", "/list-sessions", undefined, {
+      cookie,
+      ip: nextIp(),
+    });
+
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({ code: "DEMO_FORBIDDEN" });
+  });
+
+  it("일반 사용자는 자기 세션 목록을 볼 수 있다", async () => {
+    const user = await createTestUser();
+
+    const res = await authCall("GET", "/list-sessions", undefined, {
+      cookie: user.cookie,
+      ip: nextIp(),
+    });
+
+    expect(res.status).toBe(200);
   });
 
   it("세션이 끊기지 않는다(revoke 차단 확인)", async () => {

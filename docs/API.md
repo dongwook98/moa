@@ -143,9 +143,11 @@ Better Auth의 429 응답은 Route Handler(`src/app/api/auth/[...all]/route.ts`)
 
 테스트 계정 세션으로 아래 Better Auth 경로를 부르면 403 `{ "code": "DEMO_FORBIDDEN", "message": "테스트 계정에서는 할 수 없어요." }`(Better Auth 오류 형식). 공용 계정이라 다른 리뷰어에게 영향을 주는 세션 종료·계정 연결도 막는다(D59).
 
-`/change-password`, `/change-email`, `/delete-user`, `/link-social`, `/unlink-account`, `/revoke-session`, `/revoke-sessions`, `/revoke-other-sessions`
+`/change-password`, `/change-email`, `/delete-user`, `/link-social`, `/unlink-account`, `/revoke-session`, `/revoke-sessions`, `/revoke-other-sessions`, `/list-sessions`, 그리고 `image`가 든 `/update-user`
 
-앱 Route Handler(예. `DELETE /api/me`)는 `assertNotDemo(user)`로 403 `DEMO_FORBIDDEN`(공통 오류 형식)을 돌려준다. 표시 이름 변경(`/update-user`의 `name`, `PATCH /api/me`)은 허용한다.
+앱 Route Handler(예. `DELETE /api/me`)는 `assertNotDemo(user)`로 403 `DEMO_FORBIDDEN`(공통 오류 형식)을 돌려준다. 표시 이름 변경(`/update-user`의 `name`만, `PATCH /api/me`)은 허용한다.
+
+`/api/auth/demo/sign-in`을 직접 부르면 Better Auth 형식으로 응답한다. 테스트 계정을 불러오지 못하면 500 `{ "code": "INTERNAL" }`.
 
 ## 4. 기록
 

@@ -117,6 +117,7 @@
 
 ## 2026-12-15 — 테스트 계정 (TASK-013)
 
-- **D59. 테스트 계정은 세션 종료·계정 연결도 막는다.** 문서의 기본 차단(비밀번호·이메일 변경, 계정 삭제)에 더해 `/revoke-session(s)`, `/revoke-other-sessions`, `/link-social`, `/unlink-account`를 403으로 막는다. 공용 계정이라 한 리뷰어가 세션을 모두 끊으면 다른 리뷰어가 로그아웃되고, 자기 OAuth를 연결하면 다음 리셋 전까지 그 계정으로 테스트 계정에 들어올 수 있기 때문이다. Better Auth `hooks.before`에서 막고, 앱 Route Handler는 `assertNotDemo`를 쓴다. 경로가 없는 서버 전용 API(`setPassword`)는 훅에 걸리지 않으므로 앱 코드에서 부를 때 `assertNotDemo`로 막는다.
+- **D59. 테스트 계정은 세션 종료·계정 연결도 막는다.** 문서의 기본 차단(비밀번호·이메일 변경, 계정 삭제)에 더해 `/revoke-session(s)`, `/revoke-other-sessions`, `/list-sessions`, `/link-social`, `/unlink-account`, 그리고 `image`가 든 `/update-user`를 403으로 막는다. 공용 계정이라 한 리뷰어가 세션을 모두 끊으면 다른 리뷰어가 로그아웃되고, 세션 목록에는 다른 리뷰어의 IP·User-Agent가 보이며, 자기 OAuth를 연결하면 다음 리셋 전까지 그 계정으로 테스트 계정에 들어올 수 있고, 프로필 이미지(임의 URL)는 다른 리뷰어에게도 보이기 때문이다. 표시 이름 변경은 허용한다. Better Auth `hooks.before`에서 막고, 앱 Route Handler는 `assertNotDemo`를 쓴다. 경로가 없는 서버 전용 API(`setPassword`)는 훅에 걸리지 않으므로 앱 코드에서 부를 때 `assertNotDemo`로 막는다.
 - **D60. 테스트 계정 로그인은 Better Auth 플러그인 엔드포인트로 만든다.** 비밀번호 없는 계정에 세션을 만들려면 `internalAdapter.createSession`과 서명된 쿠키가 필요하고, IP rate limit도 Better Auth의 DB 저장소를 그대로 쓰는 편이 단순하다. `POST /api/demo/session`은 이 경로로 넘기고 204로 바꾸기만 한다. 테스트 계정이 없으면 이 요청에서 시드해 만들어, 로컬·새 DB에서도 버튼 한 번으로 동작한다. 리셋은 advisory lock으로 직렬화해 크론과 첫 로그인이 겹쳐도 계정이 하나만 생긴다.
 - **D61. 리셋은 세션을 남긴다.** 매일 새벽(04:00 KST)에 리셋해도 보던 리뷰어가 로그아웃되지 않게 한다. 데이터만 시드 상태로 바뀐다.
+- **D62. 테스트 계정 repository는 `userId` 대신 `is_demo`로 대상을 고른다.** 소유권 규칙(모든 repository 함수가 `userId`를 받는다)의 예외다. 로그인 버튼과 크론은 특정 사용자의 요청이 아니라 시스템 작업이라 넘길 `userId`가 없다. 대신 `is_demo = true`로 테스트 계정 하나를 찾고, 이후의 삭제·생성은 모두 그 `userId`로 범위를 좁혀 다른 사용자 행을 건드리지 않는다. 예외는 `server/repositories/demo-repository.ts`에만 둔다.

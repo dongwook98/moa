@@ -1,0 +1,221 @@
+import { Prisma } from "@/generated/prisma/client";
+import { db } from "@/lib/db";
+import { PAGE_SIZE } from "@/lib/pagination";
+import type { EditorDocument } from "@/lib/validations/journal";
+
+/**
+ * repository 규칙(CLAUDE.md "소유권"): 모든 함수는 userId를 필수 인자로 받고
+ * 모든 쿼리 조건에 넣는다. 트랜잭션 안에서 부를 때는 client로 tx를 넘긴다.
+ */
+type Client = Prisma.TransactionClient | typeof db;
+
+export const journalSummarySelect = {
+  id: true,
+  title: true,
+  studyDate: true,
+  durationMinutes: true,
+  understandingLevel: true,
+  updatedAt: true,
+  category: { select: { id: true, name: true, color: true } },
+  tags: {
+    select: { tag: { select: { id: true, name: true } } },
+    orderBy: { tag: { name: "asc" } },
+  },
+  reviewSchedule: { select: { nextReviewDate: true } },
+  // 현재 이해도 계산용: 이해도를 남긴 가장 최근 복습 1건
+  reviewSessions: {
+    where: { understandingLevel: { not: null } },
+    select: { understandingLevel: true },
+    orderBy: { reviewedAt: "desc" },
+    take: 1,
+  },
+} satisfies Prisma.JournalSelect;
+
+export const journalDetailSelect = {
+  ...journalSummarySelect,
+  content: true,
+  createdAt: true,
+  reviewSessions: {
+    select: {
+      id: true,
+      reviewedAt: true,
+      understandingLevel: true,
+      memo: true,
+      nextReviewDate: true,
+    },
+    orderBy: { reviewedAt: "desc" },
+  },
+} satisfies Prisma.JournalSelect;
+
+export type JournalSummaryRow = Prisma.JournalGetPayload<{
+  select: typeof journalSummarySelect;
+}>;
+export type JournalDetailRow = Prisma.JournalGetPayload<{
+  select: typeof journalDetailSelect;
+}>;
+
+/** 학습일 내림차순 → 같은 날은 생성 시각 내림차순(docs/API.md §4) */
+const listOrder: Prisma.JournalOrderByWithRelationInput[] = [
+  { studyDate: "desc" },
+  { createdAt: "desc" },
+  { id: "desc" },
+];
+
+export async function findJournalPage(userId: string, page: number) {
+  const where = { userId };
+  const [rows, total] = await db.$transaction([
+    db.journal.findMany({
+      where,
+      select: journalSummarySelect,
+      orderBy: listOrder,
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+    db.journal.count({ where }),
+  ]);
+  return { rows, total };
+}
+
+export function findJournalDetail(
+  userId: string,
+  journalId: string,
+  client: Client = db,
+) {
+  return client.journal.findFirst({
+    where: { id: journalId, userId },
+    select: journalDetailSelect,
+  });
+}
+
+export function findJournalUpdatedAt(
+  userId: string,
+  journalId: string,
+  client: Client = db,
+) {
+  return client.journal.findFirst({
+    where: { id: journalId, userId },
+    select: { updatedAt: true },
+  });
+}
+
+export function countJournals(userId: string, client: Client = db) {
+  return client.journal.count({ where: { userId } });
+}
+
+export async function categoryBelongsTo(
+  userId: string,
+  categoryId: string,
+  client: Client = db,
+) {
+  const category = await client.category.findFirst({
+    where: { id: categoryId, userId },
+    select: { id: true },
+  });
+  return category !== null;
+}
+
+export type JournalFields = {
+  title?: string;
+  studyDate?: Date;
+  durationMinutes?: number | null;
+  understandingLevel?: number | null;
+  categoryId?: string | null;
+  content?: EditorDocument;
+};
+
+/** 에디터 문서는 JSON으로 파싱·검증된 값이라 그대로 JSONB에 넣는다. */
+function toData<T extends JournalFields>(fields: T) {
+  const { content, ...rest } = fields;
+  return content === undefined
+    ? rest
+    : { ...rest, content: content as Prisma.InputJsonValue };
+}
+
+export async function insertJournal(
+  userId: string,
+  fields: Required<JournalFields>,
+  client: Client,
+) {
+  const { id } = await client.journal.create({
+    data: {
+      userId,
+      ...fields,
+      content: fields.content as Prisma.InputJsonValue,
+    },
+    select: { id: true },
+  });
+  return id;
+}
+
+/**
+ * 낙관적 잠금: 불러온 시점의 updatedAt과 같을 때만 고친다. 0이면 없음·타인 소유·이미 수정됨.
+ */
+export async function updateJournalIfUnchanged(
+  userId: string,
+  journalId: string,
+  expectedUpdatedAt: Date,
+  fields: JournalFields,
+  client: Client,
+) {
+  const { count } = await client.journal.updateMany({
+    where: { id: journalId, userId, updatedAt: expectedUpdatedAt },
+    // 태그만 바꿔도 수정 시각이 바뀌어야 다른 탭의 저장이 409가 된다.
+    data: { ...toData(fields), updatedAt: new Date() },
+  });
+  return count;
+}
+
+export async function deleteJournal(userId: string, journalId: string) {
+  const { count } = await db.journal.deleteMany({
+    where: { id: journalId, userId },
+  });
+  return count;
+}
+
+/**
+ * 이름으로 태그를 찾고 없으면 만든다. 대소문자·앞뒤 공백을 무시하고 매칭하며,
+ * 새로 만들 때는 입력한 표기를 유지한다(TECH_SPEC §3.3). 동시에 같은 이름을 만들어도
+ * 표현식 UNIQUE 인덱스와 ON CONFLICT로 하나만 남는다.
+ */
+export async function findOrCreateTagIds(
+  userId: string,
+  names: string[],
+  client: Client,
+): Promise<string[]> {
+  if (names.length === 0) return [];
+  await client.$executeRaw`
+    INSERT INTO "tags" ("id", "user_id", "name")
+    SELECT gen_random_uuid(), ${userId}::uuid, trim(n)
+    FROM unnest(${names}::text[]) AS n
+    ON CONFLICT ("user_id", lower(trim("name"))) DO NOTHING`;
+  const rows = await client.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "tags"
+    WHERE "user_id" = ${userId}::uuid
+      AND lower(trim("name")) IN (SELECT lower(trim(n)) FROM unnest(${names}::text[]) AS n)`;
+  return rows.map((row) => row.id);
+}
+
+/** 기록의 태그 연결을 통째로 바꾼다. 호출 전에 기록 소유권을 확인해야 한다. */
+export async function replaceJournalTags(
+  journalId: string,
+  tagIds: string[],
+  client: Client,
+) {
+  await client.journalTag.deleteMany({ where: { journalId } });
+  if (tagIds.length > 0) {
+    await client.journalTag.createMany({
+      data: tagIds.map((tagId) => ({ journalId, tagId })),
+    });
+  }
+}
+
+export async function insertReviewSchedule(
+  userId: string,
+  journalId: string,
+  nextReviewDate: Date,
+  client: Client,
+) {
+  await client.reviewSchedule.create({
+    data: { userId, journalId, nextReviewDate },
+  });
+}

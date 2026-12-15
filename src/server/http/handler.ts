@@ -61,6 +61,17 @@ export function withAuth<P = Record<string, never>>(
   };
 }
 
+/** 쿼리 문자열을 Zod로 검증한다. 알 수 없는 값은 400(docs/API.md §1). */
+export function parseQuery<S extends z.ZodType>(
+  request: Request,
+  schema: S,
+): z.infer<S> {
+  const params = Object.fromEntries(new URL(request.url).searchParams);
+  const result = schema.safeParse(params);
+  if (!result.success) throw new ApiError("BAD_REQUEST");
+  return result.data;
+}
+
 /** 요청 본문을 JSON으로 읽고 Zod로 검증한다. 파싱 실패 400, 검증 실패 422. */
 export async function parseJsonBody<S extends z.ZodType>(
   request: Request,

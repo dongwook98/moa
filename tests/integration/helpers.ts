@@ -66,3 +66,50 @@ export async function signUp(
     { ip },
   );
 }
+
+/** 로그인한 사용자. 세션 쿠키로 Route Handler를 호출한다. */
+export type TestUser = { id: string; cookie: string };
+
+let userCounter = 0;
+export async function createTestUser(): Promise<TestUser> {
+  userCounter += 1;
+  const res = await signUp({ email: `user${userCounter}@example.com` });
+  const user = res.body?.user as { id: string } | undefined;
+  if (res.status !== 200 || !user) throw new Error("sign-up failed");
+  return { id: user.id, cookie: res.cookie };
+}
+
+/**
+ * 앱 Route Handler에 넘길 요청을 만든다. setup.ts의 next/headers mock이
+ * 같은 헤더(세션 쿠키)를 돌려주도록 requestHeaders도 바꾼다.
+ */
+export function apiRequest(
+  path: string,
+  {
+    method = "GET",
+    user,
+    body,
+  }: { method?: string; user?: TestUser; body?: unknown } = {},
+) {
+  const headers = new Headers({ origin: ORIGIN });
+  if (user) headers.set("cookie", user.cookie);
+  if (body !== undefined) headers.set("content-type", "application/json");
+  requestHeaders.current = headers;
+  return new Request(`${ORIGIN}${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+export function routeContext<P>(params: P) {
+  return { params: Promise.resolve(params) };
+}
+
+export async function readJson<T>(response: Response) {
+  const text = await response.text();
+  return {
+    status: response.status,
+    body: (text ? JSON.parse(text) : null) as T,
+  };
+}

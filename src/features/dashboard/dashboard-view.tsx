@@ -44,7 +44,7 @@ export function DashboardView() {
           data ? data.review.todayCount + data.review.overdueCount : null
         }
       />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:items-start lg:gap-4">
         <Card label="오늘">
           {data ? <TodaySummary today={data.today} /> : failed}
         </Card>
@@ -66,7 +66,7 @@ export function DashboardView() {
         action={
           <Link
             href="/journal"
-            className="rounded-sm text-[14px] font-semibold text-action outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className="-my-2 inline-flex min-h-11 items-center rounded-sm text-[14px] font-semibold text-action outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             전체 보기
           </Link>
@@ -284,9 +284,8 @@ function RecentList({ journals }: { journals: JournalSummary[] }) {
 
 function WidgetError({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 text-[14px] text-text-muted">
+    <div className="flex flex-wrap items-center gap-x-3 text-[14px] text-text-muted">
       <span>불러오지 못했어요</span>
-      <span aria-hidden>·</span>
       <button
         type="button"
         onClick={onRetry}
@@ -324,7 +323,7 @@ export function DashboardSkeleton() {
   return (
     <div aria-busy className="flex flex-col gap-4">
       <div className="h-[120px] animate-pulse rounded-2xl bg-surface-soft" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:items-start lg:gap-4">
         <div className="h-32 animate-pulse rounded-xl bg-surface-soft" />
         <div className="h-32 animate-pulse rounded-xl bg-surface-soft" />
         <div className="col-span-2 h-48 animate-pulse rounded-xl bg-surface-soft lg:col-span-1 lg:h-32" />

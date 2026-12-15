@@ -26,9 +26,6 @@ import type { SetFilters } from "./use-list-params";
 const SEARCH_DEBOUNCE_MS = 300;
 
 /** 32px 칩의 터치 영역을 위아래로 넓혀 44px로 맞춘다(DESIGN §5). */
-const TOUCH_TARGET =
-  "relative after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']";
-
 const SORT_LABELS: Record<JournalListQuery["sort"], string> = {
   studyDate: "학습일순",
   updatedAt: "최근 수정순",
@@ -263,7 +260,7 @@ export function FilterChips({
               onClick={chip.clear}
               className={cn(
                 "inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-surface-soft pr-2 pl-3 text-[13px] text-text outline-none hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring",
-                TOUCH_TARGET,
+                "touch-target",
               )}
             >
               <span className="truncate">{chip.label}</span>
@@ -279,7 +276,7 @@ export function FilterChips({
         className={cn(
           buttonVariants({ variant: "ghost" }),
           "h-8 px-2 text-[13px] text-text-muted",
-          TOUCH_TARGET,
+          "touch-target",
         )}
       >
         필터 초기화

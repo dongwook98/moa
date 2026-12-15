@@ -109,7 +109,7 @@ function ChoiceChip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 items-center rounded-full px-3 text-[13px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex h-9 items-center rounded-full px-3 text-[13px] touch-target transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected
           ? "bg-selected font-semibold text-text"
           : "bg-surface-soft text-text-muted hover:text-text",

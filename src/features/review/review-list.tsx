@@ -77,7 +77,7 @@ export function ReviewList() {
                 href={reviewHref(item.tab)}
                 aria-current={item.tab === tab ? "page" : undefined}
                 className={cn(
-                  "flex h-10 items-center justify-center rounded-sm text-[15px] text-text-muted transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex h-11 items-center justify-center rounded-sm text-[15px] text-text-muted transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   item.tab === tab &&
                     "bg-paper font-semibold text-text shadow-card",
                 )}
@@ -182,7 +182,11 @@ function TodayEmpty({
         >
           예정 보기
         </Link>
-      ) : null}
+      ) : (
+        <Link href="/journal/new" className={buttonVariants()}>
+          새 기록 쓰기
+        </Link>
+      )}
     </div>
   );
 }

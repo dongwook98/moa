@@ -91,7 +91,13 @@ function ScheduleForm({
     },
     onSuccess: (_, date) => {
       void invalidateAfterReviewChange(queryClient);
-      toast(date === null ? "복습 일정을 지웠어요." : "복습 일정을 바꿨어요.");
+      toast(
+        date === null
+          ? "복습 일정을 지웠어요."
+          : currentDate
+            ? "복습 일정을 바꿨어요."
+            : "복습을 예약했어요.",
+      );
       onDone();
     },
     onError: (cause) => {

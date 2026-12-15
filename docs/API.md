@@ -199,7 +199,7 @@ type CalendarMonth = {
 
 본문 `{ "nextReviewDate": ISODate }`. 일정 생성 또는 변경(upsert). 응답 200 `{ nextReviewDate }`.
 
-`nextReviewDate`가 오늘(KST)보다 이전이면 422 `VALIDATION_FAILED`, `fields.nextReviewDate`. 복습 완료(`POST …/review-sessions`)의 `nextReviewDate`도 같다. 기록이 내 것이 아니면 본문 값과 상관없이 404가 먼저다(D45).
+`nextReviewDate`가 오늘(KST)보다 이전이면 422 `VALIDATION_FAILED`, `fields.nextReviewDate`. 복습 완료(`POST …/review-sessions`)의 `nextReviewDate`도 같다. 기록이 내 것이 아니면 이 "오늘 이전" 검증보다 404가 먼저다. 날짜 형식 자체가 틀린 본문은 소유권 확인 전에 422다.
 
 ### `DELETE /api/journals/:id/review-schedule`
 

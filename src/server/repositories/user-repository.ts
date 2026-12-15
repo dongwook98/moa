@@ -20,3 +20,10 @@ export function findUserProfile(userId: string) {
     },
   });
 }
+
+export function findUserCreatedAt(userId: string) {
+  return db.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { createdAt: true },
+  });
+}

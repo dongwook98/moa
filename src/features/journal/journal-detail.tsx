@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { JournalDetail as Journal } from "@/server/services/journal-view";
 
-import { documentToText } from "./editor-document";
+import { DocumentView } from "./document-view";
 import {
   formatDuration,
   formatReviewedAt,
@@ -96,7 +96,7 @@ export function JournalDetail({ id }: { id: string }) {
       </div>
 
       <section aria-label="본문" className="max-w-[680px]">
-        <JournalBody journal={journal} />
+        <DocumentView content={journal.content} />
       </section>
     </article>
   );
@@ -159,19 +159,6 @@ function ReviewCard({ journal }: { journal: Journal }) {
         </ul>
       ) : null}
     </section>
-  );
-}
-
-/** 읽기 전용 본문. BlockNote 렌더링은 TASK-004에서 붙인다. */
-function JournalBody({ journal }: { journal: Journal }) {
-  const text = documentToText(journal.content);
-  if (text.trim() === "") {
-    return <p className="text-text-muted">본문이 없어요.</p>;
-  }
-  return (
-    <p className="text-[16px] leading-[1.8] whitespace-pre-wrap text-text">
-      {text}
-    </p>
   );
 }
 

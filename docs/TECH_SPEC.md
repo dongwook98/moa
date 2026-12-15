@@ -257,6 +257,8 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 - 어댑터 계층(`features/journal/editor-document`)이 BlockNote 블록 ↔ 저장 문서 변환, 버전 확인, 허용 블록 검증을 담당한다.
 - 서버는 저장 전 Zod로 문서 구조와 허용 블록 타입을 검증한다.
 - `version`을 두고 추후 문서 마이그레이션이 가능하도록 한다.
+- 저장 문서에는 블록별로 쓰는 props(`level` 1~3, `checked`, `start`, `language`)만 남긴다. 글자색·배경색·정렬은 저장하지 않는다(D51). 블록 중첩은 8단계까지.
+- 읽기 화면은 같은 스키마로 다시 검증하고, 잘못된 문서는 안내 문구로 대체한다(D54).
 
 ## 5. 렌더링 아키텍처
 
@@ -337,7 +339,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 
 - 모든 조회·수정·삭제에서 사용자 소유권을 검증한다. 다른 사용자의 리소스 접근은 404로 응답한다.
 - 비밀번호는 Better Auth의 해싱을 사용하며 직접 다루지 않는다.
-- 에디터 본문 렌더링 시 XSS를 방지한다(허용 블록 검증, 서버 HTML 변환 결과 sanitize).
+- 에디터 본문 렌더링 시 XSS를 방지한다. 저장·조회 시 허용 블록을 검증하고, 읽기 화면은 HTML 문자열 없이 검증한 블록을 React 요소로 그린다. 링크는 http(s)·mailto만 허용한다(D50).
 - 비공개 페이지는 검색엔진 색인을 차단한다.
 - 로그에 학습 일기 본문 등 개인 데이터를 남기지 않는다. 오류 로깅은 MVP에서 Vercel 로그를 사용한다.
 - 파일 업로드는 MVP 이후 추가하며, 타입·크기·권한 검증을 포함한다.

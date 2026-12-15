@@ -34,3 +34,9 @@ jobs:
       - run: pnpm test:integration
         env:
           TEST_DATABASE_URL: postgresql://moa:moa@localhost:5432/moa_test
+      # 빌드에서만 잡히는 오류(라우트 설정 수집, 프리렌더)를 확인한다. 값은 CI용 더미.
+      - run: pnpm build
+        env:
+          DATABASE_URL: postgresql://moa:moa@localhost:5432/moa_test
+          BETTER_AUTH_SECRET: ci-build-secret-not-for-production-use
+          BETTER_AUTH_URL: http://localhost:3000

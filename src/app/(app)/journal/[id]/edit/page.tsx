@@ -14,7 +14,11 @@ export default function EditJournalPage({
   params,
 }: PageProps<"/journal/[id]/edit">) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col px-5 pb-10">
+    // data-editor: 앱 셸이 하단 탭 바를 숨긴다(DESIGN §8).
+    <main
+      data-editor
+      className="mx-auto flex w-full max-w-5xl flex-col px-5 pb-10"
+    >
       <h1 className="sr-only">기록 수정</h1>
       <Suspense
         fallback={

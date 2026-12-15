@@ -40,7 +40,7 @@ export function DemoBanner() {
         type="button"
         disabled={pending}
         onClick={goToSignUp}
-        className="inline-flex min-h-11 items-center font-semibold text-action underline-offset-4 hover:underline disabled:opacity-50"
+        className="inline-flex min-h-11 items-center font-semibold text-link underline-offset-4 hover:underline disabled:opacity-50"
       >
         가입하기
       </button>

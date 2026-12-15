@@ -113,7 +113,7 @@ function JournalResults({
           이 페이지에는 기록이 없어요.{" "}
           <Link
             href={listHref({ ...params, page: 1 })}
-            className="text-action underline"
+            className="text-link underline"
           >
             첫 페이지로
           </Link>

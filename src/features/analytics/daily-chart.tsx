@@ -45,8 +45,32 @@ function DailyTooltip({
   );
 }
 
-/** 일별 학습 시간 막대(SCREENS §9). 빈 날은 0. 같은 내용은 텍스트 요약으로도 제공한다. */
+/**
+ * 일별 학습 시간 막대(SCREENS §9). 빈 날은 0.
+ * 막대는 스크린 리더에서 숨기고, 학습 시간이 있는 날만 목록으로 읽어 준다(DESIGN §10).
+ */
 export function DailyChart({ daily }: { daily: DailyPoint[] }) {
+  const studied = daily.filter((point) => point.minutes > 0);
+  return (
+    <>
+      <ul className="sr-only">
+        {studied.length === 0 ? (
+          <li>학습 시간을 입력한 날이 없어요</li>
+        ) : (
+          studied.map((point) => (
+            <li key={point.date}>
+              {formatStudyDate(point.date)} {formatDuration(point.minutes)},
+              기록 {point.count}개
+            </li>
+          ))
+        )}
+      </ul>
+      <DailyBars daily={daily} />
+    </>
+  );
+}
+
+function DailyBars({ daily }: { daily: DailyPoint[] }) {
   return (
     <div className="h-48 w-full" aria-hidden>
       <ResponsiveContainer width="100%" height="100%">

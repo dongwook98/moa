@@ -305,7 +305,7 @@ function UnderstandingSegment({
           <label
             key={value}
             className={cn(
-              "flex h-10 cursor-pointer items-center justify-center rounded-sm text-[15px] text-text-muted tabular-nums transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
+              "flex h-10 cursor-pointer items-center justify-center rounded-sm touch-target text-[15px] text-text-muted tabular-nums transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
               level === value && "bg-paper font-semibold text-text shadow-card",
             )}
           >

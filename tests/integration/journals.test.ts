@@ -417,6 +417,17 @@ describe("GET /api/journals 탐색", () => {
     ]);
   });
 
+  it("하루 범위로 걸러도 다른 사용자의 같은 날 기록은 나오지 않는다", async () => {
+    const user = await createTestUser();
+    const other = await createTestUser();
+    await created(user, { title: "내 기록", studyDate: "2026-12-15" });
+    await created(other, { title: "남의 기록", studyDate: "2026-12-15" });
+
+    expect(
+      titles(await listJournals(user, "?from=2026-12-15&to=2026-12-15")),
+    ).toEqual(["내 기록"]);
+  });
+
   it("분야 필터와 미분류(none)", async () => {
     const user = await createTestUser();
     const js = await createCategory(user, "JavaScript");

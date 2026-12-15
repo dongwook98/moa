@@ -103,7 +103,14 @@ function parseDuration(hours: string, minutes: string): number | null {
  * 분야 선택은 TASK-006에서 붙인다. 저장 보호(TECH_SPEC §6.2): 저장 상태 표시, 실패 시 내용 유지·재시도,
  * 미저장 변경 이탈 경고, 409 충돌 다이얼로그.
  */
-export function JournalForm({ journal }: { journal?: JournalDetail }) {
+export function JournalForm({
+  journal,
+  initialStudyDate,
+}: {
+  journal?: JournalDetail;
+  /** 새 기록의 기본 학습일. 캘린더의 [이 날짜로 새 기록]에서 넘긴다. */
+  initialStudyDate?: ISODate;
+}) {
   const isEdit = journal !== undefined;
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -120,7 +127,7 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
   // 에디터의 지금 문서. 형식이 틀린 본문이면 null이고 에디터를 열지 않으므로 바뀌지 않는다.
   const [doc, setDoc] = useState(initialDoc);
   const [studyDate, setStudyDate] = useState<ISODate>(
-    journal?.studyDate ?? today,
+    journal?.studyDate ?? initialStudyDate ?? today,
   );
   const initialMinutes = journal?.durationMinutes ?? null;
   const [hours, setHours] = useState(

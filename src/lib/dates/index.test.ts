@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  addMonths,
   APP_TIMEZONE,
   daysBetween,
   dbDateToISODate,
   endOfMonth,
   isISODate,
+  isISOMonth,
   isoDateToDbDate,
+  monthGrid,
+  monthInTimeZone,
+  monthRange,
   startOfMonth,
   startOfWeek,
   toISODateInTimeZone,
@@ -67,6 +72,92 @@ describe("달력 날짜 계산", () => {
     const value = isoDateToDbDate("2026-12-11");
     expect(value.toISOString()).toBe("2026-12-11T00:00:00.000Z");
     expect(dbDateToISODate(value)).toBe("2026-12-11");
+  });
+});
+
+describe("월 계산", () => {
+  it("isISOMonth는 YYYY-MM(01~12)만 통과시킨다", () => {
+    expect(isISOMonth("2026-12")).toBe(true);
+    expect(isISOMonth("2026-01")).toBe(true);
+    expect(isISOMonth("2026-13")).toBe(false);
+    expect(isISOMonth("2026-00")).toBe(false);
+    expect(isISOMonth("2026-1")).toBe(false);
+    expect(isISOMonth("2026-12-01")).toBe(false);
+  });
+
+  it("monthInTimeZone은 KST 기준 이번 달", () => {
+    // 2026-12-01 00:00 KST = 2026-11-30 15:00 UTC
+    expect(
+      monthInTimeZone(APP_TIMEZONE, new Date("2026-11-30T15:00:00.000Z")),
+    ).toBe("2026-12");
+    expect(
+      monthInTimeZone(APP_TIMEZONE, new Date("2026-11-30T14:59:59.000Z")),
+    ).toBe("2026-11");
+  });
+
+  it("addMonths는 연도 경계를 넘는다", () => {
+    expect(addMonths("2026-12", 1)).toBe("2027-01");
+    expect(addMonths("2027-01", -1)).toBe("2026-12");
+    expect(addMonths("2026-05", 12)).toBe("2027-05");
+  });
+
+  it("monthRange는 첫날과 마지막 날(윤년 포함)", () => {
+    expect(monthRange("2026-12")).toEqual({
+      first: "2026-12-01",
+      last: "2026-12-31",
+    });
+    expect(monthRange("2026-02").last).toBe("2026-02-28");
+    expect(monthRange("2028-02").last).toBe("2028-02-29");
+    expect(monthRange("2100-02").last).toBe("2100-02-28");
+    expect(monthRange("2000-02").last).toBe("2000-02-29");
+    expect(monthRange("2026-04").last).toBe("2026-04-30");
+  });
+
+  it("monthGrid는 월요일 시작 주 단위, 다른 달 칸은 null", () => {
+    // 2026-12-01은 화요일
+    const weeks = monthGrid("2026-12");
+    expect(weeks).toHaveLength(5);
+    expect(weeks[0]).toEqual([
+      null,
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-06",
+    ]);
+    expect(weeks[4]).toEqual([
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      null,
+      null,
+      null,
+    ]);
+    expect(weeks.every((week) => week.length === 7)).toBe(true);
+  });
+
+  it("monthGrid: 월요일에 시작하는 평년 2월은 4주", () => {
+    // 2027-02-01은 월요일, 28일
+    const weeks = monthGrid("2027-02");
+    expect(weeks).toHaveLength(4);
+    expect(weeks[0][0]).toBe("2027-02-01");
+    expect(weeks[3][6]).toBe("2027-02-28");
+  });
+
+  it("monthGrid: 윤년 2월은 29일까지", () => {
+    const days = monthGrid("2028-02").flat().filter(Boolean);
+    expect(days).toHaveLength(29);
+    expect(days.at(-1)).toBe("2028-02-29");
+  });
+
+  it("monthGrid: 일요일에 시작하는 달은 첫 주 6칸이 빈칸", () => {
+    // 2026-11-01은 일요일
+    const weeks = monthGrid("2026-11");
+    expect(weeks[0].slice(0, 6)).toEqual([null, null, null, null, null, null]);
+    expect(weeks[0][6]).toBe("2026-11-01");
+    expect(weeks).toHaveLength(6);
   });
 });
 

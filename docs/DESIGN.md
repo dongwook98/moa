@@ -244,7 +244,7 @@ shadcn/ui 컴포넌트를 기반으로 토큰과 라운드 값을 적용한다.
 | 가장자리 | 라이트·다크 배경 모두에서 번짐·색 테두리 없을 것 |
 | 배포 | WebP 512px 1장(`next/image`가 표시 크기별로 변환), 장당 수십 KB 목표 |
 | 경로 | `public/mascot/{expression}.webp` |
-| 원본 보관 | `assets/mascot/{name}.png` — 용량이 커서 git에 넣지 않고 로컬에만 둔다(`.gitignore`). 8종 외 포즈(`side`, `back`, `thinking`, `sleeping`, `effort`, `laptop`, `reading-big-book`, `walking`)도 함께 둔다 |
+| 원본 보관 | `assets/mascot/{name}.png` — 용량이 커서 git에 넣지 않고 로컬에만 둔다(`.gitignore`). 8종 외 포즈(`side`, `back`, `thinking`, `sleeping`, `effort`, `laptop`, `reading-big-book`, `walking`)도 함께 둔다. 로고·앱 아이콘 원본은 `assets/brand/` |
 | 그림자 | 이미지에 굽지 않고 CSS로 표현 |
 
 필요 에셋 8종: `default`, `studying`, `resting`, `celebrating`, `happy`, `proud`, `surprised`, `idea`

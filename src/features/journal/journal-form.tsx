@@ -5,7 +5,13 @@ import { ArrowLeft, LoaderCircle, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type KeyboardEvent,
+} from "react";
 
 import { FormAlert } from "@/components/form/form-parts";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -23,6 +29,8 @@ import {
 import type { JournalDetail } from "@/server/services/journal-view";
 
 import {
+  documentKey,
+  documentToPlainText,
   fromEditorBlocks,
   parseEditorDocument,
   toEditorBlocks,
@@ -37,12 +45,20 @@ import {
   UNDERSTANDING_LABELS,
   type ReviewPreset,
 } from "./format";
+import { hasUnsavedChanges, type FormSnapshot } from "./form-snapshot";
 import {
   createJournal,
   invalidateAfterJournalChange,
   journalKeys,
   updateJournal,
 } from "./queries";
+import {
+  ConflictDialog,
+  LeaveConfirmDialog,
+  SaveStatusIndicator,
+} from "./save-feedback";
+import { deriveSaveStatus, type SaveError } from "./save-status";
+import { useUnsavedChangesGuard } from "./use-unsaved-changes-guard";
 
 // 에디터는 브라우저에서만 그리고, 상세·목록 번들에 BlockNote가 섞이지 않게 따로 불러온다.
 const JournalEditor = dynamic(
@@ -84,15 +100,15 @@ function parseDuration(hours: string, minutes: string): number | null {
 
 /**
  * 기록 작성·수정 폼(SCREENS §5). 본문은 BlockNote 에디터(TECH_SPEC §4).
- * 분야 선택은 TASK-006, 저장 상태·이탈 경고·충돌 다이얼로그는 TASK-005에서 붙인다.
+ * 분야 선택은 TASK-006에서 붙인다. 저장 보호(TECH_SPEC §6.2): 저장 상태 표시, 실패 시 내용 유지·재시도,
+ * 미저장 변경 이탈 경고, 409 충돌 다이얼로그.
  */
 export function JournalForm({ journal }: { journal?: JournalDetail }) {
   const isEdit = journal !== undefined;
   const router = useRouter();
   const queryClient = useQueryClient();
+  const formRef = useRef<HTMLFormElement>(null);
   const editorRef = useRef<JournalEditorInstance>(null);
-  // 본문을 고친 적이 있는지. 고치지 않은 수정은 원래 문서를 그대로 둔다.
-  const bodyChanged = useRef(false);
   const ids = useId();
 
   const [today] = useState(() => todayInTimeZone(APP_TIMEZONE));
@@ -101,6 +117,8 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
   const [initialDoc] = useState(() =>
     journal ? parseEditorDocument(journal.content) : fromEditorBlocks([]),
   );
+  // 에디터의 지금 문서. 형식이 틀린 본문이면 null이고 에디터를 열지 않으므로 바뀌지 않는다.
+  const [doc, setDoc] = useState(initialDoc);
   const [studyDate, setStudyDate] = useState<ISODate>(
     journal?.studyDate ?? today,
   );
@@ -127,6 +145,9 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<SaveError | null>(null);
+  const [conflictOpen, setConflictOpen] = useState(false);
+  const [reloading, startReload] = useTransition();
 
   const durationMinutes = parseDuration(hours, minutes);
   const review = reviewChoice ?? defaultReviewPreset(level);
@@ -141,6 +162,19 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
     const draft = tagDraft.trim();
     return draft && !hasTag(tags, draft) ? [...tags, draft] : tags;
   };
+
+  const snapshot: FormSnapshot = {
+    title,
+    studyDate,
+    durationMinutes,
+    understandingLevel: level,
+    tagNames: allTags(),
+    body: documentKey(doc),
+  };
+  // 처음 그릴 때의 값이 기준이고, 수정 저장에 성공하면 그때 보낸 값으로 바꾼다.
+  const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
+  const dirty = hasUnsavedChanges(savedSnapshot, snapshot);
+  const guard = useUnsavedChangesGuard(dirty);
 
   function handleError(error: unknown) {
     setSaved(false);
@@ -158,13 +192,12 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
         return;
       }
       if (error.code === "STALE_WRITE") {
-        setFormError(
-          "다른 곳에서 먼저 수정됐어요. 내용을 따로 복사해 두고 새로고침해 주세요.",
-        );
+        setSaveError("conflict");
+        setConflictOpen(true);
         return;
       }
     }
-    setFormError("저장하지 못했어요. 내용은 그대로 있어요.");
+    setSaveError("failed");
   }
 
   const createMutation = useMutation({
@@ -194,19 +227,13 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
     createMutation.isSuccess ||
     updateMutation.isPending;
 
-  /** 에디터 내용을 저장 문서로. 에디터가 아직 뜨지 않았으면 처음 문서. */
-  function currentContent() {
-    const editor = editorRef.current;
-    return editor
-      ? fromEditorBlocks(editor.document)
-      : (initialDoc ?? undefined);
-  }
-
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (pending) return;
     setFormError(null);
+    setSaveError(null);
     setSaved(false);
+    const submitted = snapshot;
     const tagNames = allTags();
     setTags(tagNames);
     setTagDraft("");
@@ -218,7 +245,10 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
         durationMinutes,
         understandingLevel: level,
         tagNames,
-        ...(bodyChanged.current ? { content: currentContent() } : {}),
+        // 본문을 고치지 않았으면 보내지 않아 저장된 문서를 그대로 둔다.
+        ...(doc && submitted.body !== savedSnapshot.body
+          ? { content: doc }
+          : {}),
         expectedUpdatedAt,
       });
       if (!result.success) {
@@ -226,7 +256,9 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
         return;
       }
       setErrors({});
-      updateMutation.mutate(result.data);
+      updateMutation.mutate(result.data, {
+        onSuccess: () => setSavedSnapshot(submitted),
+      });
       return;
     }
 
@@ -237,7 +269,7 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
       categoryId: null,
       tagNames,
       understandingLevel: level,
-      content: currentContent() ?? fromEditorBlocks([]),
+      content: doc ?? fromEditorBlocks([]),
       review: reviewDate ? { nextReviewDate: reviewDate } : null,
     };
     const result = journalInputSchema.safeParse(input);
@@ -276,11 +308,34 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
     }
   }
 
+  function retry() {
+    formRef.current?.requestSubmit();
+  }
+
+  /** 서버 컴포넌트가 최신 기록을 다시 읽으면 updatedAt key가 바뀌어 폼을 새로 그린다. */
+  function loadLatest() {
+    if (!isEdit) return;
+    void queryClient.invalidateQueries({
+      queryKey: journalKeys.detail(journal.id),
+    });
+    startReload(() => router.refresh());
+  }
+
   const backHref = isEdit ? `/journal/${journal.id}` : "/journal";
-  const status = pending ? "저장 중…" : saved ? "저장됨" : null;
+  const status = deriveSaveStatus({
+    pending,
+    error: saveError,
+    dirty,
+    savedOnce: saved,
+  });
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+    <form
+      ref={formRef}
+      onSubmit={submit}
+      noValidate
+      className="flex flex-col gap-6"
+    >
       <div className="sticky top-0 z-10 -mx-5 flex items-center justify-between gap-3 bg-canvas/95 px-5 py-3 backdrop-blur">
         <Link
           href={backHref}
@@ -290,15 +345,7 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
           {isEdit ? "기록" : "뒤로"}
         </Link>
         <div className="flex items-center gap-3">
-          <span
-            role="status"
-            className={cn(
-              "text-[13px]",
-              saved && !pending ? "text-success" : "text-text-muted",
-            )}
-          >
-            {status}
-          </span>
+          <SaveStatusIndicator status={status} onRetry={retry} />
           <Button
             type="submit"
             disabled={pending}
@@ -317,6 +364,34 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
       </div>
 
       {formError ? <FormAlert>{formError}</FormAlert> : null}
+      {saveError === "failed" ? (
+        <FormAlert>
+          저장하지 못했어요. 내용은 그대로 있어요 ·{" "}
+          <button
+            type="button"
+            onClick={retry}
+            // 글줄 높이는 그대로 두고 누르는 영역만 44px로 넓힌다.
+            className="relative font-semibold underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
+          >
+            다시 시도
+          </button>
+        </FormAlert>
+      ) : null}
+
+      <LeaveConfirmDialog
+        open={guard.pendingHref !== null}
+        onLeave={guard.confirmLeave}
+        onStay={guard.cancelLeave}
+      />
+      {isEdit ? (
+        <ConflictDialog
+          open={conflictOpen}
+          onOpenChange={setConflictOpen}
+          textToCopy={conflictOpen && doc ? documentToPlainText(doc) : ""}
+          onLoadLatest={loadLatest}
+          loading={reloading}
+        />
+      ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:grid-rows-[auto_1fr] lg:gap-x-10">
         <div className="flex max-w-[680px] flex-col gap-2 lg:col-start-1 lg:row-start-1">
@@ -537,9 +612,7 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
             <div className="min-h-80 rounded-lg bg-paper py-3">
               <JournalEditor
                 initialContent={toEditorBlocks(initialDoc)}
-                onChange={() => {
-                  bodyChanged.current = true;
-                }}
+                onChange={(editor) => setDoc(fromEditorBlocks(editor.document))}
                 labelledBy={`${ids}-body`}
                 editorRef={editorRef}
               />

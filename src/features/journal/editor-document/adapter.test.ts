@@ -6,6 +6,7 @@ import {
   type JournalEditorPartialBlock,
 } from "../editor/editor-schema";
 import {
+  documentKey,
   documentToPlainText,
   fromEditorBlocks,
   parseEditorDocument,
@@ -202,5 +203,33 @@ describe("documentToPlainText", () => {
         "끝",
       ].join("\n"),
     );
+  });
+});
+
+describe("documentKey", () => {
+  it("DB에서 읽어 키 순서가 바뀐 문서도 에디터로 열었다 꺼낸 문서와 같다", () => {
+    // jsonb는 키 순서를 다시 정렬한다.
+    const reordered = JSON.parse(
+      JSON.stringify(sample, (_key, value: unknown) =>
+        value && typeof value === "object" && !Array.isArray(value)
+          ? Object.fromEntries(Object.entries(value).reverse())
+          : value,
+      ),
+    ) as unknown;
+    const loaded = parseEditorDocument(reordered);
+    const reopened = fromEditorBlocks(openInEditor(toEditorBlocks(sample)));
+
+    expect(documentKey(loaded)).toBe(documentKey(reopened));
+  });
+
+  it("내용이 다르면 다르다", () => {
+    const changed = fromEditorBlocks(
+      openInEditor([{ type: "paragraph", content: "다른 내용" }]),
+    );
+    expect(documentKey(changed)).not.toBe(documentKey(sample));
+  });
+
+  it("문서가 없으면 빈 문자열", () => {
+    expect(documentKey(null)).toBe("");
   });
 });

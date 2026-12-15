@@ -177,3 +177,12 @@ function blockText(block: EditorBlock): string[] {
 export function documentToPlainText(doc: EditorDocument): string {
   return doc.blocks.flatMap(blockText).join("\n");
 }
+
+/**
+ * 미저장 변경 비교용 문자열. 형식이 틀려 열지 못한 본문(null)은 빈 문자열.
+ * DB(jsonb)는 키 순서를 바꾸지만 parseEditorDocument가 스키마 순서로 다시 만들고, 그 순서가
+ * fromEditorBlocks와 같아서 문자열로 비교할 수 있다(테스트로 지킨다).
+ */
+export function documentKey(doc: EditorDocument | null): string {
+  return doc ? JSON.stringify(doc) : "";
+}

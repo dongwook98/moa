@@ -4,3 +4,4 @@ node_modules
 docs
 AGENTS.md
 CLAUDE.md
+src/generated

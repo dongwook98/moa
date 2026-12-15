@@ -110,7 +110,9 @@ Better Auth 핸들러: `/api/auth/[...all]`. 클라이언트는 Better Auth 클�
 | 비밀번호 변경 | `POST /api/auth/change-password` | 테스트 계정 403 |
 | 연결 계정 목록 | `GET /api/auth/list-accounts` | |
 
-실제 경로 이름은 설치한 Better Auth 버전 문서를 기준으로 확인하고 이 표를 맞춘다.
+경로는 Better Auth 1.7.30 기준으로 확인했다. 비밀번호 재설정 메일의 링크는 `GET /api/auth/reset-password/:token`이며 `/reset-password?token=...`으로 이동한다.
+
+Better Auth의 429 응답은 Route Handler(`src/app/api/auth/[...all]/route.ts`)에서 공통 오류 형식 `RATE_LIMITED`와 `Retry-After` 헤더로 바꾼다. 그 밖의 인증 오류는 Better Auth 응답(`{ code, message }`)을 그대로 쓴다.
 
 ### 테스트 계정 로그인
 

@@ -40,18 +40,18 @@
 
 ### TASK-002 데이터베이스 및 인증 기반
 
-- [ ] `docker-compose.yml`로 로컬 Postgres 구성
-- [ ] Prisma 설정 및 첫 마이그레이션
-- [ ] Better Auth 설정 (Prisma 어댑터, `is_demo` 필드)
-- [ ] 이메일·비밀번호 가입/로그인, Google·GitHub OAuth
-- [ ] 같은 이메일 OAuth 계정 자동 연결
-- [ ] Resend 연동: 비밀번호 재설정 메일, 이메일 인증 메일(soft)
-- [ ] 가입·로그인·재설정 rate limit
-- [ ] 로그인·회원가입·비밀번호 재설정 화면
-- [ ] 보호 라우트 및 세션 처리
-- [ ] 사용자 소유권 검증 패턴 확립 (repository·service의 `userId` 필수 인자)
-- [ ] Route Handler 공통 처리: 세션 확인, Zod 검증, JSON Content-Type 검사, 오류 응답 형식
-- [ ] 로그아웃 시 `queryClient.clear()`
+- [x] `docker-compose.yml`로 로컬 Postgres 구성
+- [x] Prisma 설정 및 첫 마이그레이션
+- [x] Better Auth 설정 (Prisma 어댑터, `is_demo` 필드)
+- [ ] 이메일·비밀번호 가입/로그인, Google·GitHub OAuth — 이메일·비밀번호 가입/로그인 완료. OAuth는 키 등록 후 수동 확인
+- [ ] 같은 이메일 OAuth 계정 자동 연결 — 키 등록 후 수동 확인
+- [ ] Resend 연동: 비밀번호 재설정 메일, 이메일 인증 메일(soft) — 키 없을 때 개발 콘솔·테스트 보관함으로 확인. 실발송은 키·도메인 등록 후 확인
+- [x] 가입·로그인·재설정 rate limit
+- [x] 로그인·회원가입·비밀번호 재설정 화면
+- [x] 보호 라우트 및 세션 처리
+- [x] 사용자 소유권 검증 패턴 확립 (repository·service의 `userId` 필수 인자)
+- [x] Route Handler 공통 처리: 세션 확인, Zod 검증, JSON Content-Type 검사, 오류 응답 형식
+- [x] 로그아웃 시 `queryClient.clear()`
 
 완료 기준:
 
@@ -195,6 +195,7 @@
 - [ ] 복습 예정·지연 요약
 - [ ] 빠른 기록 진입
 - [ ] 신규 사용자 빈 상태
+- [ ] 이메일 미인증 사용자에게 닫을 수 있는 인증 안내 한 줄 (SCREENS §2 가입)
 
 완료 기준:
 

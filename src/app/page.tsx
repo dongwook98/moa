@@ -1,4 +1,7 @@
+import Link from "next/link";
+
 import { Mascot } from "@/components/mascot/mascot";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function Home() {
   return (
@@ -9,6 +12,18 @@ export default function Home() {
           moa
         </h1>
         <p className="text-text-muted">작은 배움이 모여 나만의 성장이 돼요</p>
+      </div>
+      {/* 임시 진입 버튼. 소개 화면 전체(SCREENS.md §1)는 아직 TASKS.md에 작업이 없다. */}
+      <div className="flex gap-3">
+        <Link href="/signup" className={buttonVariants()}>
+          시작하기
+        </Link>
+        <Link
+          href="/login"
+          className={buttonVariants({ variant: "secondary" })}
+        >
+          로그인
+        </Link>
       </div>
     </main>
   );

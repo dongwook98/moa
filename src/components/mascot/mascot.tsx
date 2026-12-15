@@ -12,11 +12,6 @@ export type MascotExpression =
   | "surprised"
   | "idea";
 
-/** 실제 에셋이 있는 표정. 나머지는 default로 대체한다(D30). */
-const AVAILABLE_EXPRESSIONS: ReadonlySet<MascotExpression> = new Set([
-  "default",
-]);
-
 const SIZES = { sm: 64, md: 96, lg: 128 } as const;
 
 type MascotProps = {
@@ -35,11 +30,10 @@ export function Mascot({
   className,
   preload,
 }: MascotProps) {
-  const file = AVAILABLE_EXPRESSIONS.has(expression) ? expression : "default";
   const px = SIZES[size];
   return (
     <Image
-      src={`/mascot/${file}.png`}
+      src={`/mascot/${expression}.webp`}
       width={px}
       height={px}
       alt={alt}

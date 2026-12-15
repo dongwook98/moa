@@ -126,3 +126,7 @@
 
 - **D63. 텍스트 링크는 `link` 토큰(라이트 `#5F6B53`, 다크 `#A2AE8E`)을 쓴다.** `action`(`#6B795E`)은 흰 글자를 올린 버튼 배경으로만 대비를 검증했고, 글자색으로 쓰면 canvas 4.38 · surface-soft 4.05로 AA에 못 미친다. 버튼 색을 바꾸지 않으려고 링크 전용 토큰을 두고 라이트는 `action-hover`와 같은 값(canvas 5.33)을 쓴다. 토큰 대비는 `src/app/design-tokens.test.ts`가 검사한다.
 - **D64. 하단 탭 바는 에디터 화면(`/journal/new`, `/journal/[id]/edit`) 전체에서 숨긴다.** 에디터에 포커스가 있을 때만 숨기면 키보드가 열리고 닫힐 때마다 탭 바가 나타났다 사라지며 레이아웃이 흔들린다. 에디터에는 이미 [← 뒤로]와 [저장]이 있는 상단 바가 있어 탭 바가 없어도 이동할 수 있다. 셸은 경로 대신 페이지의 `data-editor` 표식을 CSS `:has()`로 읽는다. 동적 라우트 프리렌더에서 경로를 읽으면 탭 바가 잠깐 보였다 사라진다.
+
+## 2026-12-16 — 마스코트 에셋 (TASK-016)
+
+- **D65. 마스코트 8종이 갖춰져 `<Mascot>`의 기본 표정 대체를 없앤다(D30 갱신).** 표정 이름이 곧 `public/mascot/{expression}.webp` 파일 이름이다. 원본 1024px PNG(약 28MB)는 `assets/mascot/`·`assets/brand/`에 두되 저장소가 커지지 않게 git에서 뺀다(`.gitignore`). 배포본은 512px WebP 1장만 두고 크기별 변환은 `next/image`에 맡긴다. 파비콘·앱 아이콘(`src/app/icon.png`, `apple-icon.png`, `favicon.ico`)은 정사각형 앱 아이콘(`assets/brand/moa-square-app-icon.png`)에서 만든다.

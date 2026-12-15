@@ -26,7 +26,7 @@
 - [x] Pretendard 폰트, 타이포 스케일 설정
 - [x] 디자인 토큰 CSS 변수 (라이트·다크, 상태 색, 분야 색) 및 shadcn/ui 테마 적용 (`DESIGN.md`)
 - [x] `next-themes` 테마 전환 (시스템 기본)
-- [x] `<Mascot>` 컴포넌트 (없는 표정은 `default`로 대체)
+- [x] `<Mascot>` 컴포넌트 (없는 표정은 `default`로 대체 — 8종이 갖춰져 D65에서 제거)
 - [x] 기본 레이아웃
 - [x] TanStack Query Provider 및 서버 prefetch·하이드레이션 헬퍼
 - [x] `lib/dates` 기반: `APP_TIMEZONE`, `timeZone` 인자 기반 "오늘" 유틸
@@ -261,7 +261,7 @@
 - [ ] OAuth 앱 프로덕션 콜백 등록
 - [ ] 오류 로깅 (Vercel 로그, 개인 데이터 미기록 확인)
 - [ ] 개인정보 및 계정 삭제 안내
-- [ ] 마스코트 에셋 8종 준비 (`DESIGN.md` §6.4 규격)
+- [x] 마스코트 에셋 8종 준비 (`DESIGN.md` §6.4 규격)
 - [ ] 실제 사용자 5~10명 테스트
 
 ### TASK-017 모바일 에디터 세부 정보 하단 시트

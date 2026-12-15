@@ -25,6 +25,10 @@ import type { SetFilters } from "./use-list-params";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
+/** 32px 칩의 터치 영역을 위아래로 넓혀 44px로 맞춘다(DESIGN §5). */
+const TOUCH_TARGET =
+  "relative after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']";
+
 const SORT_LABELS: Record<JournalListQuery["sort"], string> = {
   studyDate: "학습일순",
   updatedAt: "최근 수정순",
@@ -166,6 +170,7 @@ function MobileFilterSheet({ params, setFilters }: FilterProps) {
   return (
     <Sheet>
       <SheetTrigger
+        aria-label={count > 0 ? `필터, ${count}개 적용됨` : undefined}
         render={
           <Button variant="secondary" className="h-12 shrink-0 sm:hidden" />
         }
@@ -173,9 +178,11 @@ function MobileFilterSheet({ params, setFilters }: FilterProps) {
         <SlidersHorizontal aria-hidden />
         필터
         {count > 0 ? (
-          <span className="ml-0.5 inline-flex size-5 items-center justify-center rounded-full bg-action text-[12px] text-action-fg tabular-nums">
+          <span
+            aria-hidden
+            className="ml-0.5 inline-flex size-5 items-center justify-center rounded-full bg-action text-[12px] text-action-fg tabular-nums"
+          >
             {count}
-            <span className="sr-only">개 적용됨</span>
           </span>
         ) : null}
       </SheetTrigger>
@@ -254,7 +261,10 @@ export function FilterChips({
             <button
               type="button"
               onClick={chip.clear}
-              className="inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-surface-soft pr-2 pl-3 text-[13px] text-text outline-none hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring"
+              className={cn(
+                "inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-surface-soft pr-2 pl-3 text-[13px] text-text outline-none hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring",
+                TOUCH_TARGET,
+              )}
             >
               <span className="truncate">{chip.label}</span>
               <X aria-hidden className="size-3.5 shrink-0 text-text-muted" />
@@ -269,6 +279,7 @@ export function FilterChips({
         className={cn(
           buttonVariants({ variant: "ghost" }),
           "h-8 px-2 text-[13px] text-text-muted",
+          TOUCH_TARGET,
         )}
       >
         필터 초기화

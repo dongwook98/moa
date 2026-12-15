@@ -209,7 +209,7 @@ function NoMatchingJournals({ onClear }: { onClear: () => void }) {
       <button
         type="button"
         onClick={onClear}
-        className={buttonVariants({ variant: "secondary" })}
+        className={buttonVariants({ variant: "outline" })}
       >
         필터 초기화
       </button>

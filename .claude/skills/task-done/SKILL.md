@@ -71,5 +71,5 @@ gh pr checks <PR 번호> --repo dongwook98/moa --watch
 
 ## 하지 않는 것
 
-- `gh pr merge` — 머지는 사용자가 한다.
+- `gh pr merge` — 사용자가 머지를 요청할 때만, 매번 확인을 거쳐 한다.
 - force push — 필요하면 사용자에게 요청한다.

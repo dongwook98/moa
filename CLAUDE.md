@@ -50,7 +50,7 @@ DB·E2E 명령은 TASK-002, TASK-003에서 추가한다.
 
 ## 작업 흐름
 
-이슈 1개 = 브랜치 1개 = PR 1개. 머지는 사용자가 한다.
+이슈 1개 = 브랜치 1개 = PR 1개. 머지는 사용자가 요청할 때만 한다(`gh pr merge`는 매번 확인).
 
 브랜치: `develop`(기본, 개발 통합) ← 기능 브랜치(`feat/…`, `fix/…`, `chore/…`)를 squash 머지. 배포는 `develop` → `main` 릴리스 PR을 merge commit으로 머지한다. `main`은 프로덕션이다(D43).
 

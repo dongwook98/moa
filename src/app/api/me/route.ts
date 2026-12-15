@@ -1,5 +1,8 @@
 import { expiredSessionCookies } from "@/lib/auth/cookies";
-import { deleteAccountInputSchema, nameInputSchema } from "@/lib/validations/me";
+import {
+  deleteAccountInputSchema,
+  nameInputSchema,
+} from "@/lib/validations/me";
 import { parseJsonBody, withAuth } from "@/server/http/handler";
 import {
   deleteMyAccount,

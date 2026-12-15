@@ -221,7 +221,7 @@ function NoMatchingJournals({ onClear }: { onClear: () => void }) {
 function EmptyJournals() {
   return (
     <div className="flex flex-col items-center gap-4 rounded-2xl bg-surface-soft px-6 py-12 text-center">
-      <Mascot expression="studying" size="lg" />
+      <Mascot expression="studying" size="lg" preload />
       <div className="flex flex-col gap-1">
         <p className="text-[17px] font-semibold text-text">
           아직 모은 기록이 없어요

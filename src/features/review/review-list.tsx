@@ -164,7 +164,7 @@ function TodayEmpty({
 }) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-2xl bg-surface-soft px-6 py-12 text-center">
-      {showMascot ? <Mascot expression="resting" size="lg" /> : null}
+      {showMascot ? <Mascot expression="resting" size="lg" preload /> : null}
       <div className="flex flex-col gap-1">
         <p className="text-[17px] font-semibold text-text">
           오늘은 복습할 기록이 없어요

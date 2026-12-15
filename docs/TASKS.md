@@ -63,13 +63,13 @@
 
 ### TASK-003 Journal 데이터 모델 및 CRUD
 
-- [ ] Journal 스키마 작성 (`deleted_at` 없음, title 빈 문자열 허용)
-- [ ] 생성·조회·수정·삭제 service 및 Route Handlers
-- [ ] Zod 입력 검증
-- [ ] 소유권 검사 (타인 리소스 404)
-- [ ] 하드 삭제 및 확인 다이얼로그
-- [ ] 목록 및 상세 화면 (서버 prefetch + 하이드레이션)
-- [ ] 통합 테스트 환경 (Docker Postgres, 테스트 전 마이그레이션 리셋, CI `services: postgres`)
+- [x] Journal 스키마 작성 (`deleted_at` 없음, title 빈 문자열 허용)
+- [x] 생성·조회·수정·삭제 service 및 Route Handlers
+- [x] Zod 입력 검증
+- [x] 소유권 검사 (타인 리소스 404)
+- [x] 하드 삭제 및 확인 다이얼로그
+- [x] 목록 및 상세 화면 (서버 prefetch + 하이드레이션)
+- [x] 통합 테스트 환경 (Docker Postgres, 테스트 전 마이그레이션 리셋, CI `services: postgres`)
 
 완료 기준:
 

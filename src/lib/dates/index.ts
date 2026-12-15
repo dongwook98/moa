@@ -70,3 +70,20 @@ export function daysBetween(from: ISODate, to: ISODate): number {
     (isoDateToDbDate(to).getTime() - isoDateToDbDate(from).getTime()) / DAY_MS,
   );
 }
+
+/** 그 날짜가 속한 주의 월요일(주는 월요일 시작, docs/decisions.md D19) */
+export function startOfWeek(date: ISODate): ISODate {
+  const day = isoDateToDbDate(date).getUTCDay(); // 0=일 … 6=토
+  return addDays(date, -((day + 6) % 7));
+}
+
+export function startOfMonth(date: ISODate): ISODate {
+  return `${date.slice(0, 8)}01`;
+}
+
+export function endOfMonth(date: ISODate): ISODate {
+  const value = isoDateToDbDate(date);
+  return dbDateToISODate(
+    new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, 0)),
+  );
+}

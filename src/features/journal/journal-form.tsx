@@ -113,7 +113,7 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
 
   const [today] = useState(() => todayInTimeZone(APP_TIMEZONE));
   const [title, setTitle] = useState(journal?.title ?? "");
-  // 형식이 틀린 본문은 에디터로 열지 않는다. 모르는 블록을 버린 채 저장하면 내용이 사라진다(D52).
+  // 형식이 틀린 본문은 에디터로 열지 않는다. 모르는 블록을 버린 채 저장하면 내용이 사라진다(D54).
   const [initialDoc] = useState(() =>
     journal ? parseEditorDocument(journal.content) : fromEditorBlocks([]),
   );

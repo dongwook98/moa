@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "기록 수정" };
 
-// 모바일 키보드가 열리면 화면을 줄여 에디터 서식 도구가 키보드 위에 보이게 한다(D48).
+// 모바일 키보드가 열리면 화면을 줄여 에디터 서식 도구가 키보드 위에 보이게 한다(D49).
 export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export default function EditJournalPage({

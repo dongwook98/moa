@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { APP_TIMEZONE, toISODateInTimeZone, todayInTimeZone } from ".";
+import {
+  addDays,
+  APP_TIMEZONE,
+  daysBetween,
+  dbDateToISODate,
+  isISODate,
+  isoDateToDbDate,
+  toISODateInTimeZone,
+  todayInTimeZone,
+} from ".";
 
 describe("todayInTimeZone", () => {
   it("KST 자정 직전은 전날", () => {
@@ -26,5 +35,34 @@ describe("todayInTimeZone", () => {
     expect(
       toISODateInTimeZone(new Date("2026-12-10T15:00:00.000Z"), "UTC"),
     ).toBe("2026-12-10");
+  });
+});
+
+describe("달력 날짜 계산", () => {
+  it("isISODate는 실제 존재하는 YYYY-MM-DD만 통과시킨다", () => {
+    expect(isISODate("2026-12-11")).toBe(true);
+    expect(isISODate("2028-02-29")).toBe(true);
+    expect(isISODate("2026-02-29")).toBe(false);
+    expect(isISODate("2026-13-01")).toBe(false);
+    expect(isISODate("2026-1-1")).toBe(false);
+    expect(isISODate("2026-12-11T00:00:00Z")).toBe(false);
+  });
+
+  it("addDays는 월·연도 경계를 넘는다", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+    expect(addDays("2026-12-11", 14)).toBe("2026-12-25");
+  });
+
+  it("daysBetween은 뒤 날짜 - 앞 날짜의 일수", () => {
+    expect(daysBetween("2026-12-08", "2026-12-11")).toBe(3);
+    expect(daysBetween("2026-12-11", "2026-12-08")).toBe(-3);
+    expect(daysBetween("2026-12-31", "2027-01-01")).toBe(1);
+  });
+
+  it("DB DATE 값과 ISODate를 시간대 영향 없이 오간다", () => {
+    const value = isoDateToDbDate("2026-12-11");
+    expect(value.toISOString()).toBe("2026-12-11T00:00:00.000Z");
+    expect(dbDateToISODate(value)).toBe("2026-12-11");
   });
 });

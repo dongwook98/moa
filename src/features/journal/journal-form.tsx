@@ -1,0 +1,556 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, LoaderCircle, X } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
+
+import { FormAlert } from "@/components/form/form-parts";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { ApiClientError } from "@/lib/api/client";
+import { APP_TIMEZONE, todayInTimeZone, type ISODate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import {
+  journalInputSchema,
+  journalPatchSchema,
+  type JournalInput,
+  type JournalPatch,
+} from "@/lib/validations/journal";
+import type { JournalDetail } from "@/server/services/journal-view";
+
+import { documentToText, textToDocument } from "./editor-document";
+import {
+  defaultReviewPreset,
+  formatDuration,
+  formatStudyDate,
+  REVIEW_PRESETS,
+  reviewPresetDate,
+  UNDERSTANDING_LABELS,
+  type ReviewPreset,
+} from "./format";
+import {
+  createJournal,
+  invalidateAfterJournalChange,
+  journalKeys,
+  updateJournal,
+} from "./queries";
+
+const QUICK_DURATIONS = [30, 60, 90, 120];
+const MAX_TAGS = 10;
+
+type ReviewChoice = ReviewPreset | "custom" | "none";
+type FieldErrors = Record<string, string>;
+
+/** Zod·API 오류를 최상위 필드 이름별 첫 메시지로 모은다(tagNames.0 → tagNames). */
+function toFieldErrors(
+  issues: { path: PropertyKey[]; message: string }[],
+): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const issue of issues) {
+    const key = String(issue.path[0] ?? "_");
+    errors[key] ??= issue.message;
+  }
+  return errors;
+}
+
+function parseDuration(hours: string, minutes: string): number | null {
+  if (hours.trim() === "" && minutes.trim() === "") return null;
+  // 정수가 아니면 NaN이 되어 Zod 검증에서 걸러진다.
+  return Number(hours || 0) * 60 + Number(minutes || 0);
+}
+
+/**
+ * 기록 작성·수정 폼(SCREENS §5). 본문은 BlockNote를 붙이기 전까지 textarea로 받는다(TASK-004).
+ * 분야 선택은 TASK-006, 저장 상태·이탈 경고·충돌 다이얼로그는 TASK-005에서 붙인다.
+ */
+export function JournalForm({ journal }: { journal?: JournalDetail }) {
+  const isEdit = journal !== undefined;
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const ids = useId();
+
+  const [today] = useState(() => todayInTimeZone(APP_TIMEZONE));
+  const [title, setTitle] = useState(journal?.title ?? "");
+  const [body, setBody] = useState(() =>
+    journal ? documentToText(journal.content) : "",
+  );
+  const [studyDate, setStudyDate] = useState<ISODate>(
+    journal?.studyDate ?? today,
+  );
+  const initialMinutes = journal?.durationMinutes ?? null;
+  const [hours, setHours] = useState(
+    initialMinutes === null ? "" : String(Math.floor(initialMinutes / 60)),
+  );
+  const [minutes, setMinutes] = useState(
+    initialMinutes === null ? "" : String(initialMinutes % 60),
+  );
+  const [level, setLevel] = useState<number | null>(
+    journal?.understanding.initial ?? null,
+  );
+  const [tags, setTags] = useState<string[]>(
+    journal?.tags.map((tag) => tag.name) ?? [],
+  );
+  const [tagDraft, setTagDraft] = useState("");
+  // 사용자가 직접 고르기 전에는 이해도에 따라 기본 프리셋을 따라간다.
+  const [reviewChoice, setReviewChoice] = useState<ReviewChoice | null>(null);
+  const [customReviewDate, setCustomReviewDate] = useState(today);
+  const [expectedUpdatedAt, setExpectedUpdatedAt] = useState(
+    journal?.updatedAt,
+  );
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const durationMinutes = parseDuration(hours, minutes);
+  const review = reviewChoice ?? defaultReviewPreset(level);
+  const reviewDate =
+    review === "none"
+      ? null
+      : review === "custom"
+        ? customReviewDate
+        : reviewPresetDate(review, today);
+
+  const allTags = () => {
+    const draft = tagDraft.trim();
+    return draft && !hasTag(tags, draft) ? [...tags, draft] : tags;
+  };
+
+  function handleError(error: unknown) {
+    setSaved(false);
+    if (error instanceof ApiClientError) {
+      if (error.code === "VALIDATION_FAILED") {
+        setErrors(
+          toFieldErrors(
+            Object.entries(error.fields).map(([path, message]) => ({
+              path: path.split("."),
+              message,
+            })),
+          ),
+        );
+        setFormError("입력값을 확인해 주세요.");
+        return;
+      }
+      if (error.code === "STALE_WRITE") {
+        setFormError(
+          "다른 곳에서 먼저 수정됐어요. 내용을 따로 복사해 두고 새로고침해 주세요.",
+        );
+        return;
+      }
+    }
+    setFormError("저장하지 못했어요. 내용은 그대로 있어요.");
+  }
+
+  const createMutation = useMutation({
+    mutationFn: createJournal,
+    onSuccess: ({ journal: created, isFirstJournal }) => {
+      queryClient.setQueryData(journalKeys.detail(created.id), created);
+      void invalidateAfterJournalChange(queryClient);
+      router.push(`/journal/${created.id}${isFirstJournal ? "?first=1" : ""}`);
+    },
+    onError: handleError,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: (patch: JournalPatch) => updateJournal(journal!.id, patch),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(journalKeys.detail(updated.id), updated);
+      void invalidateAfterJournalChange(queryClient);
+      setExpectedUpdatedAt(updated.updatedAt);
+      setSaved(true);
+    },
+    onError: handleError,
+  });
+
+  // 새 기록은 상세로 이동할 때까지 버튼을 막아 중복 생성을 막는다.
+  const pending =
+    createMutation.isPending ||
+    createMutation.isSuccess ||
+    updateMutation.isPending;
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (pending) return;
+    setFormError(null);
+    setSaved(false);
+    const tagNames = allTags();
+    setTags(tagNames);
+    setTagDraft("");
+
+    if (isEdit) {
+      const bodyChanged = body !== documentToText(journal.content);
+      const result = journalPatchSchema.safeParse({
+        title,
+        studyDate,
+        durationMinutes,
+        understandingLevel: level,
+        tagNames,
+        // 본문을 고치지 않았으면 원래 문서를 그대로 둔다(문단이 아닌 블록 보존).
+        ...(bodyChanged ? { content: textToDocument(body) } : {}),
+        expectedUpdatedAt,
+      });
+      if (!result.success) {
+        setErrors(toFieldErrors(result.error.issues));
+        return;
+      }
+      setErrors({});
+      updateMutation.mutate(result.data);
+      return;
+    }
+
+    const input: JournalInput = {
+      title,
+      studyDate,
+      durationMinutes: durationMinutes as number | null,
+      categoryId: null,
+      tagNames,
+      understandingLevel: level,
+      content: textToDocument(body),
+      review: reviewDate ? { nextReviewDate: reviewDate } : null,
+    };
+    const result = journalInputSchema.safeParse(input);
+    if (!result.success) {
+      setErrors(toFieldErrors(result.error.issues));
+      return;
+    }
+    setErrors({});
+    createMutation.mutate(result.data);
+  }
+
+  function addTag() {
+    const name = tagDraft.trim();
+    if (!name) return;
+    if (!hasTag(tags, name)) {
+      if (tags.length >= MAX_TAGS) {
+        setErrors((prev) => ({
+          ...prev,
+          tagNames: "태그는 10개까지 달 수 있어요.",
+        }));
+        return;
+      }
+      setTags([...tags, name]);
+    }
+    setTagDraft("");
+  }
+
+  function onTagKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    // 한글 조합 중 Enter는 글자 확정이므로 태그를 만들지 않는다.
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Enter" || event.key === ",") {
+      event.preventDefault();
+      addTag();
+    } else if (event.key === "Backspace" && tagDraft === "" && tags.length) {
+      setTags(tags.slice(0, -1));
+    }
+  }
+
+  const backHref = isEdit ? `/journal/${journal.id}` : "/journal";
+  const status = pending ? "저장 중…" : saved ? "저장됨" : null;
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+      <div className="sticky top-0 z-10 -mx-5 flex items-center justify-between gap-3 bg-canvas/95 px-5 py-3 backdrop-blur">
+        <Link
+          href={backHref}
+          className={buttonVariants({ variant: "ghost", className: "-ml-3" })}
+        >
+          <ArrowLeft aria-hidden />
+          {isEdit ? "기록" : "뒤로"}
+        </Link>
+        <div className="flex items-center gap-3">
+          <span
+            role="status"
+            className={cn(
+              "text-[13px]",
+              saved && !pending ? "text-success" : "text-text-muted",
+            )}
+          >
+            {status}
+          </span>
+          <Button
+            type="submit"
+            disabled={pending}
+            aria-busy={pending}
+            className="relative min-w-20"
+          >
+            <span className={pending ? "invisible" : undefined}>저장</span>
+            {pending ? (
+              <LoaderCircle
+                aria-hidden
+                className="absolute size-5 animate-spin"
+              />
+            ) : null}
+          </Button>
+        </div>
+      </div>
+
+      {formError ? <FormAlert>{formError}</FormAlert> : null}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:grid-rows-[auto_1fr] lg:gap-x-10">
+        <div className="flex max-w-[680px] flex-col gap-2 lg:col-start-1 lg:row-start-1">
+          <Label htmlFor={`${ids}-title`}>제목</Label>
+          <Input
+            id={`${ids}-title`}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                bodyRef.current?.focus();
+              }
+            }}
+            placeholder="오늘 배운 것"
+            maxLength={200}
+            aria-invalid={errors.title ? true : undefined}
+            className="h-14 text-[21px] font-semibold"
+          />
+          <FieldError message={errors.title} />
+        </div>
+
+        <aside
+          aria-label="세부 정보"
+          className="flex flex-col gap-6 rounded-xl bg-paper p-5 shadow-card lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start lg:p-6"
+        >
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={`${ids}-date`}>학습일</Label>
+            <Input
+              id={`${ids}-date`}
+              type="date"
+              value={studyDate}
+              onChange={(event) => setStudyDate(event.target.value)}
+              aria-invalid={errors.studyDate ? true : undefined}
+            />
+            <FieldError message={errors.studyDate} />
+          </div>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-semibold text-text">
+              학습 시간
+            </legend>
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_DURATIONS.map((value) => (
+                <ChoiceChip
+                  key={value}
+                  selected={durationMinutes === value}
+                  onClick={() => {
+                    setHours(String(Math.floor(value / 60)));
+                    setMinutes(String(value % 60));
+                  }}
+                >
+                  {formatDuration(value)}
+                </ChoiceChip>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 text-[15px] text-text">
+              <Input
+                aria-label="시간"
+                inputMode="numeric"
+                value={hours}
+                onChange={(event) => setHours(event.target.value)}
+                aria-invalid={errors.durationMinutes ? true : undefined}
+                className="w-16 text-right tabular-nums"
+              />
+              시간
+              <Input
+                aria-label="분"
+                inputMode="numeric"
+                value={minutes}
+                onChange={(event) => setMinutes(event.target.value)}
+                aria-invalid={errors.durationMinutes ? true : undefined}
+                className="w-16 text-right tabular-nums"
+              />
+              분
+            </div>
+            <FieldError message={errors.durationMinutes} />
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-semibold text-text">
+              이해도{" "}
+              <span className="font-normal text-text-muted">
+                ({isEdit ? "작성 당시" : "지금"})
+              </span>
+            </legend>
+            <div className="grid grid-cols-5 gap-1 rounded-lg bg-surface-soft p-1">
+              {[1, 2, 3, 4, 5].map((value) => (
+                <label
+                  key={value}
+                  className={cn(
+                    "flex h-10 cursor-pointer items-center justify-center rounded-sm text-[15px] text-text-muted tabular-nums transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                    level === value &&
+                      "bg-paper font-semibold text-text shadow-card",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={`${ids}-level`}
+                    value={value}
+                    checked={level === value}
+                    onChange={() => setLevel(value)}
+                    className="sr-only"
+                    aria-label={`${value} ${UNDERSTANDING_LABELS[value]}`}
+                  />
+                  {value}
+                </label>
+              ))}
+            </div>
+            <div className="flex items-center justify-between text-[13px]">
+              <span className="text-text-muted">
+                {level === null ? "선택 안 함" : UNDERSTANDING_LABELS[level]}
+              </span>
+              {level !== null ? (
+                <button
+                  type="button"
+                  onClick={() => setLevel(null)}
+                  className="text-text-muted underline underline-offset-2"
+                >
+                  지우기
+                </button>
+              ) : null}
+            </div>
+          </fieldset>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={`${ids}-tags`}>태그</Label>
+            {tags.length > 0 ? (
+              <ul className="flex flex-wrap gap-1.5">
+                {tags.map((tag) => (
+                  <li
+                    key={tag}
+                    className="inline-flex h-7 items-center gap-1 rounded-full bg-surface-soft pr-1 pl-2.5 text-[13px] text-text"
+                  >
+                    #{tag}
+                    <button
+                      type="button"
+                      aria-label={`${tag} 태그 빼기`}
+                      onClick={() => setTags(tags.filter((t) => t !== tag))}
+                      className="inline-flex size-5 items-center justify-center rounded-full text-text-muted hover:bg-paper"
+                    >
+                      <X aria-hidden className="size-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <Input
+              id={`${ids}-tags`}
+              value={tagDraft}
+              onChange={(event) => setTagDraft(event.target.value)}
+              onKeyDown={onTagKeyDown}
+              onBlur={addTag}
+              placeholder="입력 후 Enter"
+              maxLength={50}
+              aria-invalid={errors.tagNames ? true : undefined}
+              aria-describedby={`${ids}-tags-hint`}
+            />
+            <p id={`${ids}-tags-hint`} className="text-[13px] text-text-muted">
+              {tags.length}/{MAX_TAGS}
+            </p>
+            <FieldError message={errors.tagNames} />
+          </div>
+
+          {isEdit ? null : (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-sm font-semibold text-text">
+                복습
+              </legend>
+              <div className="flex flex-wrap gap-1.5">
+                {REVIEW_PRESETS.map((preset) => (
+                  <ChoiceChip
+                    key={preset.key}
+                    selected={review === preset.key}
+                    onClick={() => setReviewChoice(preset.key)}
+                  >
+                    {preset.label}
+                  </ChoiceChip>
+                ))}
+                <ChoiceChip
+                  selected={review === "custom"}
+                  onClick={() => setReviewChoice("custom")}
+                >
+                  날짜 선택
+                </ChoiceChip>
+                <ChoiceChip
+                  selected={review === "none"}
+                  onClick={() => setReviewChoice("none")}
+                >
+                  안 함
+                </ChoiceChip>
+              </div>
+              {review === "custom" ? (
+                <Input
+                  type="date"
+                  aria-label="복습 날짜"
+                  value={customReviewDate}
+                  min={today}
+                  onChange={(event) => setCustomReviewDate(event.target.value)}
+                  aria-invalid={errors.review ? true : undefined}
+                />
+              ) : null}
+              <p className="text-[13px] text-text-muted">
+                {reviewDate
+                  ? `${formatStudyDate(reviewDate)}에 다시 볼게요`
+                  : "복습 일정 없이 저장해요"}
+              </p>
+              <FieldError message={errors.review} />
+            </fieldset>
+          )}
+        </aside>
+
+        <div className="flex max-w-[680px] flex-col gap-2 lg:col-start-1 lg:row-start-2">
+          <Label htmlFor={`${ids}-body`}>본문</Label>
+          <Textarea
+            id={`${ids}-body`}
+            ref={bodyRef}
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            placeholder="배운 내용, 헷갈린 점, 다음에 볼 것을 적어 보세요."
+            aria-invalid={errors.content ? true : undefined}
+            className="min-h-80 rounded-lg bg-paper px-4 py-3 text-[16px] leading-[1.8] md:text-[16px]"
+          />
+          <FieldError message={errors.content} />
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function hasTag(tags: string[], name: string) {
+  const key = name.trim().toLowerCase();
+  return tags.some((tag) => tag.trim().toLowerCase() === key);
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return <p className="text-[13px] text-danger">{message}</p>;
+}
+
+function ChoiceChip({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-9 items-center rounded-full px-3 text-[13px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        selected
+          ? "bg-selected font-semibold text-text"
+          : "bg-surface-soft text-text-muted hover:text-text",
+      )}
+    >
+      {children}
+    </button>
+  );
+}

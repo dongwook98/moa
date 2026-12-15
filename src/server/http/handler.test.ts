@@ -91,6 +91,39 @@ describe("withAuth", () => {
     expect(response.status).toBe(204);
   });
 
+  it("서버가 빈 본문 스트림을 붙여도 길이 헤더가 없으면 본문 없는 요청으로 본다", async () => {
+    // Next 서버는 본문 없는 DELETE에도 빈 ReadableStream을 붙인다.
+    const route = withAuth(async () => new Response(null, { status: 204 }));
+    const response = await route(
+      new Request("http://localhost/api/x", {
+        method: "DELETE",
+        body: new ReadableStream(),
+        duplex: "half",
+      } as RequestInit),
+      noParams,
+    );
+
+    expect(response.status).toBe(204);
+  });
+
+  it("chunked 본문은 길이 헤더가 없어도 Content-Type을 확인한다", async () => {
+    const route = withAuth(async () => new Response(null, { status: 204 }));
+    const response = await route(
+      new Request("http://localhost/api/x", {
+        method: "POST",
+        headers: {
+          "transfer-encoding": "chunked",
+          "content-type": "text/plain",
+        },
+        body: new ReadableStream(),
+        duplex: "half",
+      } as RequestInit),
+      noParams,
+    );
+
+    expect(response.status).toBe(415);
+  });
+
   it("ApiError는 상태 코드와 형식을 유지한다", async () => {
     const route = withAuth(async () => {
       throw new ApiError("NOT_FOUND");

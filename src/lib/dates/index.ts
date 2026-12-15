@@ -33,3 +33,40 @@ export function todayInTimeZone(
 ): ISODate {
   return toISODateInTimeZone(now, timeZone);
 }
+
+// ── 달력 날짜(ISODate) 계산 ──
+// 달력 날짜는 시간대가 없는 값이라 UTC 자정으로 고정해 계산한다. 서버 로컬 시간대의 영향을 받지 않는다.
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** 실제로 존재하는 "YYYY-MM-DD"인지 */
+export function isISODate(value: string): value is ISODate {
+  if (!ISO_DATE.test(value)) return false;
+  const parsed = isoDateToDbDate(value);
+  // 2026-13-01은 Invalid Date, 2026-02-29는 3월 1일로 넘어가므로 왕복 비교로 걸러낸다.
+  return !Number.isNaN(parsed.getTime()) && dbDateToISODate(parsed) === value;
+}
+
+/** DB의 DATE 컬럼 값(UTC 자정 Date)으로 바꾼다. */
+export function isoDateToDbDate(date: ISODate): Date {
+  return new Date(`${date}T00:00:00.000Z`);
+}
+
+/** DB의 DATE 컬럼 값을 "YYYY-MM-DD"로 바꾼다. */
+export function dbDateToISODate(value: Date): ISODate {
+  return value.toISOString().slice(0, 10);
+}
+
+export function addDays(date: ISODate, days: number): ISODate {
+  return dbDateToISODate(
+    new Date(isoDateToDbDate(date).getTime() + days * DAY_MS),
+  );
+}
+
+/** to - from 일수 */
+export function daysBetween(from: ISODate, to: ISODate): number {
+  return Math.round(
+    (isoDateToDbDate(to).getTime() - isoDateToDbDate(from).getTime()) / DAY_MS,
+  );
+}

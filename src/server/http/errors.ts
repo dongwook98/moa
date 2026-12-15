@@ -35,6 +35,8 @@ export class ApiError extends Error {
     message: string = DEFAULT_MESSAGE[code],
     readonly fields?: Record<string, string>,
     readonly headers?: HeadersInit,
+    /** error 옆에 함께 보낼 값. 예: 409 STALE_WRITE의 current */
+    readonly extra?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "ApiError";
@@ -50,6 +52,7 @@ export function errorResponse(error: ApiError): Response {
         message: error.message,
         ...(error.fields ? { fields: error.fields } : {}),
       },
+      ...error.extra,
     },
     { status: error.status, headers: error.headers },
   );

@@ -7,7 +7,7 @@ import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth/client";
 
 import { authErrorMessage } from "./errors";
-import { Field, FormAlert, SubmitButton } from "./form-parts";
+import { Field, FormAlert, SubmitButton } from "@/components/form/form-parts";
 
 /** 메일 링크로 들어오면(token) 새 비밀번호 입력, 아니면 재설정 메일 요청. */
 export function ResetPasswordFlow() {

@@ -11,6 +11,7 @@
 - `docs/SCREENS.md` — 화면별 구성과 상태
 - `docs/TASKS.md` — 작업 순서와 완료 기준
 - `docs/decisions.md` — 결정 근거. 결정을 바꾸면 여기에 새 항목 추가
+- `docs/MANUAL_CHECKLIST.md` — 자동 테스트 밖의 수동 확인 항목(OAuth, 재설정 메일, 한글 IME)
 
 ## 스택
 
@@ -48,9 +49,10 @@ pnpm db:up          # Docker Postgres 시작 (호스트 포트 5433, moa·moa_te
 pnpm db:migrate     # prisma migrate dev
 pnpm db:seed        # 테스트 계정을 오늘 기준 시드 상태로 리셋
 pnpm test:integration  # 통합 테스트 (Docker Postgres moa_test)
+pnpm test:e2e       # Playwright E2E (next dev :3100 + moa_test, 통합 테스트와 동시에 돌리지 않는다)
 ```
 
-처음 설정: `cp .env.example .env` 후 `BETTER_AUTH_SECRET`을 채운다. Resend 키가 없으면 개발 중 메일 링크는 서버 콘솔에 찍힌다. E2E 명령은 TASK-015에서 추가한다.
+처음 설정: `cp .env.example .env` 후 `BETTER_AUTH_SECRET`을 채운다. Resend 키가 없으면 개발 중 메일 링크는 서버 콘솔에 찍힌다. E2E는 처음 한 번 `pnpm exec playwright install chromium`이 필요하다.
 
 ## 작업 흐름
 

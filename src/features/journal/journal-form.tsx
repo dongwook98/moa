@@ -67,7 +67,14 @@ function parseDuration(hours: string, minutes: string): number | null {
  * 기록 작성·수정 폼(SCREENS §5). 본문은 BlockNote를 붙이기 전까지 textarea로 받는다(TASK-004).
  * 분야 선택은 TASK-006, 저장 상태·이탈 경고·충돌 다이얼로그는 TASK-005에서 붙인다.
  */
-export function JournalForm({ journal }: { journal?: JournalDetail }) {
+export function JournalForm({
+  journal,
+  initialStudyDate,
+}: {
+  journal?: JournalDetail;
+  /** 새 기록의 기본 학습일. 캘린더의 [이 날짜로 새 기록]에서 넘긴다. */
+  initialStudyDate?: ISODate;
+}) {
   const isEdit = journal !== undefined;
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -80,7 +87,7 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
     journal ? documentToText(journal.content) : "",
   );
   const [studyDate, setStudyDate] = useState<ISODate>(
-    journal?.studyDate ?? today,
+    journal?.studyDate ?? initialStudyDate ?? today,
   );
   const initialMinutes = journal?.durationMinutes ?? null;
   const [hours, setHours] = useState(

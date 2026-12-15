@@ -10,6 +10,7 @@ import {
   JournalListSkeleton,
 } from "@/features/journal/journal-list";
 import { journalKeys } from "@/features/journal/queries";
+import { ViewSwitch } from "@/features/journal/view-switch";
 import { requireUser } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/query/get-query-client";
 import { journalListQuerySchema } from "@/lib/validations/journal";
@@ -17,16 +18,19 @@ import { listJournals } from "@/server/services/journal-service";
 
 export const metadata: Metadata = { title: "기록" };
 
-/** SCREENS §4. 보기 전환·필터는 TASK-007·008에서 만든다. */
+/** SCREENS §4. 필터는 TASK-007에서 만든다. */
 export default function JournalListPage({
   searchParams,
 }: PageProps<"/journal">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8 sm:py-10">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-[24px] leading-[1.35] font-bold sm:text-[28px]">
-          기록
-        </h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-[24px] leading-[1.35] font-bold sm:text-[28px]">
+            기록
+          </h1>
+          <ViewSwitch current="list" />
+        </div>
         <Link href="/journal/new" className={buttonVariants()}>
           <Plus aria-hidden />새 기록
         </Link>

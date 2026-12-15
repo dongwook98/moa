@@ -187,6 +187,39 @@ describe("rate limit", () => {
     expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
   });
 
+  it("같은 IP에서 가입을 짧은 시간에 4번 시도하면 429", async () => {
+    const ip = nextIp();
+    for (let i = 0; i < 3; i += 1) {
+      expect((await signUp({ email: `user${i}@example.com` }, ip)).status).toBe(
+        200,
+      );
+    }
+    const limited = await signUp({ email: "user3@example.com" }, ip);
+
+    expect(limited.status).toBe(429);
+    expect(limited.body).toMatchObject({ error: { code: "RATE_LIMITED" } });
+    expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
+  });
+
+  it("같은 IP에서 재설정 메일을 60초 안에 4번 요청하면 429", async () => {
+    const ip = nextIp();
+    const request = () =>
+      authCall(
+        "POST",
+        "/request-password-reset",
+        { email: "nobody@example.com", redirectTo: "/reset-password" },
+        { ip },
+      );
+    for (let i = 0; i < 3; i += 1) {
+      expect((await request()).status).toBe(200);
+    }
+    const limited = await request();
+
+    expect(limited.status).toBe(429);
+    expect(limited.body).toMatchObject({ error: { code: "RATE_LIMITED" } });
+    expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
+  });
+
   it("다른 IP는 제한을 공유하지 않는다", async () => {
     const ip = nextIp();
     for (let i = 0; i < 4; i += 1) {

@@ -1,10 +1,10 @@
 import type { EmailMessage } from ".";
 
 function layout(title: string, body: string, actionLabel: string, url: string) {
-  // 메일 클라이언트는 CSS 변수를 지원하지 않아 브랜드 색을 인라인으로 쓴다(DESIGN.md 브랜드 팔레트).
+  // 메일 클라이언트는 CSS 변수를 지원하지 않아 라이트 UI 토큰 값(canvas, paper, text, text-muted, action)을 인라인으로 쓴다.
   return `<!doctype html>
-<html lang="ko"><body style="margin:0;padding:32px 16px;background:#FBF8F2;font-family:'Pretendard',-apple-system,sans-serif;color:#655447">
-<div style="max-width:480px;margin:0 auto;background:#FFFFFF;border-radius:20px;padding:32px">
+<html lang="ko"><body style="margin:0;padding:32px 16px;background:#FBF8F2;font-family:'Pretendard',-apple-system,sans-serif;color:#493F36">
+<div style="max-width:480px;margin:0 auto;background:#FFFEFB;border-radius:20px;padding:32px">
 <h1 style="margin:0 0 16px;font-size:20px">${title}</h1>
 <p style="margin:0 0 24px;font-size:15px;line-height:1.6">${body}</p>
 <a href="${url}" style="display:inline-block;background:#6B795E;color:#FFFFFF;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:14px">${actionLabel}</a>

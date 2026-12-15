@@ -114,7 +114,7 @@ erDiagram
 
 #### users
 
-Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스키마 안에 둔다. 세션·OAuth 계정·인증 토큰 테이블(`session`, `account`, `verification`)도 Better Auth 스키마를 따른다.
+Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스키마 안에 둔다. 세션·OAuth 계정·인증 토큰·rate limit 테이블(`sessions`, `accounts`, `verifications`, `rate_limits`)도 Better Auth 스키마를 따르며, 컬럼은 snake_case로 매핑한다(`prisma/schema.prisma`). `rate_limits`는 D41.
 
 | 컬럼 | 타입 | 설명 |
 | --- | --- | --- |
@@ -122,8 +122,10 @@ Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스�
 | email | TEXT | 이메일, UNIQUE |
 | email_verified | BOOLEAN | 이메일 인증 여부 (MVP에서는 사용을 막지 않음) |
 | name | TEXT | 표시 이름 |
+| image | TEXT | 프로필 이미지 URL (OAuth 공급자 제공, nullable) |
 | is_demo | BOOLEAN | 테스트 계정 여부, 기본 `false` |
 | created_at | TIMESTAMPTZ | 생성 시각 |
+| updated_at | TIMESTAMPTZ | 수정 시각 |
 
 사용자별 시간대 컬럼(`timezone`)은 사용자별 시간대 설정(P1) 도입 시 추가한다.
 

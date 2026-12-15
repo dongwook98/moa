@@ -31,7 +31,7 @@ pnpm verify
 
 ## 3. UI 확인
 
-`src/app` 또는 `src/components`가 바뀌었으면 `/ui-check`를 실행한다. 스크린샷 경로를 PR 본문에 쓸 수 있게 기록한다.
+`src/app` 또는 `src/components`가 바뀌었으면 `/ui-check`를 실행한다. 찍은 스크린샷 파일 경로를 기록해 두고 6단계에서 올린다.
 
 ## 4. 리뷰
 
@@ -44,7 +44,7 @@ pnpm verify
 
 - `docs/TASKS.md`에서 해당 TASK의 체크박스 중 완료한 것을 `[x]`로 바꾼다.
 - API 계약·결정이 바뀌었는데 문서가 안 바뀌었으면 지금 고친다.
-- 별도 커밋: `docs: update TASKS for TASK-NNN`.
+- 별도 커밋: `docs: TASK-NNN TASKS 갱신`.
 
 ## 6. PR
 
@@ -52,7 +52,7 @@ push와 PR 생성은 사용자에게 한 번 확인받은 뒤 한다.
 
 ```bash
 git push -u origin HEAD
-gh pr create --repo dongwook98/moa --base develop --title "<type>: <요약> (TASK-NNN)" \
+gh pr create --repo dongwook98/moa --base develop --title "<type>: <한국어 요약> (TASK-NNN)" \
   --body-file <본문 파일> --label "type: task" --milestone "<이슈의 마일스톤>"
 ```
 
@@ -60,7 +60,8 @@ gh pr create --repo dongwook98/moa --base develop --title "<type>: <요약> (TAS
 
 - `Closes #<이슈 번호>`
 - 확인 체크리스트: 해당 없는 항목도 지우지 말고 `— 해당 없음`과 이유를 붙여 체크
-- 스크린샷: gh로 이미지를 첨부할 수 없으니 로컬 경로를 적고, 웹에서 붙여 넣어 달라고 사용자에게 알린다
+- PR 제목은 타입만 영어, 요약은 한국어로 쓴다 (예. `feat: 복습 화면 추가 (TASK-009)`). squash 머지 커밋 제목이 된다.
+- 스크린샷: `scripts/upload-screenshots.sh task-NNN <png 파일...>`로 `pr-screenshots` 브랜치에 올리고, 출력된 URL을 `<img src="..." width="...">`로 라이트·다크 표에 넣는다 (모바일 260, 데스크톱 420). 로컬 경로만 적고 끝내지 않는다
 - 끝에 Claude Code 생성 표시
 
 PR을 연 뒤 CI가 끝날 때까지 기다려 결과를 확인한다.

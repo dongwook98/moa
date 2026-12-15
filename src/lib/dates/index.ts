@@ -70,3 +70,53 @@ export function daysBetween(from: ISODate, to: ISODate): number {
     (isoDateToDbDate(to).getTime() - isoDateToDbDate(from).getTime()) / DAY_MS,
   );
 }
+
+// ── 달(ISOMonth) 계산 ──
+
+/** "YYYY-MM" 형식의 달 */
+export type ISOMonth = string;
+
+const ISO_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+export function isISOMonth(value: string): value is ISOMonth {
+  return ISO_MONTH.test(value);
+}
+
+/** 주어진 시간대 기준 이번 달 */
+export function monthInTimeZone(
+  timeZone: string,
+  now: Date = new Date(),
+): ISOMonth {
+  return todayInTimeZone(timeZone, now).slice(0, 7);
+}
+
+/** 해당 달 1일의 UTC 자정. 월이 넘쳐도 Date.UTC가 연도를 맞춘다. */
+function monthStart(month: ISOMonth, offset = 0): Date {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, monthNumber - 1 + offset, 1));
+}
+
+export function addMonths(month: ISOMonth, months: number): ISOMonth {
+  return dbDateToISODate(monthStart(month, months)).slice(0, 7);
+}
+
+/** 달의 첫날과 마지막 날(포함) */
+export function monthRange(month: ISOMonth): { first: ISODate; last: ISODate } {
+  const first = dbDateToISODate(monthStart(month));
+  return { first, last: addDays(dbDateToISODate(monthStart(month, 1)), -1) };
+}
+
+/** 월요일 시작 주 단위 달력. 그 달이 아닌 칸은 null. */
+export function monthGrid(month: ISOMonth): (ISODate | null)[][] {
+  const { first, last } = monthRange(month);
+  // getUTCDay: 일 0 ~ 토 6 → 월요일 시작 칸 번호(월 0 ~ 일 6)
+  const leading = (isoDateToDbDate(first).getUTCDay() + 6) % 7;
+  const cells: (ISODate | null)[] = Array.from({ length: leading }, () => null);
+  for (let date = first; date <= last; date = addDays(date, 1)) {
+    cells.push(date);
+  }
+  while (cells.length % 7 !== 0) cells.push(null);
+  const weeks: (ISODate | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}

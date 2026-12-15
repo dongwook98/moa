@@ -126,6 +126,16 @@ export function findJournalUpdatedAt(
   });
 }
 
+/** 최근에 만든 내 기록 take개, 생성 시각 내림차순(docs/API.md §7) */
+export function findRecentJournals(userId: string, take: number) {
+  return db.journal.findMany({
+    where: { userId },
+    select: journalSummarySelect,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take,
+  });
+}
+
 export function countJournals(userId: string, client: Client = db) {
   return client.journal.count({ where: { userId } });
 }

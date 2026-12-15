@@ -50,22 +50,27 @@ export type DoneReviewItem = {
 
 const today = () => todayInTimeZone(APP_TIMEZONE);
 
-/** 지연 + 오늘 예정. 예정일 오름차순이라 지연이 먼저 온다. */
-export async function listTodayReviews(userId: string): Promise<TodayReviews> {
-  const now = today();
-  const todayDb = isoDateToDbDate(now);
-  const [rows, nextUpcoming] = await Promise.all([
-    findDueJournals(userId, todayDb),
-    findNextUpcomingDate(userId, todayDb),
-  ]);
+/** 지연 + 오늘 예정. 예정일 오름차순이라 지연이 먼저 온다. 대시보드도 같은 기준을 쓴다. */
+export async function getDueReviews(
+  userId: string,
+  now: ISODate,
+): Promise<Omit<TodayReviews, "nextUpcomingDate">> {
+  const rows = await findDueJournals(userId, isoDateToDbDate(now));
   const items = rows.map((row) => toJournalSummary(row, now));
   const overdueCount = items.filter(
     (item) => (item.review?.overdueDays ?? 0) > 0,
   ).length;
+  return { items, overdueCount, todayCount: items.length - overdueCount };
+}
+
+export async function listTodayReviews(userId: string): Promise<TodayReviews> {
+  const now = today();
+  const [due, nextUpcoming] = await Promise.all([
+    getDueReviews(userId, now),
+    findNextUpcomingDate(userId, isoDateToDbDate(now)),
+  ]);
   return {
-    items,
-    overdueCount,
-    todayCount: items.length - overdueCount,
+    ...due,
     nextUpcomingDate: nextUpcoming ? dbDateToISODate(nextUpcoming) : null,
   };
 }

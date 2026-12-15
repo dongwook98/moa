@@ -10,13 +10,16 @@ test("다른 사용자의 기록은 화면 URL과 API 모두 404다", async ({
   const otherJournal = await createJournal(other, { title: "남의 기록" });
   const id = otherJournal.id;
 
-  await page.goto(`/journal/${id}`);
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
-  await expect(page.getByText("남의 기록")).toHaveCount(0);
-
-  await page.goto(`/journal/${id}/edit`);
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
-  await expect(page.getByText("남의 기록")).toHaveCount(0);
+  // Suspense 안의 notFound()는 스트리밍 뒤라 HTTP 상태가 200이다. 화면으로 확인한다.
+  // 404 화면(SCREENS §11)이 아직 없어 Next 기본 문구도 받는다.
+  const notFound = page.getByText(
+    /페이지를 찾을 수 없어요|This page could not be found/,
+  );
+  for (const path of [`/journal/${id}`, `/journal/${id}/edit`]) {
+    await page.goto(path);
+    await expect(notFound).toBeVisible();
+    await expect(page.getByText("남의 기록")).toHaveCount(0);
+  }
 
   const expectNotFound = async (
     response: Awaited<ReturnType<typeof user.api.get>>,

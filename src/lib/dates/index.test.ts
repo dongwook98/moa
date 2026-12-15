@@ -6,6 +6,7 @@ import {
   dbDateToISODate,
   isISODate,
   isoDateToDbDate,
+  startOfWeek,
   toISODateInTimeZone,
   todayInTimeZone,
 } from ".";
@@ -64,5 +65,20 @@ describe("달력 날짜 계산", () => {
     const value = isoDateToDbDate("2026-12-11");
     expect(value.toISOString()).toBe("2026-12-11T00:00:00.000Z");
     expect(dbDateToISODate(value)).toBe("2026-12-11");
+  });
+});
+
+describe("startOfWeek", () => {
+  it("월요일 시작 주의 월요일을 준다", () => {
+    // 2026-12-14는 월요일
+    expect(startOfWeek("2026-12-14")).toBe("2026-12-14");
+    expect(startOfWeek("2026-12-16")).toBe("2026-12-14");
+    expect(startOfWeek("2026-12-20")).toBe("2026-12-14");
+  });
+
+  it("월·연도 경계를 넘는다", () => {
+    // 2027-01-01은 금요일
+    expect(startOfWeek("2027-01-01")).toBe("2026-12-28");
+    expect(startOfWeek("2026-03-01")).toBe("2026-02-23");
   });
 });

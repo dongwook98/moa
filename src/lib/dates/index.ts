@@ -70,3 +70,9 @@ export function daysBetween(from: ISODate, to: ISODate): number {
     (isoDateToDbDate(to).getTime() - isoDateToDbDate(from).getTime()) / DAY_MS,
   );
 }
+
+/** 월요일 시작 주의 첫날(월요일). 캘린더·복습 예정 묶음이 같은 주 기준을 쓴다. */
+export function startOfWeek(date: ISODate): ISODate {
+  const weekday = isoDateToDbDate(date).getUTCDay(); // 0 = 일요일
+  return addDays(date, -((weekday + 6) % 7));
+}

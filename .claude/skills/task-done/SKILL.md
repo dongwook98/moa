@@ -71,5 +71,5 @@ gh pr checks <PR 번호> --repo dongwook98/moa --watch
 
 ## 하지 않는 것
 
-- `gh pr merge` — 사용자가 머지를 요청할 때만, 매번 확인을 거쳐 한다.
+- 머지 — 사용자가 요청할 때만, 매번 확인을 거쳐 `scripts/merge-pr.sh <PR 번호>`로 한다. 머지 후 develop CI 결과까지 보고한다.
 - force push — 필요하면 사용자에게 요청한다.

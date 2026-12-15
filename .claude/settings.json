@@ -29,7 +29,9 @@
       "Bash(git push --force-with-lease *)",
       "Bash(pnpm prisma migrate reset *)",
       "Bash(pnpm prisma db push *)",
-      "Bash(gh pr merge *)"
+      "Bash(gh pr merge *)",
+      "Bash(scripts/merge-pr.sh *)",
+      "Bash(bash scripts/merge-pr.sh *)"
     ],
     "deny": [
       "Read(./.env)",

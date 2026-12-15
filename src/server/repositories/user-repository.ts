@@ -27,3 +27,27 @@ export function findUserCreatedAt(userId: string) {
     select: { createdAt: true },
   });
 }
+
+export function updateUserName(userId: string, name: string) {
+  return db.user.update({ where: { id: userId }, data: { name } });
+}
+
+/** 연결된 소셜 계정의 공급자 ID 목록(예. "google", "github"). 이메일 비밀번호는 제외한다. */
+export async function findLinkedProviders(userId: string) {
+  const accounts = await db.account.findMany({
+    where: { userId, providerId: { not: "credential" } },
+    select: { providerId: true },
+  });
+  return accounts.map((a) => a.providerId);
+}
+
+/**
+ * 사용자를 즉시 삭제한다. 세션·연결 계정·기록·분야·태그·복습은 FK CASCADE로 함께 지워진다.
+ * 사용자 FK가 없는 verifications 중 값이 사용자 id인 행(비밀번호 재설정 토큰)도 지운다. D23
+ */
+export async function deleteUserCascade(userId: string) {
+  await db.$transaction([
+    db.verification.deleteMany({ where: { value: userId } }),
+    db.user.delete({ where: { id: userId } }),
+  ]);
+}

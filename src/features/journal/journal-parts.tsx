@@ -9,7 +9,7 @@ import type {
 import { reviewStatus, UNDERSTANDING_LABELS } from "./format";
 
 /** Tailwind가 클래스를 찾을 수 있도록 토큰 키마다 전체 클래스 이름을 둔다. */
-const CATEGORY_DOT: Record<CategoryColor | "none", string> = {
+export const CATEGORY_DOT: Record<CategoryColor | "none", string> = {
   sage: "bg-category-sage",
   peach: "bg-category-peach",
   honey: "bg-category-honey",

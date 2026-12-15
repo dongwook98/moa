@@ -26,7 +26,7 @@ export function resolveReviewDate(
 
 /**
  * 다음 복습일 고르기(SCREENS §5·§8). 프리셋 칩 + 날짜 선택 + endLabel(있을 때만).
- * 날짜는 오늘부터 고를 수 있다(D52).
+ * 날짜는 오늘부터 고를 수 있다(D56).
  */
 export function ReviewDatePicker({
   legend,

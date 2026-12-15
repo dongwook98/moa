@@ -125,8 +125,8 @@ Better Auth의 429 응답은 Route Handler(`src/app/api/auth/[...all]/route.ts`)
 | 쿼리 | 타입 | 설명 |
 | --- | --- | --- |
 | `page` | number | 기본 1 |
-| `q` | string | 제목 부분 일치(`ILIKE`), 1~100자 |
-| `from`, `to` | ISODate | 학습일 범위(포함). 하루만: 같은 날짜 |
+| `q` | string | 제목 부분 일치(`ILIKE`, 대소문자 무시, `%`·`_`는 글자 그대로), 앞뒤 공백 제거 후 1~100자. 비면 검색하지 않음 |
+| `from`, `to` | ISODate | 학습일 범위(포함). 하루만: 같은 날짜. 한쪽만 줄 수 있음. `from > to`면 400 |
 | `categoryId` | UUID \| `"none"` | `"none"` = 미분류 |
 | `tagId` | UUID | |
 | `sort` | `"studyDate"` \| `"updatedAt"` | 기본 `studyDate` (내림차순) |
@@ -244,6 +244,10 @@ type Dashboard = {
 | `preset` | `"week"` \| `"month"` \| `"30d"` \| `"custom"` (기본 `week`) |
 | `from`, `to` | `custom`일 때 필수, 최대 366일 |
 
+- 기간: `week`는 이번 주 월~일, `month`는 이번 달 1일~말일, `30d`는 오늘 포함 30일, `custom`은 `from`~`to`(양 끝 포함). 날짜는 `APP_TIMEZONE` 기준.
+- `previousRange`: 같은 길이의 직전 기간. `month`만 지난 달력월(`decisions.md` D52).
+- `custom`인데 `from`·`to`가 없거나, `from > to`이거나, 366일을 넘으면 400 `BAD_REQUEST`. `custom`이 아니면 `from`·`to`는 무시한다.
+
 ```ts
 type Totals = { minutes: number; studyDays: number; count: number };
 type Analytics = {
@@ -257,7 +261,9 @@ type Analytics = {
 ```
 
 - `minutes`는 `durationMinutes`가 있는 기록만 합산. `studyDays`와 `count`는 시간 미입력 기록도 포함(`TECH_SPEC.md` §8).
-- `ratio`는 0~1, 합이 1이 되도록 최대 잔여 방식으로 반올림. 기간 학습 시간이 0이면 모두 0.
+- `ratio`는 0~1, 0.001 단위. 합이 1이 되도록 최대 잔여 방식으로 반올림. 기간 학습 시간이 0이면 모두 0.
+- `byCategory` 정렬: `minutes` 내림차순 → `count` 내림차순 → 미분류는 같은 순위의 맨 뒤 → 이름순. 기간에 기록이 없는 분야는 넣지 않는다.
+- `previous`: `previousRange.to`가 가입일(`APP_TIMEZONE` 기준)보다 앞이면 `null`.
 - 증감률 계산과 0 나누기 처리는 클라이언트 표시 로직에서(`previous` 값이 0이면 "-").
 
 ## 9. 분야·태그

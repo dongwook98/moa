@@ -23,6 +23,7 @@ import {
 import { BlockNoteView } from "@blocknote/shadcn";
 import { useTheme } from "next-themes";
 
+import { isSafeHref } from "../editor-document/schema";
 import {
   journalEditorSchema,
   type JournalEditor as JournalEditorInstance,
@@ -91,6 +92,8 @@ export function JournalEditor({
     schema: journalEditorSchema,
     dictionary: ko,
     initialContent,
+    // 저장 문서 검증과 같은 기준으로, 위험한 주소는 링크로 만들지 않는다.
+    links: { isValidLink: isSafeHref },
   });
   const { resolvedTheme } = useTheme();
 

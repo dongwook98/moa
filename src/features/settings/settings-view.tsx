@@ -140,7 +140,7 @@ function ProfileSection({ me }: { me: Me }) {
         </div>
         <Button
           type="submit"
-          className="sm:mt-7"
+          className="sm:mt-[23px]"
           disabled={mutation.isPending || unchanged}
           aria-busy={mutation.isPending}
         >
@@ -207,6 +207,7 @@ function AccountSection({
             비밀번호 변경
           </Button>
           <ChangePasswordDialog
+            email={me.email}
             open={changingPassword}
             onOpenChange={setChangingPassword}
           />

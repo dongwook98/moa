@@ -38,9 +38,11 @@ type PasswordErrors = Partial<
 
 /** 이메일 가입자의 비밀번호 변경. 바꾸면 다른 기기의 세션을 끝낸다. */
 export function ChangePasswordDialog({
+  email,
   open,
   onOpenChange,
 }: {
+  email: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -48,14 +50,23 @@ export function ChangePasswordDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         {open ? (
-          <ChangePasswordForm onDone={() => onOpenChange(false)} />
+          <ChangePasswordForm
+            email={email}
+            onDone={() => onOpenChange(false)}
+          />
         ) : null}
       </DialogContent>
     </Dialog>
   );
 }
 
-function ChangePasswordForm({ onDone }: { onDone: () => void }) {
+function ChangePasswordForm({
+  email,
+  onDone,
+}: {
+  email: string;
+  onDone: () => void;
+}) {
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<PasswordErrors>({});
 
@@ -109,6 +120,15 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form noValidate className="flex flex-col gap-5" onSubmit={onSubmit}>
+      {/* 비밀번호 관리자가 어느 계정의 비밀번호인지 알 수 있게 한다. */}
+      <input
+        type="email"
+        name="username"
+        autoComplete="username"
+        value={email}
+        readOnly
+        hidden
+      />
       <DialogHeader>
         <DialogTitle className="text-[17px] font-semibold text-text">
           비밀번호 변경

@@ -201,7 +201,7 @@ Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스�
 - 학습 날짜는 `DATE`, 생성·수정 시각은 UTC `TIMESTAMPTZ`로 구분한다.
 - 모든 사용자 소유 데이터에 `user_id`를 둔다.
 - `understanding_level`은 1~5 또는 NULL.
-- **현재 이해도** = 이해도를 남긴 가장 최근 `review_sessions.understanding_level`, 없으면 `journals.understanding_level`(D45). 조회 시 계산한다.
+- **현재 이해도** = 이해도를 남긴 가장 최근 `review_sessions.understanding_level`, 없으면 `journals.understanding_level`(D46). 조회 시 계산한다.
 - **이름 중복:** 분야·태그명은 사용자별로 `lower(trim(name))` 기준 UNIQUE. 저장 시 앞뒤 공백을 제거한다.
 - **삭제 정책:**
   - 기록 삭제 → `journal_tags`, `review_schedules`, `review_sessions` CASCADE 삭제

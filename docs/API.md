@@ -93,7 +93,7 @@ type ReviewSession = {
 };
 ```
 
-`understanding.current` = 이해도를 남긴 가장 최근 복습 세션의 값, 없으면 `initial`(D45). `overdueDays` = `max(0, 오늘(KST) - nextReviewDate)`.
+`understanding.current` = 이해도를 남긴 가장 최근 복습 세션의 값, 없으면 `initial`(D46). `overdueDays` = `max(0, 오늘(KST) - nextReviewDate)`.
 
 ## 3. 인증
 
@@ -150,7 +150,7 @@ type JournalInput = {
 
 응답 201: `{ journal: JournalDetail; isFirstJournal: boolean }`. `isFirstJournal`이 true면 축하 카드를 보여준다.
 
-`categoryId`가 내 분야가 아니거나 없으면 422 `VALIDATION_FAILED`, `fields.categoryId`(D44). PATCH도 같다.
+`categoryId`가 내 분야가 아니거나 없으면 422 `VALIDATION_FAILED`, `fields.categoryId`(D45). PATCH도 같다.
 
 ### `GET /api/journals/:id`
 

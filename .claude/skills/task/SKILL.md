@@ -26,11 +26,14 @@ gh issue view $ARGUMENTS --repo dongwook98/moa --json number,title,body,mileston
 gh pr list --repo dongwook98/moa --state open --json number,title,headRefName
 ```
 
-선행 작업이 `develop`에 머지되지 않았으면 알리고, 그 브랜치 위에서 시작할지(stacked) 기다릴지 묻는다.
+선행 작업이 `develop`에 머지되지 않았으면 알리고, 기다릴지 병렬로 진행할지 묻는다. 다른 작업 브랜치 위에서 시작(stacked)하지 않는다(D44).
+
+- 병렬로 가면 두 작업이 만나는 곳(타입, 파일 경로, 스키마)을 계획에 적는다. Prisma 스키마·마이그레이션은 한 작업만 바꾼다.
+- 선행 작업이 머지되면 `develop`을 rebase해서 연결한다.
 
 ## 3. 브랜치 만들기
 
-작업 트리가 깨끗한지 확인한 뒤 최신 `develop`에서 만든다. `main`은 릴리스 전용이라 기능 브랜치의 출발점으로 쓰지 않는다.
+작업 트리가 깨끗한지 확인한 뒤 최신 `develop`에서 만든다. `main`은 릴리스 전용이고 다른 작업 브랜치도 출발점으로 쓰지 않는다. 작업마다 새 세션에서 시작한다.
 
 ```bash
 git status --short

@@ -135,7 +135,7 @@ export async function updateJournal(
   };
 
   return db.$transaction(async (tx) => {
-    // URL 리소스(기록) 확인이 본문 값 검증보다 먼저다(D44).
+    // URL 리소스(기록) 확인이 본문 값 검증보다 먼저다(D45).
     if (!(await findJournalUpdatedAt(userId, journalId, tx))) {
       throw new ApiError("NOT_FOUND");
     }

@@ -76,9 +76,25 @@ export const journalPatchSchema = journalInputSchema
 
 export type JournalPatch = z.infer<typeof journalPatchSchema>;
 
-/** GET /api/journals 쿼리. 필터·검색·정렬은 TASK-007에서 추가한다. */
-export const journalListQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-});
+export const JOURNAL_SORTS = ["studyDate", "updatedAt"] as const;
+
+/** GET /api/journals 쿼리(docs/API.md §4). URL searchParams도 이 스키마로 읽는다. */
+export const journalListQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    // 빈 검색어는 검색하지 않는 것으로 본다.
+    q: z
+      .string()
+      .trim()
+      .max(100)
+      .optional()
+      .transform((q) => q || undefined),
+    from: isoDate.optional(),
+    to: isoDate.optional(),
+    categoryId: z.union([z.uuid(), z.literal("none")]).optional(),
+    tagId: z.uuid().optional(),
+    sort: z.enum(JOURNAL_SORTS).default("studyDate"),
+  })
+  .refine(({ from, to }) => !from || !to || from <= to, { path: ["to"] });
 
 export type JournalListQuery = z.infer<typeof journalListQuerySchema>;

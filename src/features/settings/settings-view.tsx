@@ -9,7 +9,7 @@ import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { Field } from "@/components/form/form-parts";
+import { Field, SubmitButton } from "@/components/form/form-parts";
 import { Button } from "@/components/ui/button";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { ApiClientError } from "@/lib/api/client";
@@ -63,10 +63,7 @@ function Section({
   return (
     <section
       aria-label={title}
-      className={cn(
-        "flex flex-col gap-4 rounded-xl p-5 sm:p-6",
-        tone === "danger" ? "bg-danger-bg" : "bg-paper shadow-card",
-      )}
+      className="flex flex-col gap-4 rounded-xl bg-paper p-5 shadow-card sm:p-6"
     >
       <div className="flex flex-col gap-1">
         <h2
@@ -138,14 +135,13 @@ function ProfileSection({ me }: { me: Me }) {
             error={error ?? undefined}
           />
         </div>
-        <Button
-          type="submit"
+        <SubmitButton
+          pending={mutation.isPending}
+          disabled={unchanged}
           className="sm:mt-[23px]"
-          disabled={mutation.isPending || unchanged}
-          aria-busy={mutation.isPending}
         >
           저장
-        </Button>
+        </SubmitButton>
       </form>
     </Section>
   );
@@ -277,7 +273,7 @@ function DeleteAccountSection({ me }: { me: Me }) {
     >
       <div>
         <Button
-          className="bg-paper text-danger hover:bg-paper/80"
+          className="bg-danger-bg text-danger hover:bg-danger-bg/80"
           disabled={me.isDemo}
           onClick={() => setConfirming(true)}
         >

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { Field, FormAlert } from "@/components/form/form-parts";
+import { Field, FormAlert, SubmitButton } from "@/components/form/form-parts";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { authErrorMessage } from "@/features/auth/errors";
+import { ApiClientError } from "@/lib/api/client";
 import { authClient } from "@/lib/auth/client";
 import { isSameEmail } from "@/lib/validations/me";
 
@@ -169,9 +170,9 @@ function ChangePasswordForm({
         >
           취소
         </Button>
-        <Button type="submit" disabled={pending} aria-busy={pending}>
+        <SubmitButton pending={pending} className="w-auto">
           변경
-        </Button>
+        </SubmitButton>
       </DialogFooter>
     </form>
   );
@@ -203,6 +204,11 @@ export function DeleteAccountDialog({
   });
 
   const matches = isSameEmail(confirmEmail, email);
+  // 422는 입력 칸 아래에, 그 밖의 실패는 한 줄 안내로 보여준다.
+  const fieldError =
+    mutation.error instanceof ApiClientError
+      ? mutation.error.fields.confirmEmail
+      : undefined;
 
   return (
     <AlertDialog
@@ -239,8 +245,9 @@ export function DeleteAccountDialog({
             autoComplete="off"
             value={confirmEmail}
             onChange={(event) => setConfirmEmail(event.target.value)}
+            error={fieldError}
           />
-          {mutation.isError ? (
+          {mutation.isError && !fieldError ? (
             <p role="alert" className="text-[13px] text-danger">
               삭제하지 못했어요. 잠시 후 다시 시도해 주세요.
             </p>
@@ -252,14 +259,13 @@ export function DeleteAccountDialog({
             >
               취소
             </AlertDialogCancel>
-            <Button
-              type="submit"
+            <SubmitButton
+              pending={mutation.isPending}
+              disabled={!matches}
               className="bg-danger-bg text-danger hover:bg-danger-bg/80"
-              disabled={!matches || mutation.isPending}
-              aria-busy={mutation.isPending}
             >
               영구 삭제
-            </Button>
+            </SubmitButton>
           </AlertDialogFooter>
         </form>
       </AlertDialogContent>

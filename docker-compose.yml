@@ -1,0 +1,22 @@
+# 로컬 개발·테스트용 Postgres. 앱(moa)과 통합 테스트(moa_test) DB를 함께 만든다.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: moa
+      POSTGRES_PASSWORD: moa
+      POSTGRES_DB: moa
+    ports:
+      # 호스트에 다른 Postgres가 5432를 쓰는 경우가 많아 5433으로 연다.
+      - "5433:5432"
+    volumes:
+      - moa-db:/var/lib/postgresql/data
+      - ./prisma/docker-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moa -d moa"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  moa-db:

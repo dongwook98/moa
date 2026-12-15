@@ -4,7 +4,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LoaderCircle, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type KeyboardEvent,
+} from "react";
 
 import { FormAlert } from "@/components/form/form-parts";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -32,12 +38,20 @@ import {
   UNDERSTANDING_LABELS,
   type ReviewPreset,
 } from "./format";
+import { hasUnsavedChanges, type FormSnapshot } from "./form-snapshot";
 import {
   createJournal,
   invalidateAfterJournalChange,
   journalKeys,
   updateJournal,
 } from "./queries";
+import {
+  ConflictDialog,
+  LeaveConfirmDialog,
+  SaveStatusIndicator,
+} from "./save-feedback";
+import { deriveSaveStatus, type SaveError } from "./save-status";
+import { useUnsavedChangesGuard } from "./use-unsaved-changes-guard";
 
 const QUICK_DURATIONS = [30, 60, 90, 120];
 const MAX_TAGS = 10;
@@ -65,12 +79,14 @@ function parseDuration(hours: string, minutes: string): number | null {
 
 /**
  * 기록 작성·수정 폼(SCREENS §5). 본문은 BlockNote를 붙이기 전까지 textarea로 받는다(TASK-004).
- * 분야 선택은 TASK-006, 저장 상태·이탈 경고·충돌 다이얼로그는 TASK-005에서 붙인다.
+ * 분야 선택은 TASK-006에서 붙인다. 저장 보호(TECH_SPEC §6.2): 저장 상태 표시, 실패 시 내용 유지·재시도,
+ * 미저장 변경 이탈 경고, 409 충돌 다이얼로그.
  */
 export function JournalForm({ journal }: { journal?: JournalDetail }) {
   const isEdit = journal !== undefined;
   const router = useRouter();
   const queryClient = useQueryClient();
+  const formRef = useRef<HTMLFormElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const ids = useId();
 
@@ -105,6 +121,9 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<SaveError | null>(null);
+  const [conflictOpen, setConflictOpen] = useState(false);
+  const [reloading, startReload] = useTransition();
 
   const durationMinutes = parseDuration(hours, minutes);
   const review = reviewChoice ?? defaultReviewPreset(level);
@@ -119,6 +138,19 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
     const draft = tagDraft.trim();
     return draft && !hasTag(tags, draft) ? [...tags, draft] : tags;
   };
+
+  const snapshot: FormSnapshot = {
+    title,
+    studyDate,
+    durationMinutes,
+    understandingLevel: level,
+    tagNames: allTags(),
+    body,
+  };
+  // 처음 그릴 때의 값이 기준이고, 수정 저장에 성공하면 그때 보낸 값으로 바꾼다.
+  const [savedSnapshot, setSavedSnapshot] = useState(snapshot);
+  const dirty = hasUnsavedChanges(savedSnapshot, snapshot);
+  const guard = useUnsavedChangesGuard(dirty);
 
   function handleError(error: unknown) {
     setSaved(false);
@@ -136,13 +168,12 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
         return;
       }
       if (error.code === "STALE_WRITE") {
-        setFormError(
-          "다른 곳에서 먼저 수정됐어요. 내용을 따로 복사해 두고 새로고침해 주세요.",
-        );
+        setSaveError("conflict");
+        setConflictOpen(true);
         return;
       }
     }
-    setFormError("저장하지 못했어요. 내용은 그대로 있어요.");
+    setSaveError("failed");
   }
 
   const createMutation = useMutation({
@@ -176,7 +207,9 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
     event.preventDefault();
     if (pending) return;
     setFormError(null);
+    setSaveError(null);
     setSaved(false);
+    const submitted = snapshot;
     const tagNames = allTags();
     setTags(tagNames);
     setTagDraft("");
@@ -198,7 +231,9 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
         return;
       }
       setErrors({});
-      updateMutation.mutate(result.data);
+      updateMutation.mutate(result.data, {
+        onSuccess: () => setSavedSnapshot(submitted),
+      });
       return;
     }
 
@@ -248,11 +283,34 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
     }
   }
 
+  function retry() {
+    formRef.current?.requestSubmit();
+  }
+
+  /** 서버 컴포넌트가 최신 기록을 다시 읽으면 updatedAt key가 바뀌어 폼을 새로 그린다. */
+  function loadLatest() {
+    if (!isEdit) return;
+    void queryClient.invalidateQueries({
+      queryKey: journalKeys.detail(journal.id),
+    });
+    startReload(() => router.refresh());
+  }
+
   const backHref = isEdit ? `/journal/${journal.id}` : "/journal";
-  const status = pending ? "저장 중…" : saved ? "저장됨" : null;
+  const status = deriveSaveStatus({
+    pending,
+    error: saveError,
+    dirty,
+    savedOnce: saved,
+  });
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+    <form
+      ref={formRef}
+      onSubmit={submit}
+      noValidate
+      className="flex flex-col gap-6"
+    >
       <div className="sticky top-0 z-10 -mx-5 flex items-center justify-between gap-3 bg-canvas/95 px-5 py-3 backdrop-blur">
         <Link
           href={backHref}
@@ -262,15 +320,7 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
           {isEdit ? "기록" : "뒤로"}
         </Link>
         <div className="flex items-center gap-3">
-          <span
-            role="status"
-            className={cn(
-              "text-[13px]",
-              saved && !pending ? "text-success" : "text-text-muted",
-            )}
-          >
-            {status}
-          </span>
+          <SaveStatusIndicator status={status} onRetry={retry} />
           <Button
             type="submit"
             disabled={pending}
@@ -289,6 +339,33 @@ export function JournalForm({ journal }: { journal?: JournalDetail }) {
       </div>
 
       {formError ? <FormAlert>{formError}</FormAlert> : null}
+      {saveError === "failed" ? (
+        <FormAlert>
+          저장하지 못했어요. 내용은 그대로 있어요 ·{" "}
+          <button
+            type="button"
+            onClick={retry}
+            className="font-semibold underline underline-offset-2"
+          >
+            다시 시도
+          </button>
+        </FormAlert>
+      ) : null}
+
+      <LeaveConfirmDialog
+        open={guard.pendingHref !== null}
+        onLeave={guard.confirmLeave}
+        onStay={guard.cancelLeave}
+      />
+      {isEdit ? (
+        <ConflictDialog
+          open={conflictOpen}
+          onOpenChange={setConflictOpen}
+          textToCopy={body}
+          onLoadLatest={loadLatest}
+          loading={reloading}
+        />
+      ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:grid-rows-[auto_1fr] lg:gap-x-10">
         <div className="flex max-w-[680px] flex-col gap-2 lg:col-start-1 lg:row-start-1">

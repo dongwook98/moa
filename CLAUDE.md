@@ -44,9 +44,12 @@ pnpm test           # Vitest (unit)
 pnpm format         # Prettier
 pnpm build          # 프로덕션 빌드
 pnpm verify         # lint + typecheck + format:check + test (CI와 같음)
+pnpm db:up          # Docker Postgres 시작 (호스트 포트 5433, moa·moa_test DB)
+pnpm db:migrate     # prisma migrate dev
+pnpm test:integration  # 통합 테스트 (Docker Postgres moa_test)
 ```
 
-DB·E2E 명령은 TASK-002, TASK-003에서 추가한다.
+처음 설정: `cp .env.example .env` 후 `BETTER_AUTH_SECRET`을 채운다. Resend 키가 없으면 개발 중 메일 링크는 서버 콘솔에 찍힌다. E2E 명령은 TASK-015에서 추가한다.
 
 ## 작업 흐름
 

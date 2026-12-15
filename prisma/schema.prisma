@@ -11,16 +11,21 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(uuid()) @db.Uuid
-  name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false) @map("email_verified")
-  image         String?
-  isDemo        Boolean   @default(false) @map("is_demo")
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
-  sessions      Session[]
-  accounts      Account[]
+  id              String           @id @default(uuid()) @db.Uuid
+  name            String
+  email           String           @unique
+  emailVerified   Boolean          @default(false) @map("email_verified")
+  image           String?
+  isDemo          Boolean          @default(false) @map("is_demo")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  sessions        Session[]
+  accounts        Account[]
+  journals        Journal[]
+  categories      Category[]
+  tags            Tag[]
+  reviewSchedules ReviewSchedule[]
+  reviewSessions  ReviewSession[]
 
   @@map("users")
 }
@@ -79,4 +84,101 @@ model RateLimit {
   lastRequest BigInt @map("last_request")
 
   @@map("rate_limits")
+}
+
+// ── 학습 기록 (TECH_SPEC §3.2) ──
+// 분야·태그 이름 중복(lower(trim(name)))과 CHECK 제약은 Prisma 스키마로 표현할 수 없어 마이그레이션 SQL에 둔다.
+
+model Journal {
+  id                 String          @id @default(uuid()) @db.Uuid
+  userId             String          @map("user_id") @db.Uuid
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId         String?         @map("category_id") @db.Uuid
+  category           Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  /// 빈 문자열 허용(화면에서 "제목 없음")
+  title              String          @default("") @db.VarChar(200)
+  studyDate          DateTime        @map("study_date") @db.Date
+  durationMinutes    Int?            @map("duration_minutes")
+  /// 작성 당시 이해도 1~5
+  understandingLevel Int?            @map("understanding_level") @db.SmallInt
+  /// 에디터 문서 { type: "doc", version: 1, blocks }
+  content            Json
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// 낙관적 잠금 기준. 밀리초 정밀도로 저장해 API 값과 정확히 비교한다.
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  tags               JournalTag[]
+  reviewSchedule     ReviewSchedule?
+  reviewSessions     ReviewSession[]
+
+  @@index([userId, studyDate(sort: Desc)])
+  @@index([userId, updatedAt(sort: Desc)])
+  @@index([userId, categoryId, studyDate(sort: Desc)])
+  @@map("journals")
+}
+
+model Category {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String    @db.VarChar(50)
+  /// 분야 색 토큰 키(DESIGN §2.5). hex를 저장하지 않는다.
+  color     String    @db.VarChar(20)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  journals  Journal[]
+
+  @@map("categories")
+}
+
+model Tag {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 처음 입력한 표기를 유지한다.
+  name      String       @db.VarChar(50)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  journals  JournalTag[]
+
+  @@map("tags")
+}
+
+model JournalTag {
+  journalId String  @map("journal_id") @db.Uuid
+  journal   Journal @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  tagId     String  @map("tag_id") @db.Uuid
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([journalId, tagId])
+  @@index([tagId])
+  @@map("journal_tags")
+}
+
+/// 행이 있으면 복습 활성, 없으면 복습 안 함. 지연은 조회 시 계산한다.
+model ReviewSchedule {
+  id             String   @id @default(uuid()) @db.Uuid
+  journalId      String   @unique @map("journal_id") @db.Uuid
+  journal        Journal  @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  userId         String   @map("user_id") @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nextReviewDate DateTime @map("next_review_date") @db.Date
+
+  @@index([userId, nextReviewDate])
+  @@map("review_schedules")
+}
+
+/// 복습 이력은 누적하고 덮어쓰지 않는다.
+model ReviewSession {
+  id                 String    @id @default(uuid()) @db.Uuid
+  journalId          String    @map("journal_id") @db.Uuid
+  journal            Journal   @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  userId             String    @map("user_id") @db.Uuid
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewedAt         DateTime  @map("reviewed_at") @db.Timestamptz(3)
+  understandingLevel Int?      @map("understanding_level") @db.SmallInt
+  memo               String?
+  /// 이 복습에서 지정한 다음 복습일. 복습 종료면 NULL
+  nextReviewDate     DateTime? @map("next_review_date") @db.Date
+
+  @@index([journalId, reviewedAt(sort: Desc)])
+  @@index([userId, reviewedAt(sort: Desc)])
+  @@map("review_sessions")
 }

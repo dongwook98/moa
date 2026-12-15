@@ -121,7 +121,7 @@ describe("DocumentView", () => {
     expect(html).toContain("본문을 표시할 수 없어요.");
   });
 
-  it("빈 문서는 아무것도 그리지 않는다", () => {
-    expect(render(doc())).toBe("");
+  it("빈 문서는 본문이 없다고 알린다", () => {
+    expect(render(doc())).toContain("본문이 없어요.");
   });
 });

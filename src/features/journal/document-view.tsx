@@ -16,7 +16,9 @@ export function DocumentView({ content }: { content: unknown }) {
   if (!doc) {
     return <p className="text-text-muted">본문을 표시할 수 없어요.</p>;
   }
-  if (doc.blocks.length === 0) return null;
+  if (doc.blocks.length === 0) {
+    return <p className="text-text-muted">본문이 없어요.</p>;
+  }
   return (
     <div className="max-w-[680px] text-base leading-[1.8] break-words whitespace-pre-wrap text-text">
       {renderBlocks(doc.blocks)}

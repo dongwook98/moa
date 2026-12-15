@@ -60,8 +60,8 @@ pnpm test:integration  # 통합 테스트 (Docker Postgres moa_test)
 브랜치: `develop`(기본, 개발 통합) ← 기능 브랜치(`feat/…`, `fix/…`, `chore/…`)를 squash 머지. 배포는 `develop` → `main` 릴리스 PR을 merge commit으로 머지한다. `main`은 프로덕션이다(D43).
 
 1. `/task <이슈 번호>` — 이슈를 읽고 `develop`에서 브랜치를 만든 뒤, 참고 문서를 읽고 계획을 보여준다. 승인 전에는 구현하지 않는다.
-2. 구현 — 로직(service·집계·날짜·소유권·409)은 테스트를 먼저 쓴다. 커밋은 Conventional Commits.
+2. 구현 — 로직(service·집계·날짜·소유권·409)은 테스트를 먼저 쓴다. 커밋은 Conventional Commits 타입(`feat:` 등)만 영어로 쓰고 요약·본문은 한국어로 쓴다(예. `feat: 복습 화면 추가`). PR 제목도 같다(D55).
 3. `/ui-check` — UI가 바뀌었으면 모바일·데스크톱 × 라이트·다크로 확인한다.
-4. `/task-done` — `pnpm verify`, `spec-reviewer` 에이전트 리뷰, `TASKS.md` 갱신 후 PR을 연다.
+4. `/task-done` — `pnpm verify`, `spec-reviewer` 에이전트 리뷰, `TASKS.md` 갱신 후 PR을 연다. UI 스크린샷은 `scripts/upload-screenshots.sh`로 올려 PR 본문에 이미지로 넣는다.
 
 `.claude/settings.json`의 Hook이 수정한 파일에 Prettier를 적용하고, `.env*`·`pnpm-lock.yaml`·`AGENTS.md` 직접 수정을 막는다.

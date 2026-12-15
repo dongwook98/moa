@@ -57,3 +57,14 @@ export function errorResponse(error: ApiError): Response {
     { status: error.status, headers: error.headers },
   );
 }
+
+/** Better Auth의 429 응답을 API 공통 오류 형식(RATE_LIMITED + Retry-After)으로 바꾼다. 그 밖의 응답은 그대로. */
+export function toRateLimitedFormat(response: Response): Response {
+  if (response.status !== 429) return response;
+  const retryAfter = response.headers.get("X-Retry-After") ?? "60";
+  return errorResponse(
+    new ApiError("RATE_LIMITED", undefined, undefined, {
+      "Retry-After": retryAfter,
+    }),
+  );
+}

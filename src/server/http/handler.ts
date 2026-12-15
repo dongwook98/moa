@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 
 import type { CurrentUser } from "@/lib/auth";
@@ -23,8 +24,13 @@ const BODY_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 /** 본문이 있는 변경 요청은 JSON만 받는다. 아니면 415. */
 function assertJsonContentType(request: Request) {
   if (!BODY_METHODS.has(request.method)) return;
+  // 본문 유무는 헤더로 판단한다. Next 서버는 본문 없는 요청에도 빈 스트림을 붙이므로
+  // request.body로는 알 수 없다. 다른 사이트의 폼 전송은 항상 Content-Type을 붙이므로 415로 막힌다.
   const length = request.headers.get("content-length");
-  const hasBody = request.body !== null && length !== "0";
+  const hasBody =
+    request.headers.has("content-type") ||
+    request.headers.has("transfer-encoding") ||
+    (length !== null && length !== "0");
   if (!hasBody) return;
   const type = request.headers.get("content-type") ?? "";
   if (!type.toLowerCase().startsWith("application/json")) {
@@ -56,6 +62,8 @@ export function withAuth<P = Record<string, never>>(
       assertJsonContentType(request);
       return await handler({ request, params: await context.params, user });
     } catch (error) {
+      // 프리렌더링 중단·redirect 같은 Next.js 내부 오류는 삼키지 않고 다시 던진다.
+      unstable_rethrow(error);
       return toResponse(error);
     }
   };

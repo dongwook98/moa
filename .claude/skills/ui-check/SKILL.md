@@ -1,6 +1,6 @@
 ---
 name: ui-check
-description: moa에서 바뀐 화면을 ui-checker 에이전트에 맡겨 모바일·데스크톱 × 라이트·다크 4가지로 스크린샷을 찍고 SCREENS.md·DESIGN.md·와이어프레임과 다른 점을 보고받는다. UI를 바꾼 뒤, "/ui-check", "화면 확인해줘"일 때 쓴다.
+description: moa에서 바뀐 화면을 ui-checker 에이전트에 맡겨 모바일·데스크톱 × 라이트·다크 4가지로 스크린샷을 찍고 SCREENS.md·DESIGN.md와 다른 점을 보고받는다. UI를 바꾼 뒤, "/ui-check", "화면 확인해줘"일 때 쓴다.
 argument-hint: [경로 ...] (예. /journals /dashboard)
 ---
 

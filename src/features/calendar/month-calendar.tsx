@@ -7,6 +7,9 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { cardStyles } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatDuration, formatStudyDate } from "@/features/journal/format";
 import { JournalCard } from "@/features/journal/journal-card";
 import { CATEGORY_DOT } from "@/features/journal/journal-parts";
@@ -75,7 +78,7 @@ function MonthNav({ month }: { month: ISOMonth }) {
       >
         <ChevronLeft aria-hidden />
       </Link>
-      <h2 className="min-w-[8.5rem] text-center text-[19px] font-semibold text-text tabular-nums">
+      <h2 className="min-w-[8.5rem] text-center text-section font-semibold text-text tabular-nums">
         {formatMonth(month)}
       </h2>
       <Link
@@ -113,7 +116,7 @@ function MonthGrid({
 
   if (isError) {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-xl bg-surface-soft p-6">
+      <Notice className="flex flex-col items-start gap-3">
         <p className="text-text">캘린더를 불러오지 못했어요.</p>
         <button
           type="button"
@@ -122,7 +125,7 @@ function MonthGrid({
         >
           다시 시도
         </button>
-      </div>
+      </Notice>
     );
   }
 
@@ -135,7 +138,10 @@ function MonthGrid({
   return (
     <table
       aria-busy={loading || undefined}
-      className="w-full table-fixed border-separate border-spacing-0.5 rounded-xl bg-paper p-2 shadow-card sm:border-spacing-1 sm:p-3"
+      className={cn(
+        cardStyles,
+        "w-full table-fixed border-separate border-spacing-0.5 p-2 sm:border-spacing-1 sm:p-3",
+      )}
     >
       <thead>
         <tr>
@@ -144,7 +150,7 @@ function MonthGrid({
               key={weekday}
               scope="col"
               abbr={`${weekday}요일`}
-              className="pb-1 text-[13px] font-medium text-text-muted"
+              className="pb-1 text-caption font-medium text-text-muted"
             >
               {weekday}
             </th>
@@ -212,20 +218,20 @@ function DayCell({
       aria-label={dayLabel(date, summary, isToday, isSelected)}
       aria-current={isToday ? "date" : undefined}
       className={cn(
-        "flex h-16 w-full flex-col items-center gap-1 rounded-[10px] px-0.5 py-1 transition-colors outline-none hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ring sm:h-20 lg:h-24 lg:items-start lg:p-2",
+        "flex h-16 w-full flex-col items-center gap-1 rounded-sm px-1 py-1 transition-colors outline-none hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ring sm:h-20 lg:h-24 lg:items-start lg:p-2",
         isSelected && "bg-selected hover:bg-selected",
       )}
     >
       <span
         className={cn(
-          "flex size-7 items-center justify-center rounded-full text-[14px] text-text tabular-nums",
+          "flex size-7 items-center justify-center rounded-full text-body text-text tabular-nums",
           isToday && "bg-action font-semibold text-action-fg",
         )}
       >
         {Number(date.slice(8))}
       </span>
       {summary && (
-        <span aria-hidden className="flex items-center gap-0.5">
+        <span aria-hidden className="flex items-center gap-1">
           {summary.categoryColors.slice(0, MAX_DOTS).map((color, i) => (
             <span
               key={i}
@@ -233,7 +239,7 @@ function DayCell({
             />
           ))}
           {extra > 0 && (
-            <span className="text-[11px] leading-none text-text-muted tabular-nums">
+            <span className="text-micro leading-none text-text-muted tabular-nums">
               +{extra}
             </span>
           )}
@@ -242,7 +248,7 @@ function DayCell({
       {summary && summary.totalMinutes > 0 && (
         <span
           aria-hidden
-          className="hidden text-[12px] text-text-muted tabular-nums lg:block"
+          className="hidden text-micro text-text-muted tabular-nums lg:block"
         >
           {formatDuration(summary.totalMinutes)}
         </span>
@@ -255,9 +261,9 @@ function DayCell({
 function DayPanel({ date }: { date: ISODate | null }) {
   if (!date) {
     return (
-      <aside className="rounded-xl bg-surface-soft p-6 text-[15px] text-text-muted">
+      <Notice as="aside" className="text-text-muted">
         날짜를 고르면 그날의 기록이 보여요.
-      </aside>
+      </Notice>
     );
   }
   return (
@@ -265,7 +271,7 @@ function DayPanel({ date }: { date: ISODate | null }) {
       aria-label={`${formatStudyDate(date)} 기록`}
       className="flex flex-col gap-3"
     >
-      <h2 className="text-[17px] font-semibold text-text">
+      <h2 className="text-card-title font-semibold text-text">
         {formatStudyDate(date, { withYear: true })}
       </h2>
       <DayJournals key={date} date={date} />
@@ -284,17 +290,16 @@ function DayJournals({ date }: { date: ISODate }) {
     return (
       <ul aria-busy className="flex flex-col gap-3">
         {[0, 1].map((i) => (
-          <li
-            key={i}
-            className="h-32 animate-pulse rounded-xl bg-surface-soft"
-          />
+          <li key={i}>
+            <Skeleton className="h-32 rounded-xl" />
+          </li>
         ))}
       </ul>
     );
   }
   if (isError) {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-xl bg-surface-soft p-6">
+      <Notice className="flex flex-col items-start gap-3">
         <p className="text-text">기록을 불러오지 못했어요.</p>
         <button
           type="button"
@@ -303,17 +308,17 @@ function DayJournals({ date }: { date: ISODate }) {
         >
           다시 시도
         </button>
-      </div>
+      </Notice>
     );
   }
   if (data.items.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-xl bg-surface-soft p-6">
+      <Notice className="flex flex-col items-start gap-3">
         <p className="text-text">이 날은 기록이 없어요</p>
         <Link href={newJournalHref(date)} className={buttonVariants()}>
           <Plus aria-hidden />이 날짜로 새 기록
         </Link>
-      </div>
+      </Notice>
     );
   }
   return (

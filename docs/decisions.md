@@ -142,3 +142,9 @@
 ## 2026-12-17 — 작업 흐름: /task-done 컨텍스트
 
 - **D70. `/task-done`은 compact한 컨텍스트에서 돌리고, CI는 백그라운드로 한 번만 기다린다.** 세션 기록(TASK-004~018)에서 `/task-done` 이후 QA 구간(verify·리뷰 수정·PR·CI 대기)은 구현 기록이 쌓인 약 240K 컨텍스트 위에서 돌았고, 호출마다 이 기록을 다시 읽었다. 검증·리뷰·PR에 필요한 것은 이슈, 완료 기준 근거, 바꾼 파일, 결정뿐이고 코드는 디스크와 `git diff`에 있다. 스킬은 `/compact`를 실행할 수 없어 0단계에서 멈추고 보존 지침을 붙인 명령을 사용자에게 요청한다. 새 세션에서 여는 방법은 "이슈 1개 = 세션 1개"(D44)와 맞지 않아 쓰지 않는다. CI는 `sleep` 반복 확인 대신 `gh pr checks --watch`를 백그라운드로 한 번 띄워 완료 알림을 받는다. 머지 구간(충돌 해결)은 QA가 아니라 이번 범위에서 뺐다.
+
+## 2026-12-17 — 디자인 하네스 (TASK-018)
+
+- **D68. 디자인 규칙은 문서가 아니라 테스트로 지킨다.** `src/app/design-rules.test.ts`가 `src/**/*.tsx`를 훑어 글자 크기·줄 간격·라운드·페이지 폭·간격·색을 값으로 직접 쓴 곳을 찾고, `pnpm verify`(`pnpm test`)에서 실패시킨다. 화면마다 className을 복사하면서 글자 크기 12종(이 중 5종은 표에 없음), 페이지 폭 3종이 섞였다. 리뷰에서 매번 잡는 대신 고를 수 있는 값을 `DESIGN.md`와 같게 좁힌다. 꼭 필요한 예외(아이콘과 글자 사이 6px, 인라인 코드의 `0.9em`)는 테스트의 `ALLOW`에 파일·클래스·이유로 적는다. Tailwind 기본 글자 크기는 테마에서 지우지 않는다. BlockNote UI가 `text-sm`·`rounded-md`를 쓰기 때문이고, `src`에서만 테스트로 막는다.
+- **D69. 글자 단계에 Micro(12px)를 더하고, Hero·Page Title은 토큰 안에서 반응형으로 둔다.** 12px는 차트 축·요일·배지·모바일 탭 이름에 이미 쓰고 있었고 13px로 올리면 좁은 칸에서 넘친다. 대신 본문·레이블에는 쓰지 않는다. `text-title`은 CSS 변수로 모바일 24px, `sm`부터 28px이 되어 `text-[24px] sm:text-[28px]` 같은 쌍을 없앤다. Card Title 토큰은 `text-card-title`이다. `text-card`는 shadcn의 `--color-card`와 겹쳐 Tailwind가 글자 색으로 만든다. 클래스 병합(`cn`)에도 새 토큰을 알려야 `cn("text-body text-text-muted")`에서 글자 크기가 지워지지 않는다(`src/lib/utils.ts`).
+- **D71. 라운드는 xs 4 · sm 10 · lg 14 · xl 20 · 2xl 24 · full만 쓰고, 페이지 폭은 narrow 680 · default 768 · wide 1024 3단계로 둔다.** `md`(12)·`3xl`·`4xl`과 `rounded-[…]`를 없앤다. 16px 체크박스·차트 막대에 10px을 주면 원이 되므로 4px `xs`를 더했다. `--radius-md`는 BlockNote UI 때문에 정의만 남긴다. 넓은 폭은 문서의 1120px 대신 지금 코드와 같은 1024px로 정한다. 1280px 화면에서 사이드바를 빼면 본문 영역이 1032px이라 1120px과 차이가 없다. 페이지는 `<PageContainer width>`·`<PageHeader>`로, 카드·안내·빈 상태·로딩은 `<Card>`·`<Notice>`·`<EmptyState>`·`<Skeleton>`으로 만든다.

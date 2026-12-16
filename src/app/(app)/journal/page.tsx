@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/layout/page-container";
+import { PageHeader } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import {
   JournalList,
@@ -24,25 +26,23 @@ export default function JournalListPage({
   searchParams,
 }: PageProps<"/journal">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8 sm:py-10">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-[24px] leading-[1.35] font-bold sm:text-[28px]">
-            기록
-          </h1>
-          <ViewSwitch current="list" />
-        </div>
-        <Link
-          href="/journal/new"
-          className={cn(buttonVariants(), "max-lg:hidden")}
-        >
-          <Plus aria-hidden />새 기록
-        </Link>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="기록"
+        beside={<ViewSwitch current="list" />}
+        actions={
+          <Link
+            href="/journal/new"
+            className={cn(buttonVariants(), "max-lg:hidden")}
+          >
+            <Plus aria-hidden />새 기록
+          </Link>
+        }
+      />
       <Suspense fallback={<JournalListSkeleton />}>
         <PrefetchedJournalList searchParams={searchParams} />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }
 

@@ -12,7 +12,7 @@ export function ViewSwitch({ current }: { current: "list" | "calendar" }) {
   return (
     <nav
       aria-label="보기 전환"
-      className="inline-flex rounded-[14px] bg-surface-soft"
+      className="inline-flex rounded-lg bg-surface-soft"
     >
       {VIEWS.map((view) => (
         <Link
@@ -20,7 +20,7 @@ export function ViewSwitch({ current }: { current: "list" | "calendar" }) {
           href={view.href}
           aria-current={view.key === current ? "page" : undefined}
           className={cn(
-            "inline-flex h-11 items-center rounded-[14px] px-4 text-[15px] text-text-muted transition-colors outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-ring",
+            "inline-flex h-11 items-center rounded-lg px-4 text-body text-text-muted transition-colors outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-ring",
             view.key === current && "bg-selected font-semibold text-text",
           )}
         >

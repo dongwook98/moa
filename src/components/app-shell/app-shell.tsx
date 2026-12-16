@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link
           href="/dashboard"
           className={cn(
-            "self-center rounded-md px-2 text-[22px] font-extrabold tracking-[-0.5px] lg:self-start lg:text-2xl",
+            "self-center rounded-sm px-2 text-section font-extrabold tracking-[-0.5px] lg:self-start",
             FOCUS_RING,
           )}
         >

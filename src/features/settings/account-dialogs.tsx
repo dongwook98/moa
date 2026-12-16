@@ -131,7 +131,7 @@ function ChangePasswordForm({
         hidden
       />
       <DialogHeader>
-        <DialogTitle className="text-[17px] font-semibold text-text">
+        <DialogTitle className="text-card-title font-semibold text-text">
           비밀번호 변경
         </DialogTitle>
         <DialogDescription>
@@ -248,7 +248,7 @@ export function DeleteAccountDialog({
             error={fieldError}
           />
           {mutation.isError && !fieldError ? (
-            <p role="alert" className="text-[13px] text-danger">
+            <p role="alert" className="text-caption text-danger">
               삭제하지 못했어요. 잠시 후 다시 시도해 주세요.
             </p>
           ) : null}

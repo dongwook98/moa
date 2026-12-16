@@ -6,6 +6,9 @@ import type { ReactNode } from "react";
 
 import { Mascot } from "@/components/mascot/mascot";
 import { buttonVariants } from "@/components/ui/button";
+import { cardStyles } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatDuration,
   formatMonthDay,
@@ -66,7 +69,7 @@ export function DashboardView() {
         action={
           <Link
             href="/journal"
-            className="-my-2 inline-flex min-h-11 items-center rounded-sm text-[14px] font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            className="-my-2 inline-flex min-h-11 items-center rounded-sm text-body font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             전체 보기
           </Link>
@@ -84,12 +87,10 @@ function GreetingCard({ dueCount }: { dueCount: number | null }) {
       <Mascot size="md" preload className="size-20 shrink-0 sm:size-24" />
       <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-[17px] leading-[1.45] font-semibold text-text sm:text-[21px]">
+          <h2 className="text-card-title font-semibold text-text sm:text-section">
             오늘도 만나서 반가워요!
           </h2>
-          <p className="text-[14px] text-text-muted sm:text-[15px]">
-            {greetingLine(dueCount)}
-          </p>
+          <p className="text-body text-text-muted">{greetingLine(dueCount)}</p>
         </div>
         <Link href="/journal/new" className={buttonVariants()}>
           새 기록 +
@@ -116,7 +117,8 @@ function Card({
   return (
     <section
       className={cn(
-        "flex min-w-0 flex-col gap-2 rounded-xl bg-paper p-4 shadow-card sm:p-5",
+        cardStyles,
+        "flex min-w-0 flex-col gap-2 p-4 sm:p-5",
         className,
       )}
     >
@@ -124,8 +126,8 @@ function Card({
         <h2
           className={
             prominent
-              ? "text-[17px] leading-[1.45] font-semibold text-text"
-              : "text-[13px] font-normal text-text-muted"
+              ? "text-card-title font-semibold text-text"
+              : "text-caption font-normal text-text-muted"
           }
         >
           {label}
@@ -139,9 +141,7 @@ function Card({
 
 function BigNumber({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[22px] leading-[1.3] font-bold text-text tabular-nums sm:text-[28px]">
-      {children}
-    </p>
+    <p className="text-title font-bold text-text tabular-nums">{children}</p>
   );
 }
 
@@ -149,7 +149,7 @@ function TodaySummary({ today }: { today: Dashboard["today"] }) {
   return (
     <>
       <BigNumber>{formatDuration(today.minutes)}</BigNumber>
-      <p className="text-[13px] text-text-muted">기록 {today.count}개</p>
+      <p className="text-caption text-text-muted">기록 {today.count}개</p>
     </>
   );
 }
@@ -165,20 +165,20 @@ function WeekSummary({ week }: { week: Dashboard["week"] }) {
       <div
         role="img"
         aria-label={`요일별 학습 시간: ${description}`}
-        className="mt-1 grid grid-cols-7 gap-1.5"
+        className="mt-1 grid grid-cols-7 gap-2"
       >
         {week.daily.map((day, i) => (
           <div key={day.date} className="flex flex-col items-center gap-1">
             <div className="flex h-9 w-full items-end">
               <div
                 className={cn(
-                  "w-full rounded-[4px]",
+                  "w-full rounded-xs",
                   day.count === 0 ? "bg-border" : "bg-brand",
                 )}
                 style={{ height: `${barHeight(day.minutes, max)}%` }}
               />
             </div>
-            <span className="text-[11px] text-text-muted">{WEEKDAYS[i]}</span>
+            <span className="text-micro text-text-muted">{WEEKDAYS[i]}</span>
           </div>
         ))}
       </div>
@@ -188,7 +188,7 @@ function WeekSummary({ week }: { week: Dashboard["week"] }) {
 
 function ReviewCounts({ review }: { review: Dashboard["review"] }) {
   return (
-    <p className="flex shrink-0 gap-1.5">
+    <p className="flex shrink-0 gap-2">
       <Chip className="bg-success-bg text-success">
         오늘 예정 {review.todayCount}
       </Chip>
@@ -203,9 +203,7 @@ function ReviewSummary({ review }: { review: Dashboard["review"] }) {
   return (
     <div className="flex flex-1 flex-col gap-3">
       {review.todayCount + review.overdueCount === 0 ? (
-        <p className="text-[14px] text-text-muted">
-          오늘은 복습할 기록이 없어요
-        </p>
+        <p className="text-body text-text-muted">오늘은 복습할 기록이 없어요</p>
       ) : (
         <>
           <ul className="flex flex-col divide-y divide-border">
@@ -228,12 +226,12 @@ function ReviewSummary({ review }: { review: Dashboard["review"] }) {
 function ReviewItem({ journal }: { journal: JournalSummary }) {
   const overdueDays = journal.review?.overdueDays ?? 0;
   return (
-    <li className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+    <li className="flex items-center justify-between gap-3 py-3 first:pt-0">
       <div className="min-w-0">
-        <p className="truncate text-[15px] font-semibold text-text">
+        <p className="truncate text-body font-semibold text-text">
           {journal.title || <span className="text-text-muted">제목 없음</span>}
         </p>
-        <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-text-muted">
+        <p className="mt-1 flex items-center gap-x-2 text-micro text-text-muted">
           <CategoryLabel category={journal.category} />
           <span aria-hidden>·</span>
           <span>{formatMonthDay(journal.studyDate)} 기록</span>
@@ -257,14 +255,14 @@ function RecentList({ journals }: { journals: JournalSummary[] }) {
         <li key={journal.id}>
           <Link
             href={`/journal/${journal.id}`}
-            className="-mx-2 flex flex-col gap-1 rounded-md px-2 py-3 outline-none hover:bg-surface-soft/60 focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:gap-4"
+            className="-mx-2 flex flex-col gap-1 rounded-lg px-2 py-3 outline-none hover:bg-surface-soft/60 focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:gap-4"
           >
-            <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text">
+            <span className="min-w-0 flex-1 truncate text-body font-semibold text-text">
               {journal.title || (
                 <span className="text-text-muted">제목 없음</span>
               )}
             </span>
-            <span className="flex flex-wrap items-center gap-x-1.5 text-[12px] text-text-muted sm:shrink-0 sm:text-[13px]">
+            <span className="flex flex-wrap items-center gap-x-2 text-micro text-text-muted sm:shrink-0 sm:text-caption">
               <CategoryLabel category={journal.category} />
               <span aria-hidden>·</span>
               <time dateTime={journal.studyDate}>
@@ -284,7 +282,7 @@ function RecentList({ journals }: { journals: JournalSummary[] }) {
 
 function WidgetError({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 text-[14px] text-text-muted">
+    <div className="flex flex-wrap items-center gap-x-3 text-body text-text-muted">
       <span>불러오지 못했어요</span>
       <button
         type="button"
@@ -300,35 +298,36 @@ function WidgetError({ onRetry }: { onRetry: () => void }) {
 /** 기록이 하나도 없을 때. 2~4를 숨기고 모아(공부하기) 하나만 둔다(SCREENS §3, DESIGN §6.3). */
 function NewUserEmpty() {
   return (
-    <section className="flex flex-col items-center gap-4 rounded-2xl bg-surface-soft px-6 py-12 text-center">
-      <Mascot expression="studying" size="lg" preload />
-      <div className="flex flex-col gap-1">
-        <h2 className="text-[17px] font-semibold text-text">
-          첫 기록을 남겨볼까요?
-        </h2>
-        <p className="text-[15px] leading-[1.6] text-text-muted">
+    <EmptyState
+      mascot={<Mascot expression="studying" size="lg" preload />}
+      title="첫 기록을 남겨볼까요?"
+      titleAs="h2"
+      description={
+        <>
           오늘 배운 것 하나면 충분해요.
           <br />
           기록이 쌓이면 여기에 요약이 보여요.
-        </p>
-      </div>
-      <Link href="/journal/new" className={buttonVariants()}>
-        첫 기록 쓰기
-      </Link>
-    </section>
+        </>
+      }
+      action={
+        <Link href="/journal/new" className={buttonVariants()}>
+          첫 기록 쓰기
+        </Link>
+      }
+    />
   );
 }
 
 export function DashboardSkeleton() {
   return (
     <div aria-busy className="flex flex-col gap-4">
-      <div className="h-[120px] animate-pulse rounded-2xl bg-surface-soft" />
+      <Skeleton className="h-[120px] rounded-2xl" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:items-start lg:gap-4">
-        <div className="h-32 animate-pulse rounded-xl bg-surface-soft" />
-        <div className="h-32 animate-pulse rounded-xl bg-surface-soft" />
-        <div className="col-span-2 h-48 animate-pulse rounded-xl bg-surface-soft lg:col-span-1 lg:h-32" />
+        <Skeleton className="h-32 rounded-xl" />
+        <Skeleton className="h-32 rounded-xl" />
+        <Skeleton className="col-span-2 h-48 rounded-xl lg:col-span-1 lg:h-32" />
       </div>
-      <div className="h-64 animate-pulse rounded-xl bg-surface-soft" />
+      <Skeleton className="h-64 rounded-xl" />
     </div>
   );
 }

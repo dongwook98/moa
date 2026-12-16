@@ -23,7 +23,7 @@ export function DocumentView({ content }: { content: unknown }) {
     return <p className="text-text-muted">본문이 없어요.</p>;
   }
   return (
-    <div className="max-w-[680px] text-base leading-[1.8] break-words whitespace-pre-wrap text-text">
+    <div className="max-w-narrow text-editor break-words whitespace-pre-wrap text-text">
       {renderBlocks(doc.blocks)}
     </div>
   );
@@ -71,19 +71,22 @@ function renderList(list: ListType, items: ListItem[]): ReactNode {
     >
       {item.type === "checkListItem" && (
         // 바꿀 수 없는 체크 표시. disabled 입력은 흐리게 보여 읽기 어렵다.
-        <span
-          role="checkbox"
-          aria-checked={item.props.checked}
-          aria-readonly
-          aria-label={item.props.checked ? "완료" : "미완료"}
-          className={cn(
-            "mt-[0.4em] inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border",
-            item.props.checked
-              ? "border-action bg-action text-action-fg"
-              : "border-text-subtle",
-          )}
-        >
-          {item.props.checked && <Check aria-hidden className="size-3" />}
+        // 한 줄 높이(h-lh) 안에서 가운데에 두어 첫 줄 글자와 맞춘다.
+        <span className="flex h-lh shrink-0 items-center">
+          <span
+            role="checkbox"
+            aria-checked={item.props.checked}
+            aria-readonly
+            aria-label={item.props.checked ? "완료" : "미완료"}
+            className={cn(
+              "inline-flex size-4 items-center justify-center rounded-xs border",
+              item.props.checked
+                ? "border-action bg-action text-action-fg"
+                : "border-text-subtle",
+            )}
+          >
+            {item.props.checked && <Check aria-hidden className="size-3" />}
+          </span>
         </span>
       )}
       <span
@@ -122,9 +125,9 @@ function renderList(list: ListType, items: ListItem[]): ReactNode {
 }
 
 const HEADING_CLASS = {
-  1: "mt-6 text-[21px] leading-[1.4] font-semibold",
-  2: "mt-5 text-lg leading-[1.45] font-semibold",
-  3: "mt-4 text-[17px] leading-[1.45] font-semibold",
+  1: "mt-6 text-section font-semibold",
+  2: "mt-5 text-card-title font-semibold",
+  3: "mt-4 text-body font-semibold",
 } as const;
 
 function renderBlock(block: EditorBlock): ReactNode {
@@ -156,7 +159,7 @@ function renderBlock(block: EditorBlock): ReactNode {
     case "codeBlock":
       return (
         <div key={block.id}>
-          <pre className="my-2 overflow-x-auto rounded-sm bg-surface-soft p-4 font-mono text-sm leading-relaxed">
+          <pre className="my-2 overflow-x-auto rounded-sm bg-surface-soft p-4 font-mono text-body">
             <code>{block.content.map((item) => item.text).join("")}</code>
           </pre>
           {nested}

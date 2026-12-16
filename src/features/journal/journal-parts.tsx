@@ -24,7 +24,7 @@ export const CATEGORY_DOT: Record<CategoryColor | "none", string> = {
 /** 분야 색 점 + 이름. 이름은 항상 text 색(DESIGN §2.5). */
 export function CategoryLabel({ category }: { category: CategoryRef | null }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-text">
+    <span className="inline-flex items-center gap-2 text-text">
       <span
         aria-hidden
         className={cn(
@@ -68,7 +68,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center rounded-full bg-surface-soft px-2.5 text-[13px] text-text",
+        "inline-flex h-6 items-center rounded-full bg-surface-soft px-3 text-caption text-text",
         className,
       )}
     >
@@ -83,7 +83,7 @@ export function TagList({ tags, max }: { tags: TagRef[]; max?: number }) {
   const shown = max === undefined ? tags : tags.slice(0, max);
   const hidden = tags.length - shown.length;
   return (
-    <span className="inline-flex flex-wrap gap-1.5">
+    <span className="inline-flex flex-wrap gap-2">
       {shown.map((tag) => (
         <Chip key={tag.id}>#{tag.name}</Chip>
       ))}

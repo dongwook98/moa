@@ -2,6 +2,8 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/layout/page-container";
+import { PageHeader } from "@/components/layout/page-header";
 import { reviewKeys } from "@/features/review/queries";
 import { ListSkeleton, ReviewList } from "@/features/review/review-list";
 import { requireUser } from "@/lib/auth/session";
@@ -18,14 +20,12 @@ export const metadata: Metadata = { title: "복습" };
 /** SCREENS §8 */
 export default function ReviewPage({ searchParams }: PageProps<"/review">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8 sm:py-10">
-      <h1 className="text-[24px] leading-[1.35] font-bold sm:text-[28px]">
-        복습
-      </h1>
+    <PageContainer>
+      <PageHeader title="복습" />
       <Suspense fallback={<ListSkeleton />}>
         <PrefetchedReviewList searchParams={searchParams} />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }
 

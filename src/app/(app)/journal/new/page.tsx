@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/layout/page-container";
 import { JournalForm } from "@/features/journal/journal-form";
 import { isISODate } from "@/lib/dates";
 
@@ -14,15 +15,13 @@ export default function NewJournalPage({
 }: PageProps<"/journal/new">) {
   return (
     // data-editor: 앱 셸이 하단 탭 바를 숨긴다(DESIGN §8).
-    <main
-      data-editor
-      className="mx-auto flex w-full max-w-5xl flex-col px-5 pb-10"
-    >
+    // 에디터는 맨 위에 고정 바가 붙어 위쪽 여백을 두지 않는다.
+    <PageContainer data-editor width="wide" className="pt-0 pb-10 sm:pt-0">
       <h1 className="sr-only">새 기록</h1>
       <Suspense>
         <NewJournalForm searchParams={searchParams} />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }
 

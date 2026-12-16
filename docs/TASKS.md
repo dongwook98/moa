@@ -276,6 +276,22 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 
 - 390px 화면에서 제목 → 세부 정보 요약 줄 → 에디터가 첫 화면 안에 보임
 
+### TASK-018 디자인 하네스: 페이지 폭·타이포·컴포넌트 규칙 강제
+
+#37. 결정 D68·D69·D71.
+
+- [x] 글자 토큰 `text-hero`·`title`·`section`·`card-title`·`body`·`caption`·`micro`·`editor`, 폭 토큰 `narrow`·`default`·`wide`, 라운드 `xs`·`sm`·`lg`·`xl`·`2xl`·`full` (`globals.css`) — `text-card`는 shadcn `--color-card`와 겹쳐 `text-card-title`로 지음
+- [x] `<PageContainer width>`·`<PageHeader>`로 `(app)` 페이지 9곳 교체
+- [x] 공용 컴포넌트 `<Card>`·`<Notice>`·`<EmptyState>`·`<Skeleton>`으로 카드·안내·빈 상태 4곳·스켈레톤 교체
+- [x] 표에 없는 글자 크기·`rounded-md`·`rounded-[…]`·반 단계 간격 정리 (shadcn `ui/` 포함)
+- [x] 디자인 규칙 테스트 `src/app/design-rules.test.ts` (예외는 `ALLOW`에 이유와 함께)
+- [x] `DESIGN.md` §3·§4·§5·§8, `decisions.md`, `spec-reviewer`·`/ui-check` 체크리스트
+
+완료 기준:
+
+- 디자인 규칙 테스트가 `pnpm verify`에 포함되고 `src`의 금지 패턴 0곳, `text-[14px]`을 넣으면 실패
+- 주요 화면의 모습이 전후로 크게 달라지지 않음 (모바일·데스크톱 × 라이트·다크 비교)
+
 ### TASK-019 화면 확인을 서브에이전트로
 
 이슈 #39.

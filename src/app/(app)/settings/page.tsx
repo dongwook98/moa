@@ -2,6 +2,8 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/layout/page-container";
+import { PageHeader } from "@/components/layout/page-header";
 import { meKeys } from "@/features/settings/queries";
 import {
   SettingsSkeleton,
@@ -16,14 +18,12 @@ export const metadata: Metadata = { title: "설정" };
 /** SCREENS §10 */
 export default function SettingsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8 sm:py-10">
-      <h1 className="text-[24px] leading-[1.35] font-bold sm:text-[28px]">
-        설정
-      </h1>
+    <PageContainer>
+      <PageHeader title="설정" />
       <Suspense fallback={<SettingsSkeleton />}>
         <PrefetchedSettings />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }
 

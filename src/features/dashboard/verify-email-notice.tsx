@@ -40,7 +40,7 @@ export function VerifyEmailNotice({
   return (
     <div
       role="status"
-      className="flex items-center gap-2 rounded-lg bg-selected py-1 pr-1 pl-4 text-[14px] text-text"
+      className="flex items-center gap-2 rounded-lg bg-selected py-1 pr-1 pl-4 text-body text-text"
     >
       <p className="min-w-0 flex-1 py-2">
         <span className="font-semibold break-all">{email}</span>로 인증 메일을
@@ -50,7 +50,7 @@ export function VerifyEmailNotice({
         type="button"
         onClick={dismiss}
         aria-label="인증 안내 닫기"
-        className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-text-muted outline-none hover:bg-surface-soft hover:text-text focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-text-muted outline-none hover:bg-surface-soft hover:text-text focus-visible:ring-2 focus-visible:ring-ring"
       >
         <XIcon className="size-4" aria-hidden />
       </button>

@@ -113,7 +113,7 @@ function SortField({ params, setFilters }: FilterProps) {
         onChange={(event) =>
           setFilters({ sort: event.target.value as JournalListQuery["sort"] })
         }
-        className="h-12 w-full rounded-lg border border-input bg-paper px-3 text-[15px] text-text outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-12 w-full rounded-lg border border-input bg-paper px-3 text-body text-text outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
       >
         {Object.entries(SORT_LABELS).map(([value, label]) => (
           <option key={value} value={value}>
@@ -176,7 +176,7 @@ function MobileFilterSheet({ params, setFilters }: FilterProps) {
         {count > 0 ? (
           <span
             aria-hidden
-            className="ml-0.5 inline-flex size-5 items-center justify-center rounded-full bg-action text-[12px] text-action-fg tabular-nums"
+            className="ml-1 inline-flex size-5 items-center justify-center rounded-full bg-action text-micro text-action-fg tabular-nums"
           >
             {count}
           </span>
@@ -184,10 +184,10 @@ function MobileFilterSheet({ params, setFilters }: FilterProps) {
       </SheetTrigger>
       <SheetContent
         side="bottom"
-        className="rounded-t-[24px] bg-paper pb-[env(safe-area-inset-bottom)]"
+        className="rounded-t-2xl bg-paper pb-[env(safe-area-inset-bottom)]"
       >
         <SheetHeader className="px-5 pt-5">
-          <SheetTitle className="text-[17px] font-semibold text-text">
+          <SheetTitle className="text-card-title font-semibold text-text">
             필터
           </SheetTitle>
         </SheetHeader>
@@ -258,7 +258,7 @@ export function FilterChips({
               type="button"
               onClick={chip.clear}
               className={cn(
-                "inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-surface-soft pr-2 pl-3 text-[13px] text-text outline-none hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring",
+                "inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-surface-soft pr-2 pl-3 text-caption text-text outline-none hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring",
                 "touch-target",
               )}
             >
@@ -274,7 +274,7 @@ export function FilterChips({
         onClick={onClear}
         className={cn(
           buttonVariants({ variant: "ghost" }),
-          "h-8 px-2 text-[13px] text-text-muted",
+          "h-8 px-2 text-caption text-text-muted",
           "touch-target",
         )}
       >

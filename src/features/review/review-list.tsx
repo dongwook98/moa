@@ -8,6 +8,10 @@ import { useState } from "react";
 
 import { Mascot } from "@/components/mascot/mascot";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { APP_TIMEZONE, todayInTimeZone } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import {
@@ -77,7 +81,7 @@ export function ReviewList() {
                 href={reviewHref(item.tab)}
                 aria-current={item.tab === tab ? "page" : undefined}
                 className={cn(
-                  "flex h-11 items-center justify-center rounded-sm text-[15px] text-text-muted transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex h-11 items-center justify-center rounded-sm text-body text-text-muted transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   item.tab === tab &&
                     "bg-paper font-semibold text-text shadow-card",
                 )}
@@ -123,7 +127,7 @@ function TodayTab() {
         />
       ) : (
         <section className="flex flex-col gap-3">
-          <p className="text-[15px] text-text-muted">
+          <p className="text-body text-text-muted">
             {data.overdueCount > 0 ? (
               <>
                 <span className="font-semibold text-warning">
@@ -163,31 +167,31 @@ function TodayEmpty({
   showMascot: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl bg-surface-soft px-6 py-12 text-center">
-      {showMascot ? <Mascot expression="resting" size="lg" preload /> : null}
-      <div className="flex flex-col gap-1">
-        <p className="text-[17px] font-semibold text-text">
-          오늘은 복습할 기록이 없어요
-        </p>
-        <p className="text-[15px] text-text-muted">
-          {nextUpcomingDate
-            ? `다음 복습은 ${formatStudyDate(nextUpcomingDate)}이에요.`
-            : "예정된 복습도 없어요. 기록을 남기면 복습 일정을 함께 정할 수 있어요."}
-        </p>
-      </div>
-      {nextUpcomingDate ? (
-        <Link
-          href={reviewHref("upcoming")}
-          className={buttonVariants({ variant: "secondary" })}
-        >
-          예정 보기
-        </Link>
-      ) : (
-        <Link href="/journal/new" className={buttonVariants()}>
-          새 기록 쓰기
-        </Link>
-      )}
-    </div>
+    <EmptyState
+      mascot={
+        showMascot ? <Mascot expression="resting" size="lg" preload /> : null
+      }
+      title="오늘은 복습할 기록이 없어요"
+      description={
+        nextUpcomingDate
+          ? `다음 복습은 ${formatStudyDate(nextUpcomingDate)}이에요.`
+          : "예정된 복습도 없어요. 기록을 남기면 복습 일정을 함께 정할 수 있어요."
+      }
+      action={
+        nextUpcomingDate ? (
+          <Link
+            href={reviewHref("upcoming")}
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            예정 보기
+          </Link>
+        ) : (
+          <Link href="/journal/new" className={buttonVariants()}>
+            새 기록 쓰기
+          </Link>
+        )
+      }
+    />
   );
 }
 
@@ -212,7 +216,7 @@ function UpcomingTab({ page }: { page: number }) {
     >
       {groupUpcomingByWeek(data.items, today).map((group) => (
         <section key={group.label} className="flex flex-col gap-3">
-          <h2 className="text-[15px] font-semibold text-text">{group.label}</h2>
+          <h2 className="text-body font-semibold text-text">{group.label}</h2>
           <ul className="flex flex-col gap-3">
             {group.items.map((journal) => (
               <li key={journal.id}>
@@ -282,14 +286,17 @@ function ReviewItemCard({
   onReview: () => void;
 }) {
   return (
-    <article className="flex flex-col gap-3 rounded-xl bg-paper p-5 shadow-card sm:flex-row sm:items-center sm:gap-4 sm:p-6">
+    <Card
+      as="article"
+      className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4"
+    >
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-text-muted">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-text-muted">
           <CategoryLabel category={journal.category} />
           <span aria-hidden>·</span>
           <span>{formatStudyDate(journal.studyDate)} 학습</span>
         </div>
-        <h3 className="mt-2 line-clamp-2 text-[17px] leading-[1.45] font-semibold">
+        <h3 className="mt-2 line-clamp-2 text-card-title font-semibold">
           <Link
             href={`/journal/${journal.id}`}
             className="text-text outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -299,7 +306,7 @@ function ReviewItemCard({
             )}
           </Link>
         </h3>
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-text-muted">
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-caption text-text-muted">
           <ReviewChip review={journal.review} />
           <UnderstandingDots level={journal.understanding.current} />
         </div>
@@ -307,22 +314,22 @@ function ReviewItemCard({
       <Button onClick={onReview} className="h-11 shrink-0 touch-target sm:h-10">
         복습하기
       </Button>
-    </article>
+    </Card>
   );
 }
 
 function DoneItemCard({ item }: { item: DoneReviewItem }) {
   const { session, journal } = item;
   return (
-    <article className="rounded-xl bg-paper p-5 shadow-card sm:p-6">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-text-muted">
+    <Card as="article">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-text-muted">
         <time dateTime={session.reviewedAt} className="tabular-nums">
           {formatReviewedAt(session.reviewedAt)} 복습
         </time>
         <span aria-hidden>·</span>
         <CategoryLabel category={journal.category} />
       </div>
-      <h3 className="mt-2 line-clamp-2 text-[17px] leading-[1.45] font-semibold">
+      <h3 className="mt-2 line-clamp-2 text-card-title font-semibold">
         <Link
           href={`/journal/${journal.id}`}
           className="text-text outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -330,7 +337,7 @@ function DoneItemCard({ item }: { item: DoneReviewItem }) {
           {journal.title || <span className="text-text-muted">제목 없음</span>}
         </Link>
       </h3>
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-text-muted">
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-caption text-text-muted">
         <span className="text-text">
           {session.understandingLevel === null
             ? "이해도 미입력"
@@ -343,11 +350,11 @@ function DoneItemCard({ item }: { item: DoneReviewItem }) {
         </span>
       </div>
       {session.memo ? (
-        <p className="mt-2 truncate text-[13px] text-text-muted">
+        <p className="mt-2 truncate text-caption text-text-muted">
           {session.memo}
         </p>
       ) : null}
-    </article>
+    </Card>
   );
 }
 
@@ -382,7 +389,7 @@ function Pagination({
   return (
     <nav aria-label="페이지" className="flex items-center justify-center gap-1">
       {arrow(page - 1, "이전", <ChevronLeft />)}
-      <span className="px-3 text-[15px] text-text-muted tabular-nums">
+      <span className="px-3 text-body text-text-muted tabular-nums">
         {page} / {totalPages}
       </span>
       {arrow(page + 1, "다음", <ChevronRight />)}
@@ -392,15 +399,15 @@ function Pagination({
 
 function EmptyText({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded-xl bg-surface-soft p-6 text-center text-[15px] text-text-muted">
+    <Notice as="p" className="text-center text-text-muted">
       {children}
-    </p>
+    </Notice>
   );
 }
 
 function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-xl bg-surface-soft p-6">
+    <Notice className="flex flex-col items-start gap-3">
       <p className="text-text">복습 목록을 불러오지 못했어요.</p>
       <button
         type="button"
@@ -409,7 +416,7 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
       >
         다시 시도
       </button>
-    </div>
+    </Notice>
   );
 }
 
@@ -417,7 +424,9 @@ export function ListSkeleton() {
   return (
     <ul aria-busy className="flex flex-col gap-3">
       {[0, 1, 2].map((i) => (
-        <li key={i} className="h-32 animate-pulse rounded-xl bg-surface-soft" />
+        <li key={i}>
+          <Skeleton className="h-32 rounded-xl" />
+        </li>
       ))}
     </ul>
   );

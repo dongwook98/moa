@@ -29,11 +29,11 @@ export function Field({ label, error, hint, ...inputProps }: FieldProps) {
         {...inputProps}
       />
       {error ? (
-        <p id={`${id}-error`} className="text-[13px] text-danger">
+        <p id={`${id}-error`} className="text-caption text-danger">
           {error}
         </p>
       ) : hint ? (
-        <div id={`${id}-hint`} className="text-[13px] text-text-muted">
+        <div id={`${id}-hint`} className="text-caption text-text-muted">
           {hint}
         </div>
       ) : null}
@@ -54,8 +54,8 @@ export function FormAlert({
       role={tone === "danger" ? "alert" : "status"}
       className={
         tone === "danger"
-          ? "rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger"
-          : "rounded-lg bg-success-bg px-4 py-3 text-sm text-success"
+          ? "rounded-lg bg-danger-bg px-4 py-3 text-body text-danger"
+          : "rounded-lg bg-success-bg px-4 py-3 text-body text-success"
       }
     >
       {children}
@@ -93,7 +93,7 @@ export function SubmitButton({
 
 export function Divider({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 text-[13px] text-text-subtle">
+    <div className="flex items-center gap-3 text-caption text-text-subtle">
       <span className="h-px flex-1 bg-border" />
       {children}
       <span className="h-px flex-1 bg-border" />

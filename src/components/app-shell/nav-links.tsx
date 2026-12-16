@@ -64,7 +64,7 @@ export function SidebarNav() {
 /** 경로를 알기 전(Suspense fallback)에는 active 없이 그린다. */
 export function SidebarNavList({ active }: { active: NavKey | null }) {
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex flex-col gap-1">
       {SIDEBAR_ITEMS.map(({ key, href, label, icon: Icon }) => {
         const current = key === active;
         return (
@@ -74,7 +74,7 @@ export function SidebarNavList({ active }: { active: NavKey | null }) {
               title={label}
               aria-current={current ? "page" : undefined}
               className={cn(
-                "flex min-h-11 items-center justify-center gap-3 rounded-md px-3 text-text-muted hover:bg-surface-soft hover:text-text lg:justify-start",
+                "flex min-h-11 items-center justify-center gap-3 rounded-lg px-3 text-text-muted hover:bg-surface-soft hover:text-text lg:justify-start",
                 current &&
                   "bg-selected font-semibold text-text hover:bg-selected",
                 FOCUS_RING,
@@ -105,7 +105,7 @@ export function TabBarNavList({ active }: { active: TabKey | null }) {
           aria-label="새 기록"
           aria-current={active === "new" ? "page" : undefined}
           className={cn(
-            "flex size-[52px] items-center justify-center rounded-[18px] bg-action text-action-fg hover:bg-action-hover",
+            "flex size-[52px] items-center justify-center rounded-xl bg-action text-action-fg hover:bg-action-hover",
             FOCUS_RING,
           )}
         >
@@ -132,7 +132,7 @@ function TabLink({
         href={href}
         aria-current={current ? "page" : undefined}
         className={cn(
-          "flex min-h-11 w-16 flex-col items-center justify-center gap-1 rounded-md py-1 text-[12px] text-text-muted",
+          "flex min-h-11 w-16 flex-col items-center justify-center gap-1 rounded-lg py-1 text-micro text-text-muted",
           current && "font-bold text-text",
           FOCUS_RING,
         )}

@@ -121,7 +121,7 @@ function ScheduleForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle className="text-[17px] font-semibold text-text">
+        <DialogTitle className="text-card-title font-semibold text-text">
           {currentDate ? "복습 일정 변경" : "복습 예약하기"}
         </DialogTitle>
         <DialogDescription>

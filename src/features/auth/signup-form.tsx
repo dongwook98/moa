@@ -97,7 +97,7 @@ export function SignupForm() {
           <OAuthButtons next="/dashboard" />
         </>
       ) : null}
-      <p className="text-center text-sm text-text-muted">
+      <p className="text-center text-body text-text-muted">
         이미 계정이 있나요?{" "}
         <Link
           href="/login"

@@ -25,7 +25,7 @@ export function SaveStatusIndicator({
   onRetry: () => void;
 }) {
   return (
-    <span role="status" className="text-[13px]">
+    <span role="status" className="text-caption">
       {status === "saving" ? (
         <span className="inline-flex items-center gap-1 text-text-muted">
           <LoaderCircle aria-hidden className="size-3.5 animate-spin" />
@@ -136,11 +136,11 @@ export function ConflictDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {copy === "copied" ? (
-          <p role="status" className="text-[13px] text-success">
+          <p role="status" className="text-caption text-success">
             본문을 복사했어요.
           </p>
         ) : copy === "failed" ? (
-          <p role="alert" className="text-[13px] text-danger">
+          <p role="alert" className="text-caption text-danger">
             복사하지 못했어요. 창을 닫고 본문을 직접 선택해 복사해 주세요.
           </p>
         ) : null}

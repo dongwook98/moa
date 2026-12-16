@@ -2,6 +2,8 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/layout/page-container";
+import { PageHeader } from "@/components/layout/page-header";
 import { LogoutButton } from "@/features/auth/logout-button";
 import {
   DashboardSkeleton,
@@ -18,18 +20,13 @@ export const metadata: Metadata = { title: "대시보드" };
 /** SCREENS §3 */
 export default function DashboardPage() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 py-8 sm:py-10">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[24px] leading-[1.35] font-bold sm:text-[28px]">
-          대시보드
-        </h1>
-        {/* 앱 셸(TASK-014)·설정(TASK-012)이 생기기 전까지 로그아웃 입구를 여기에 둔다. */}
-        <LogoutButton />
-      </div>
+    <PageContainer width="wide">
+      {/* 앱 셸(TASK-014)·설정(TASK-012)이 생기기 전까지 로그아웃 입구를 여기에 둔다. */}
+      <PageHeader title="대시보드" actions={<LogoutButton />} />
       <Suspense fallback={<DashboardSkeleton />}>
         <PrefetchedDashboard />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }
 

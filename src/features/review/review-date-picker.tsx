@@ -50,8 +50,10 @@ export function ReviewDatePicker({
   const date = resolveReviewDate(choice, customDate, today);
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm font-semibold text-text">{legend}</legend>
-      <div className="flex flex-wrap gap-1.5">
+      <legend className="mb-2 text-body font-semibold text-text">
+        {legend}
+      </legend>
+      <div className="flex flex-wrap gap-2">
         {REVIEW_PRESETS.map((preset) => (
           <ChoiceChip
             key={preset.key}
@@ -86,10 +88,10 @@ export function ReviewDatePicker({
           aria-invalid={error ? true : undefined}
         />
       ) : null}
-      <p className="text-[13px] text-text-muted">
+      <p className="text-caption text-text-muted">
         {date ? `${formatStudyDate(date)}에 다시 볼게요` : "더 복습하지 않아요"}
       </p>
-      {error ? <p className="text-[13px] text-danger">{error}</p> : null}
+      {error ? <p className="text-caption text-danger">{error}</p> : null}
     </fieldset>
   );
 }
@@ -109,7 +111,7 @@ function ChoiceChip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 items-center rounded-full px-3 text-[13px] touch-target transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex h-9 items-center rounded-full px-3 text-caption touch-target transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected
           ? "bg-selected font-semibold text-text"
           : "bg-surface-soft text-text-muted hover:text-text",

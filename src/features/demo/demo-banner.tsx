@@ -24,7 +24,7 @@ export function DemoBanner() {
   return (
     <div
       role="status"
-      className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-2 bg-selected px-4 pt-2 text-center sm:pt-0 text-[13px] text-text"
+      className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-2 bg-selected px-4 pt-2 text-center sm:pt-0 text-caption text-text"
     >
       <span>테스트 계정으로 둘러보는 중이에요</span>
       <span aria-hidden className="text-text-subtle">

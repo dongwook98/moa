@@ -319,6 +319,23 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 - `/task-done` 스킬에 compact 요청 조건과 그대로 붙여 쓸 `/compact` 명령이 있음
 - CI 대기가 백그라운드 한 번으로 정해져 있고 폴링 루프가 없음
 
+### TASK-022 코드 관례 문서와 기존 코드 정리
+
+이슈 #47. 결정 D73.
+
+- [x] `docs/CONVENTIONS.md` 추가, `CLAUDE.md` 문서 목록·`spec-reviewer` 체크리스트에서 참조
+- [x] 변경 실패를 `onError` + 상태로 (`journal-detail`·`account-dialogs`·`demo-sign-in-button`), 데모 시작 요청을 `features/demo/queries.ts`로
+- [x] 파라미터 파싱을 `params.ts`로 (`review`·`analytics`·`calendar`), 변경 함수·service 이름을 동작 이름으로
+- [x] DTO 타입을 `*-view.ts`로, `DbClient`를 `lib/db`에서 한 번만 정의, `isUniqueViolation` 추가
+- [x] 서버 전용 코드를 `src/server/`로: loader는 `server/loaders`, `assertUuidOr404`·cron 인증은 `server/http`
+- [x] `process.env`를 인프라 모듈로 (`CRON_SECRET`, `NEXT_PUBLIC_OAUTH_ENABLED`)
+- [x] 통합 테스트 `ErrorBody`·`insertJournal`을 `helpers.ts`·`factories.ts`로
+
+완료 기준:
+
+- 이슈의 `rg` 정리 대상 0곳
+- 기존 unit·integration 테스트가 전후로 통과
+
 ## MVP 완료 게이트
 
 - [ ] 가입부터 기록 작성까지 핵심 흐름 동작

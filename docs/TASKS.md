@@ -278,7 +278,7 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 
 ### TASK-018 디자인 하네스: 페이지 폭·타이포·컴포넌트 규칙 강제
 
-#37. 결정 D67~D69.
+#37. 결정 D68·D69·D71.
 
 - [x] 글자 토큰 `text-hero`·`title`·`section`·`card-title`·`body`·`caption`·`micro`·`editor`, 폭 토큰 `narrow`·`default`·`wide`, 라운드 `xs`·`sm`·`lg`·`xl`·`2xl`·`full` (`globals.css`) — `text-card`는 shadcn `--color-card`와 겹쳐 `text-card-title`로 지음
 - [x] `<PageContainer width>`·`<PageHeader>`로 `(app)` 페이지 9곳 교체
@@ -291,6 +291,33 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 
 - 디자인 규칙 테스트가 `pnpm verify`에 포함되고 `src`의 금지 패턴 0곳, `text-[14px]`을 넣으면 실패
 - 주요 화면의 모습이 전후로 크게 달라지지 않음 (모바일·데스크톱 × 라이트·다크 비교)
+
+### TASK-019 화면 확인을 서브에이전트로
+
+이슈 #39.
+
+- [x] `ui-checker` 에이전트 추가 (개발 서버 → 4가지 조합 스크린샷 → 문서 대조 → 서버 종료)
+- [x] `.env` 없는 worktree, 포트 충돌, 늦게 나오는 콘솔 경고 처리
+- [x] `/ui-check` 스킬은 경로·상태만 넘기고 결과를 전함
+- [x] `CLAUDE.md`·`decisions.md`(D67) 반영
+
+완료 기준:
+
+- 메인 대화에서 스크린샷을 찍거나 열지 않고, 4가지 조합 확인은 유지됨
+- 에이전트 지침대로 한 화면을 확인해 스크린샷 4장·콘솔·문서와 다른 점이 보고되고 개발 서버가 정리됨
+
+### TASK-021 /task-done 컨텍스트 줄이기
+
+이슈 #44.
+
+- [x] `/task-done` 0단계: 구현한 세션이면 보존 지침을 붙인 `/compact` 실행 후 재실행을 요청
+- [x] `/task-done` 6단계: CI는 백그라운드로 한 번만 기다림, `sleep` 반복 확인 없음
+- [x] `CLAUDE.md`·`decisions.md`(D70) 반영
+
+완료 기준:
+
+- `/task-done` 스킬에 compact 요청 조건과 그대로 붙여 쓸 `/compact` 명령이 있음
+- CI 대기가 백그라운드 한 번으로 정해져 있고 폴링 루프가 없음
 
 ## MVP 완료 게이트
 

@@ -83,12 +83,16 @@ export default function Home() {
               <p className="text-body text-text-muted">{feature.description}</p>
             </div>
             <div className="overflow-hidden rounded-lg border border-border lg:col-span-3">
-              {/* 테마에 맞는 캡처 1장만 보인다. lazy라 숨긴 쪽은 받지 않는다. */}
+              {/*
+                테마에 맞는 캡처 1장만 보인다. lazy라 숨긴 쪽은 받지 않는다.
+                첫 블록은 데스크톱 첫 화면에 걸려 LCP가 될 수 있어 eager로 받는다.
+              */}
               <Image
                 src={`/landing/${feature.key}-light.webp`}
                 {...SHOT}
                 alt={feature.alt}
                 sizes="(min-width: 1024px) 560px, 100vw"
+                loading={index === 0 ? "eager" : "lazy"}
                 className="h-auto w-full dark:hidden"
               />
               <Image
@@ -96,6 +100,7 @@ export default function Home() {
                 {...SHOT}
                 alt={feature.alt}
                 sizes="(min-width: 1024px) 560px, 100vw"
+                loading={index === 0 ? "eager" : "lazy"}
                 className="hidden h-auto w-full dark:block"
               />
             </div>
@@ -103,9 +108,11 @@ export default function Home() {
         ))}
       </section>
 
-      <section
+      {/* surface-soft 배경이면 secondary 버튼이 묻혀서 paper 카드로 둔다. */}
+      <Card
+        as="section"
         aria-labelledby="cta-title"
-        className="flex flex-col items-center gap-6 rounded-2xl bg-surface-soft px-5 py-12 text-center"
+        className="flex flex-col items-center gap-6 py-12 text-center sm:py-12"
       >
         <div className="flex flex-col gap-2">
           <h2 id="cta-title" className="text-section font-semibold">
@@ -116,7 +123,7 @@ export default function Home() {
           </p>
         </div>
         <LandingCta />
-      </section>
+      </Card>
     </main>
   );
 }

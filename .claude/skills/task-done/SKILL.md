@@ -74,7 +74,7 @@ gh pr create --repo dongwook98/moa --base develop --title "<type>: <한국어 �
 - 스크린샷: `scripts/upload-screenshots.sh task-NNN <png 파일...>`로 `pr-screenshots` 브랜치에 올리고, 출력된 URL을 `<img src="..." width="...">`로 라이트·다크 표에 넣는다 (모바일 260, 데스크톱 420). 로컬 경로만 적고 끝내지 않는다
 - 끝에 Claude Code 생성 표시
 
-PR을 연 뒤 CI가 끝날 때까지 기다려 결과를 확인한다. Bash `run_in_background`로 아래 명령을 한 번만 띄우고 완료 알림을 기다린다. `sleep`으로 반복 확인하지 않는다. 확인할 때마다 컨텍스트 전체를 다시 읽는다.
+PR을 연 뒤 CI가 끝날 때까지 기다려 결과를 확인한다. Bash `run_in_background`로 아래 명령을 한 번만 띄우고 완료 알림을 기다린다. `sleep`으로 반복 확인하지 않는다(확인할 때마다 컨텍스트 전체를 다시 읽기 때문이다).
 
 ```bash
 sleep 15; gh pr checks <PR 번호> --repo dongwook98/moa --watch --fail-fast > /dev/null 2>&1; gh pr checks <PR 번호> --repo dongwook98/moa

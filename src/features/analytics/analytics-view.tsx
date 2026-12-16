@@ -6,6 +6,9 @@ import type { ReactNode } from "react";
 
 import { Mascot } from "@/components/mascot/mascot";
 import { buttonVariants } from "@/components/ui/button";
+import { Card, cardStyles } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatDuration } from "@/features/journal/format";
 import { cn } from "@/lib/utils";
 import type { AnalyticsQuery } from "@/lib/validations/analytics";
@@ -54,7 +57,7 @@ export function AnalyticsView() {
       {isPending ? (
         <AnalyticsBodySkeleton />
       ) : isError ? (
-        <div className="flex flex-col items-start gap-3 rounded-xl bg-surface-soft p-6">
+        <Notice className="flex flex-col items-start gap-3">
           <p className="text-text">분석을 불러오지 못했어요.</p>
           <button
             type="button"
@@ -63,7 +66,7 @@ export function AnalyticsView() {
           >
             다시 시도
           </button>
-        </div>
+        </Notice>
       ) : (
         <div
           aria-busy={isPlaceholderData}
@@ -72,7 +75,7 @@ export function AnalyticsView() {
             isPlaceholderData && "opacity-60",
           )}
         >
-          <p className="text-[13px] text-text-muted">
+          <p className="text-caption text-text-muted">
             {formatRange(data.range)}
           </p>
           {data.totals.count === 0 ? (
@@ -154,9 +157,9 @@ function AnalyticsBody({
         <CategoryBreakdown shares={data.byCategory} />
       </Section>
 
-      <p className="rounded-xl bg-surface-soft p-4 text-[14px] leading-[1.6] text-text">
+      <Notice as="p" className="p-4">
         {summarize(params.preset, data)}
-      </p>
+      </Notice>
     </>
   );
 }
@@ -177,15 +180,14 @@ function StatCard({
   return (
     <section
       className={cn(
-        "flex items-center justify-between gap-3 rounded-xl bg-paper p-4 shadow-card sm:p-5",
+        cardStyles,
+        "flex items-center justify-between gap-3 p-4 sm:p-5",
         className,
       )}
     >
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-[13px] font-normal text-text-muted">{label}</h2>
-        <p className="text-[22px] leading-[1.3] font-bold text-text tabular-nums sm:text-[24px]">
-          {value}
-        </p>
+        <h2 className="text-caption font-normal text-text-muted">{label}</h2>
+        <p className="text-title font-bold text-text tabular-nums">{value}</p>
         {comparison}
       </div>
       {aside}
@@ -206,7 +208,7 @@ function Comparison({
   return (
     <p
       className={cn(
-        "text-[12px] font-semibold tabular-nums",
+        "text-micro font-semibold tabular-nums",
         change.trend === "up" ? "text-success" : "text-text-muted",
       )}
     >
@@ -217,18 +219,16 @@ function Comparison({
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-xl bg-paper p-5 shadow-card sm:p-6">
-      <h2 className="text-[17px] leading-[1.45] font-semibold text-text">
-        {title}
-      </h2>
+    <Card as="section" className="flex flex-col gap-4">
+      <h2 className="text-card-title font-semibold text-text">{title}</h2>
       {children}
-    </section>
+    </Card>
   );
 }
 
 function EmptyPeriod() {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-xl bg-paper p-6 shadow-card">
+    <Card className="flex flex-col items-start gap-3 p-6 sm:p-6">
       <p className="text-text">이 기간에는 기록이 없어요</p>
       <button
         type="button"
@@ -244,21 +244,21 @@ function EmptyPeriod() {
       >
         다른 기간 보기
       </button>
-    </div>
+    </Card>
   );
 }
 
 function AnalyticsBodySkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-hidden>
-      <div className="h-5 w-48 animate-pulse rounded-md bg-surface-soft" />
+      <Skeleton className="h-5 w-48" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="col-span-2 h-24 animate-pulse rounded-xl bg-surface-soft sm:col-span-1" />
-        <div className="h-24 animate-pulse rounded-xl bg-surface-soft" />
-        <div className="h-24 animate-pulse rounded-xl bg-surface-soft" />
+        <Skeleton className="col-span-2 h-24 rounded-xl sm:col-span-1" />
+        <Skeleton className="h-24 rounded-xl" />
+        <Skeleton className="h-24 rounded-xl" />
       </div>
-      <div className="h-64 animate-pulse rounded-xl bg-surface-soft" />
-      <div className="h-40 animate-pulse rounded-xl bg-surface-soft" />
+      <Skeleton className="h-64 rounded-xl" />
+      <Skeleton className="h-40 rounded-xl" />
     </div>
   );
 }
@@ -266,7 +266,7 @@ function AnalyticsBodySkeleton() {
 export function AnalyticsSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <div className="h-[52px] animate-pulse rounded-lg bg-surface-soft" />
+      <Skeleton className="h-[52px]" />
       <AnalyticsBodySkeleton />
     </div>
   );

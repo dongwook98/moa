@@ -18,6 +18,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -75,7 +76,7 @@ export function JournalDetail({ id }: { id: string }) {
             <MoreMenu journal={journal} />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-text-muted">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-caption text-text-muted">
           <Chip>
             <CategoryLabel category={journal.category} />
           </Chip>
@@ -86,7 +87,7 @@ export function JournalDetail({ id }: { id: string }) {
             {formatDuration(journal.durationMinutes)}
           </span>
         </div>
-        <h1 className="text-[24px] leading-[1.35] font-bold break-words sm:text-[28px]">
+        <h1 className="text-title font-bold break-words">
           {journal.title || <span className="text-text-muted">제목 없음</span>}
         </h1>
         <TagList tags={journal.tags} />
@@ -97,7 +98,7 @@ export function JournalDetail({ id }: { id: string }) {
         <ReviewCard journal={journal} />
       </div>
 
-      <section aria-label="본문" className="max-w-[680px]">
+      <section aria-label="본문" className="max-w-narrow">
         <DocumentView content={journal.content} />
       </section>
     </article>
@@ -112,9 +113,9 @@ function levelText(level: number | null) {
 function UnderstandingCard({ journal }: { journal: Journal }) {
   const { initial, current } = journal.understanding;
   return (
-    <section className="rounded-xl bg-paper p-5 shadow-card sm:p-6">
-      <h2 className="text-[13px] text-text-muted">이해도</h2>
-      <p className="mt-2 text-[15px] text-text">
+    <Card as="section">
+      <h2 className="text-caption text-text-muted">이해도</h2>
+      <p className="mt-2 text-body text-text">
         처음 {levelText(initial)}
         {journal.reviewSessions.length > 0 ? (
           <>
@@ -123,7 +124,7 @@ function UnderstandingCard({ journal }: { journal: Journal }) {
           </>
         ) : null}
       </p>
-    </section>
+    </Card>
   );
 }
 
@@ -131,9 +132,9 @@ function ReviewCard({ journal }: { journal: Journal }) {
   const [reviewing, setReviewing] = useState(false);
   const [scheduling, setScheduling] = useState(false);
   return (
-    <section className="rounded-xl bg-paper p-5 shadow-card sm:p-6">
-      <h2 className="text-[13px] text-text-muted">복습</h2>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-[15px] text-text">
+    <Card as="section">
+      <h2 className="text-caption text-text-muted">복습</h2>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-body text-text">
         {journal.review ? (
           <>
             다음 복습 {formatStudyDate(journal.review.nextReviewDate)}
@@ -171,7 +172,7 @@ function ReviewCard({ journal }: { journal: Journal }) {
         onOpenChange={setScheduling}
       />
       {journal.reviewSessions.length > 0 ? (
-        <ul className="mt-4 flex flex-col gap-2 border-t border-border pt-4 text-[13px]">
+        <ul className="mt-4 flex flex-col gap-2 border-t border-border pt-4 text-caption">
           {journal.reviewSessions.map((session) => (
             <li key={session.id} className="flex gap-3">
               <span className="shrink-0 text-text-muted tabular-nums">
@@ -187,7 +188,7 @@ function ReviewCard({ journal }: { journal: Journal }) {
           ))}
         </ul>
       ) : null}
-    </section>
+    </Card>
   );
 }
 
@@ -261,7 +262,7 @@ function DeleteDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {mutation.isError ? (
-          <p role="alert" className="text-[13px] text-danger">
+          <p role="alert" className="text-caption text-danger">
             삭제하지 못했어요. 잠시 후 다시 시도해 주세요.
           </p>
         ) : null}
@@ -295,10 +296,10 @@ function FirstJournalCelebration() {
     >
       <Mascot expression="celebrating" size="sm" />
       <div className="flex-1">
-        <p className="text-[17px] font-semibold text-text">
+        <p className="text-card-title font-semibold text-text">
           첫 기록을 모았어요!
         </p>
-        <p className="text-[15px] text-text-muted">
+        <p className="text-body text-text-muted">
           작은 배움이 쌓이면 큰 성장이 돼요. 정해 둔 날에 다시 만나요.
         </p>
       </div>

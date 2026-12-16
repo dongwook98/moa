@@ -2,6 +2,8 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/layout/page-container";
+import { Skeleton } from "@/components/ui/skeleton";
 import { JournalDetail } from "@/features/journal/journal-detail";
 import { journalKeys } from "@/features/journal/queries";
 import { loadJournalOr404 } from "@/features/journal/server";
@@ -15,11 +17,11 @@ export default function JournalDetailPage({
   params,
 }: PageProps<"/journal/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col px-5 py-6 sm:py-8">
+    <PageContainer>
       <Suspense fallback={<DetailSkeleton />}>
         <PrefetchedJournalDetail params={params} />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }
 
@@ -42,13 +44,13 @@ async function PrefetchedJournalDetail({
 function DetailSkeleton() {
   return (
     <div aria-busy className="flex flex-col gap-6">
-      <div className="h-11 w-24 animate-pulse rounded-lg bg-surface-soft" />
-      <div className="h-9 w-2/3 animate-pulse rounded-lg bg-surface-soft" />
+      <Skeleton className="h-11 w-24" />
+      <Skeleton className="h-9 w-2/3" />
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="h-28 animate-pulse rounded-xl bg-surface-soft" />
-        <div className="h-28 animate-pulse rounded-xl bg-surface-soft" />
+        <Skeleton className="h-28 rounded-xl" />
+        <Skeleton className="h-28 rounded-xl" />
       </div>
-      <div className="h-40 animate-pulse rounded-xl bg-surface-soft" />
+      <Skeleton className="h-40 rounded-xl" />
     </div>
   );
 }

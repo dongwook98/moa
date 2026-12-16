@@ -17,7 +17,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       type="button"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       className={cn(
-        "flex size-11 items-center justify-center rounded-md bg-surface-soft text-text hover:bg-selected",
+        "flex size-11 items-center justify-center rounded-lg bg-surface-soft text-text hover:bg-selected",
         className,
       )}
     >

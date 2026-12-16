@@ -2,6 +2,9 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/layout/page-container";
+import { PageHeader } from "@/components/layout/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import { MonthCalendar } from "@/features/calendar/month-calendar";
 import { parseCalendarParams } from "@/features/calendar/params";
 import { calendarKeys } from "@/features/calendar/queries";
@@ -16,17 +19,12 @@ export const metadata: Metadata = { title: "캘린더" };
 /** SCREENS §7. 기록 탭 안의 캘린더 보기(D32). */
 export default function CalendarPage({ searchParams }: PageProps<"/calendar">) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 py-8 sm:py-10">
-      <div className="flex items-center gap-3">
-        <h1 className="text-[24px] leading-[1.35] font-bold sm:text-[28px]">
-          기록
-        </h1>
-        <ViewSwitch current="calendar" />
-      </div>
+    <PageContainer width="wide">
+      <PageHeader title="기록" beside={<ViewSwitch current="calendar" />} />
       <Suspense fallback={<CalendarSkeleton />}>
         <PrefetchedCalendar searchParams={searchParams} />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }
 
@@ -59,8 +57,8 @@ function CalendarSkeleton() {
       aria-busy
       className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_340px]"
     >
-      <div className="h-[26rem] animate-pulse rounded-xl bg-surface-soft lg:h-[36rem]" />
-      <div className="h-32 animate-pulse rounded-xl bg-surface-soft" />
+      <Skeleton className="h-[26rem] rounded-xl lg:h-[36rem]" />
+      <Skeleton className="h-32 rounded-xl" />
     </div>
   );
 }

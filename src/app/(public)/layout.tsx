@@ -9,9 +9,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       <aside className="hidden flex-1 flex-col items-center justify-center gap-6 rounded-2xl bg-surface-soft p-12 text-center lg:flex">
         <Mascot size="lg" preload />
         <div className="flex flex-col gap-2">
-          <p className="text-[21px] leading-[1.4] font-semibold">
-            오늘도 만나서 반가워요!
-          </p>
+          <p className="text-section font-semibold">오늘도 만나서 반가워요!</p>
           <p className="text-text-muted">작은 배움 하나를 함께 모아볼까요?</p>
         </div>
       </aside>
@@ -22,7 +20,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           </div>
           <Link
             href="/"
-            className="self-center text-[17px] font-bold tracking-tight lg:self-start"
+            className="self-center text-card-title font-bold tracking-tight lg:self-start"
           >
             moa
           </Link>

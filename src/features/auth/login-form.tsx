@@ -76,7 +76,7 @@ export function LoginForm() {
         />
         <SubmitButton pending={pending}>로그인</SubmitButton>
       </form>
-      <div className="flex justify-between text-sm">
+      <div className="flex justify-between text-body">
         <Link
           href="/reset-password"
           className="text-text-muted underline-offset-4 hover:underline"

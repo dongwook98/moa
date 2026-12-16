@@ -15,8 +15,10 @@ import {
 
 import { FormAlert } from "@/components/form/form-parts";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ApiClientError } from "@/lib/api/client";
 import { APP_TIMEZONE, todayInTimeZone, type ISODate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -65,12 +67,7 @@ const JournalEditor = dynamic(
   () => import("./editor/journal-editor").then((mod) => mod.JournalEditor),
   {
     ssr: false,
-    loading: () => (
-      <div
-        aria-busy
-        className="min-h-80 animate-pulse rounded-lg bg-surface-soft"
-      />
-    ),
+    loading: () => <Skeleton aria-busy className="min-h-80" />,
   },
 );
 
@@ -401,7 +398,7 @@ export function JournalForm({
       ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:grid-rows-[auto_1fr] lg:gap-x-10">
-        <div className="flex max-w-[680px] flex-col gap-2 lg:col-start-1 lg:row-start-1">
+        <div className="flex max-w-narrow flex-col gap-2 lg:col-start-1 lg:row-start-1">
           <Label htmlFor={`${ids}-title`}>제목</Label>
           <Input
             id={`${ids}-title`}
@@ -416,14 +413,15 @@ export function JournalForm({
             placeholder="오늘 배운 것"
             maxLength={200}
             aria-invalid={errors.title ? true : undefined}
-            className="h-14 text-[21px] font-semibold"
+            className="h-14 text-section font-semibold"
           />
           <FieldError message={errors.title} />
         </div>
 
-        <aside
+        <Card
+          as="aside"
           aria-label="세부 정보"
-          className="flex flex-col gap-6 rounded-xl bg-paper p-5 shadow-card lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start lg:p-6"
+          className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
         >
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${ids}-date`}>학습일</Label>
@@ -438,10 +436,10 @@ export function JournalForm({
           </div>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-semibold text-text">
+            <legend className="mb-2 text-body font-semibold text-text">
               학습 시간
             </legend>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {QUICK_DURATIONS.map((value) => (
                 <ChoiceChip
                   key={value}
@@ -455,7 +453,7 @@ export function JournalForm({
                 </ChoiceChip>
               ))}
             </div>
-            <div className="flex items-center gap-2 text-[15px] text-text">
+            <div className="flex items-center gap-2 text-body text-text">
               <Input
                 aria-label="시간"
                 inputMode="numeric"
@@ -479,7 +477,7 @@ export function JournalForm({
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-semibold text-text">
+            <legend className="mb-2 text-body font-semibold text-text">
               이해도{" "}
               <span className="font-normal text-text-muted">
                 ({isEdit ? "작성 당시" : "지금"})
@@ -490,7 +488,7 @@ export function JournalForm({
                 <label
                   key={value}
                   className={cn(
-                    "flex h-10 cursor-pointer items-center justify-center rounded-sm touch-target text-[15px] text-text-muted tabular-nums transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                    "flex h-10 cursor-pointer items-center justify-center rounded-sm touch-target text-body text-text-muted tabular-nums transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
                     level === value &&
                       "bg-paper font-semibold text-text shadow-card",
                   )}
@@ -508,7 +506,7 @@ export function JournalForm({
                 </label>
               ))}
             </div>
-            <div className="flex items-center justify-between text-[13px]">
+            <div className="flex items-center justify-between text-caption">
               <span className="text-text-muted">
                 {level === null ? "선택 안 함" : UNDERSTANDING_LABELS[level]}
               </span>
@@ -527,11 +525,11 @@ export function JournalForm({
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${ids}-tags`}>태그</Label>
             {tags.length > 0 ? (
-              <ul className="flex flex-wrap gap-1.5">
+              <ul className="flex flex-wrap gap-2">
                 {tags.map((tag) => (
                   <li
                     key={tag}
-                    className="inline-flex h-7 items-center gap-1 rounded-full bg-surface-soft pr-1 pl-2.5 text-[13px] text-text"
+                    className="inline-flex h-7 items-center gap-1 rounded-full bg-surface-soft pr-1 pl-3 text-caption text-text"
                   >
                     #{tag}
                     <button
@@ -557,7 +555,7 @@ export function JournalForm({
               aria-invalid={errors.tagNames ? true : undefined}
               aria-describedby={`${ids}-tags-hint`}
             />
-            <p id={`${ids}-tags-hint`} className="text-[13px] text-text-muted">
+            <p id={`${ids}-tags-hint`} className="text-caption text-text-muted">
               {tags.length}/{MAX_TAGS}
             </p>
             <FieldError message={errors.tagNames} />
@@ -565,10 +563,10 @@ export function JournalForm({
 
           {isEdit ? null : (
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-sm font-semibold text-text">
+              <legend className="mb-2 text-body font-semibold text-text">
                 복습
               </legend>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {REVIEW_PRESETS.map((preset) => (
                   <ChoiceChip
                     key={preset.key}
@@ -601,7 +599,7 @@ export function JournalForm({
                   aria-invalid={errors.review ? true : undefined}
                 />
               ) : null}
-              <p className="text-[13px] text-text-muted">
+              <p className="text-caption text-text-muted">
                 {reviewDate
                   ? `${formatStudyDate(reviewDate)}에 다시 볼게요`
                   : "복습 일정 없이 저장해요"}
@@ -609,9 +607,9 @@ export function JournalForm({
               <FieldError message={errors.review} />
             </fieldset>
           )}
-        </aside>
+        </Card>
 
-        <div className="flex max-w-[680px] flex-col gap-2 lg:col-start-1 lg:row-start-2">
+        <div className="flex max-w-narrow flex-col gap-2 lg:col-start-1 lg:row-start-2">
           <Label id={`${ids}-body`} onClick={() => editorRef.current?.focus()}>
             본문
           </Label>
@@ -644,7 +642,7 @@ function hasTag(tags: string[], name: string) {
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
-  return <p className="text-[13px] text-danger">{message}</p>;
+  return <p className="text-caption text-danger">{message}</p>;
 }
 
 function ChoiceChip({
@@ -662,7 +660,7 @@ function ChoiceChip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 items-center rounded-full px-3 text-[13px] touch-target transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex h-9 items-center rounded-full px-3 text-caption touch-target transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected
           ? "bg-selected font-semibold text-text"
           : "bg-surface-soft text-text-muted hover:text-text",

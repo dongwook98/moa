@@ -21,7 +21,7 @@ export function CategoryBreakdown({ shares }: { shares: CategoryShare[] }) {
                 `${share.category?.name ?? "미분류"} ${formatRatio(share.ratio)}`,
             )
             .join(", ")}
-          className="flex h-3.5 gap-0.5 overflow-hidden rounded-full"
+          className="flex h-3.5 gap-1 overflow-hidden rounded-full"
         >
           {withMinutes.map((share) => (
             <div
@@ -32,7 +32,7 @@ export function CategoryBreakdown({ shares }: { shares: CategoryShare[] }) {
           ))}
         </div>
       )}
-      <ul className="flex flex-col gap-2.5 text-[14px]">
+      <ul className="flex flex-col gap-3 text-body">
         {shares.map((share) => (
           <li
             key={share.category?.id ?? "none"}

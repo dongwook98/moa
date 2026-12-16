@@ -11,6 +11,8 @@ import { toast } from "sonner";
 
 import { Field, SubmitButton } from "@/components/form/form-parts";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { ApiClientError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
@@ -61,25 +63,22 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section
-      aria-label={title}
-      className="flex flex-col gap-4 rounded-xl bg-paper p-5 shadow-card sm:p-6"
-    >
+    <Card as="section" aria-label={title} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h2
           className={cn(
-            "text-[17px] leading-[1.45] font-semibold",
+            "text-card-title font-semibold",
             tone === "danger" ? "text-danger" : "text-text",
           )}
         >
           {title}
         </h2>
         {description ? (
-          <p className="text-[13px] text-text-muted">{description}</p>
+          <p className="text-caption text-text-muted">{description}</p>
         ) : null}
       </div>
       {children}
-    </section>
+    </Card>
   );
 }
 
@@ -138,7 +137,7 @@ function ProfileSection({ me }: { me: Me }) {
         <SubmitButton
           pending={mutation.isPending}
           disabled={unchanged}
-          className="sm:mt-[23px]"
+          className="sm:mt-6"
         >
           저장
         </SubmitButton>
@@ -163,13 +162,13 @@ function AccountSection({
 
   return (
     <Section title="계정" description={me.isDemo ? DEMO_NOTICE : undefined}>
-      <dl className="flex flex-col gap-4 text-[15px]">
+      <dl className="flex flex-col gap-4 text-body">
         <div className="flex flex-col gap-1">
-          <dt className="text-[13px] text-text-muted">이메일</dt>
+          <dt className="text-caption text-text-muted">이메일</dt>
           <dd className="break-all text-text">{me.email}</dd>
         </div>
         <div className="flex flex-col gap-2">
-          <dt className="text-[13px] text-text-muted">연결된 계정</dt>
+          <dt className="text-caption text-text-muted">연결된 계정</dt>
           {PROVIDERS.map((provider) => {
             const linked = linkedProviders.includes(provider.id);
             return (
@@ -180,7 +179,7 @@ function AccountSection({
                 <span className="text-text">{provider.label}</span>
                 <span
                   className={cn(
-                    "rounded-full px-3 py-1 text-[13px]",
+                    "rounded-full px-3 py-1 text-caption",
                     linked
                       ? "bg-success-bg text-success"
                       : "bg-surface-soft text-text-muted",
@@ -245,7 +244,7 @@ function ThemeSection() {
             aria-pressed={active === option.value}
             onClick={() => setTheme(option.value)}
             className={cn(
-              "min-h-11 rounded-[10px] px-1 text-[13px] text-text-muted transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "min-h-11 rounded-sm px-1 text-caption text-text-muted transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active === option.value &&
                 "bg-paper font-semibold text-text shadow-card",
             )}
@@ -294,11 +293,7 @@ export function SettingsSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-hidden>
       {[120, 200, 100, 88].map((height) => (
-        <div
-          key={height}
-          className="animate-pulse rounded-xl bg-surface-soft"
-          style={{ height }}
-        />
+        <Skeleton key={height} className="rounded-xl" style={{ height }} />
       ))}
     </div>
   );

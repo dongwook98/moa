@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
+import { cardStyles } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { daysBetween, isISODate } from "@/lib/dates";
@@ -51,7 +52,7 @@ export function PeriodPicker({ params, range, onChange }: PeriodPickerProps) {
               onChange({ preset: option.value });
             }}
             className={cn(
-              "min-h-11 rounded-[10px] px-1 text-[13px] text-text-muted transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "min-h-11 rounded-sm px-1 text-caption text-text-muted transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active === option.value &&
                 "bg-paper font-semibold text-text shadow-card",
             )}
@@ -103,7 +104,7 @@ function CustomRangeForm({
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="flex flex-col gap-2 rounded-xl bg-paper p-4 shadow-card"
+      className={cn(cardStyles, "flex flex-col gap-2 p-4 sm:p-4")}
     >
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex min-w-36 flex-1 flex-col gap-2">
@@ -136,7 +137,7 @@ function CustomRangeForm({
         <p
           id="analytics-range-error"
           role="alert"
-          className="text-[13px] text-danger"
+          className="text-caption text-danger"
         >
           {error}
         </p>

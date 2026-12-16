@@ -6,6 +6,9 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Mascot } from "@/components/mascot/mascot";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { JournalListQuery } from "@/lib/validations/journal";
 import type { JournalSummary } from "@/server/services/journal-view";
@@ -80,7 +83,7 @@ function JournalResults({
   if (isPending) return <JournalListSkeleton />;
   if (isError) {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-xl bg-surface-soft p-6">
+      <Notice className="flex flex-col items-start gap-3">
         <p className="text-text">기록을 불러오지 못했어요.</p>
         <button
           type="button"
@@ -89,7 +92,7 @@ function JournalResults({
         >
           다시 시도
         </button>
-      </div>
+      </Notice>
     );
   }
 
@@ -109,7 +112,7 @@ function JournalResults({
       )}
     >
       {data.items.length === 0 ? (
-        <p className="rounded-xl bg-surface-soft p-6 text-text-muted">
+        <Notice as="p" className="text-text-muted">
           이 페이지에는 기록이 없어요.{" "}
           <Link
             href={listHref({ ...params, page: 1 })}
@@ -117,7 +120,7 @@ function JournalResults({
           >
             첫 페이지로
           </Link>
-        </p>
+        </Notice>
       ) : (
         <ul className="flex flex-col gap-3">
           {data.items.map((journal) => (
@@ -176,7 +179,7 @@ function Pagination({
   return (
     <nav aria-label="페이지" className="flex items-center justify-center gap-1">
       {arrow(prev, "이전", <ChevronLeft />)}
-      <span className="px-3 text-[15px] text-text-muted tabular-nums sm:hidden">
+      <span className="px-3 text-body text-text-muted tabular-nums sm:hidden">
         {page} / {totalPages}
       </span>
       <ol className="hidden items-center gap-1 sm:flex">
@@ -204,36 +207,34 @@ function Pagination({
 /** 필터 결과가 없을 때. 모아 없이 문구 + 필터 초기화(SCREENS §4) */
 function NoMatchingJournals({ onClear }: { onClear: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl bg-surface-soft px-6 py-12 text-center">
-      <p className="text-[15px] text-text">조건에 맞는 기록이 없어요</p>
-      <button
-        type="button"
-        onClick={onClear}
-        className={buttonVariants({ variant: "outline" })}
-      >
-        필터 초기화
-      </button>
-    </div>
+    <EmptyState
+      title="조건에 맞는 기록이 없어요"
+      action={
+        <button
+          type="button"
+          onClick={onClear}
+          className={buttonVariants({ variant: "outline" })}
+        >
+          필터 초기화
+        </button>
+      }
+    />
   );
 }
 
 /** 기록이 하나도 없을 때. 모아(공부하기) + 첫 기록 쓰기(DESIGN §6.1) */
 function EmptyJournals() {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl bg-surface-soft px-6 py-12 text-center">
-      <Mascot expression="studying" size="lg" preload />
-      <div className="flex flex-col gap-1">
-        <p className="text-[17px] font-semibold text-text">
-          아직 모은 기록이 없어요
-        </p>
-        <p className="text-[15px] text-text-muted">
-          오늘 배운 것 하나부터 함께 모아 볼까요?
-        </p>
-      </div>
-      <Link href="/journal/new" className={buttonVariants()}>
-        첫 기록 쓰기
-      </Link>
-    </div>
+    <EmptyState
+      mascot={<Mascot expression="studying" size="lg" preload />}
+      title="아직 모은 기록이 없어요"
+      description="오늘 배운 것 하나부터 함께 모아 볼까요?"
+      action={
+        <Link href="/journal/new" className={buttonVariants()}>
+          첫 기록 쓰기
+        </Link>
+      }
+    />
   );
 }
 
@@ -241,7 +242,9 @@ export function JournalListSkeleton() {
   return (
     <ul aria-busy className="flex flex-col gap-3">
       {[0, 1, 2].map((i) => (
-        <li key={i} className="h-32 animate-pulse rounded-xl bg-surface-soft" />
+        <li key={i}>
+          <Skeleton className="h-32 rounded-xl" />
+        </li>
       ))}
     </ul>
   );

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 
+import { PageContainer } from "@/components/layout/page-container";
+import { Skeleton } from "@/components/ui/skeleton";
 import { JournalForm } from "@/features/journal/journal-form";
 import { loadJournalOr404 } from "@/features/journal/server";
 import { requireUser } from "@/lib/auth/session";
@@ -15,22 +17,15 @@ export default function EditJournalPage({
 }: PageProps<"/journal/[id]/edit">) {
   return (
     // data-editor: 앱 셸이 하단 탭 바를 숨긴다(DESIGN §8).
-    <main
-      data-editor
-      className="mx-auto flex w-full max-w-5xl flex-col px-5 pb-10"
-    >
+    // 에디터는 맨 위에 고정 바가 붙어 위쪽 여백을 두지 않는다.
+    <PageContainer data-editor width="wide" className="pt-0 pb-10 sm:pt-0">
       <h1 className="sr-only">기록 수정</h1>
       <Suspense
-        fallback={
-          <div
-            aria-busy
-            className="mt-20 h-96 animate-pulse rounded-xl bg-surface-soft"
-          />
-        }
+        fallback={<Skeleton aria-busy className="mt-20 h-96 rounded-xl" />}
       >
         <EditForm params={params} />
       </Suspense>
-    </main>
+    </PageContainer>
   );
 }
 

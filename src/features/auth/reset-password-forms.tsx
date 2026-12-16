@@ -166,7 +166,7 @@ function BackToLogin() {
   return (
     <Link
       href="/login"
-      className="text-center text-sm text-text-muted underline-offset-4 hover:underline"
+      className="text-center text-body text-text-muted underline-offset-4 hover:underline"
     >
       로그인으로 돌아가기
     </Link>

@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiClientError } from "@/lib/api/client";
 import { APP_TIMEZONE, todayInTimeZone } from "@/lib/dates";
@@ -93,7 +94,7 @@ export function ReviewSheet({
       <DialogContent
         className={cn(
           "top-0 left-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0",
-          "sm:top-1/2 sm:left-1/2 sm:h-[min(88dvh,860px)] sm:max-w-3xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl",
+          "sm:top-1/2 sm:left-1/2 sm:h-[min(88dvh,860px)] sm:max-w-default sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl",
         )}
       >
         {currentId === null ? null : result ? (
@@ -174,12 +175,12 @@ function ReviewRun({
   return (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-6 pb-6 sm:px-8 sm:pt-8">
-        <div className="mx-auto flex max-w-[680px] flex-col gap-4">
+        <div className="mx-auto flex max-w-narrow flex-col gap-4">
           <div className="flex flex-col gap-2 pr-10">
-            <DialogDescription className="text-[13px] text-text-muted">
+            <DialogDescription className="text-caption text-text-muted">
               복습하기
             </DialogDescription>
-            <DialogTitle className="text-[21px] leading-[1.4] font-bold break-words text-text">
+            <DialogTitle className="text-section font-bold break-words text-text">
               {journal ? (
                 journal.title || (
                   <span className="text-text-muted">제목 없음</span>
@@ -189,7 +190,7 @@ function ReviewRun({
               )}
             </DialogTitle>
             {journal ? (
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-text-muted">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-text-muted">
                 <CategoryLabel category={journal.category} />
                 <span>{formatStudyDate(journal.studyDate)} 학습</span>
               </p>
@@ -201,9 +202,9 @@ function ReviewRun({
             <p className="text-text-muted">기록을 불러오지 못했어요.</p>
           ) : (
             <div aria-busy className="flex flex-col gap-3">
-              <div className="h-5 w-full animate-pulse rounded bg-surface-soft" />
-              <div className="h-5 w-5/6 animate-pulse rounded bg-surface-soft" />
-              <div className="h-5 w-2/3 animate-pulse rounded bg-surface-soft" />
+              <Skeleton className="h-5 w-full rounded-xs" />
+              <Skeleton className="h-5 w-5/6 rounded-xs" />
+              <Skeleton className="h-5 w-2/3 rounded-xs" />
             </div>
           )}
         </div>
@@ -215,11 +216,11 @@ function ReviewRun({
         aria-label="복습 결과"
         className="max-h-[60dvh] shrink-0 overflow-y-auto border-t border-border bg-paper px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:max-h-none sm:px-8"
       >
-        <div className="mx-auto flex max-w-[680px] flex-col gap-5">
+        <div className="mx-auto flex max-w-narrow flex-col gap-5">
           {formError ? (
             <p
               role="alert"
-              className="rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger"
+              className="rounded-lg bg-danger-bg px-4 py-3 text-body text-danger"
             >
               {formError}
             </p>
@@ -243,10 +244,10 @@ function ReviewRun({
               maxLength={MAX_MEMO}
               placeholder="다시 보니 헷갈린 점, 새로 알게 된 점"
               aria-invalid={errors.memo ? true : undefined}
-              className="min-h-16 rounded-lg bg-canvas px-3 py-2 text-[15px]"
+              className="min-h-16 rounded-lg bg-canvas px-3 py-2 text-body"
             />
             {errors.memo ? (
-              <p className="text-[13px] text-danger">{errors.memo}</p>
+              <p className="text-caption text-danger">{errors.memo}</p>
             ) : null}
           </div>
 
@@ -297,7 +298,7 @@ function UnderstandingSegment({
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm font-semibold text-text">
+      <legend className="mb-2 text-body font-semibold text-text">
         지금 이해도
       </legend>
       <div className="grid grid-cols-5 gap-1 rounded-lg bg-surface-soft p-1">
@@ -305,7 +306,7 @@ function UnderstandingSegment({
           <label
             key={value}
             className={cn(
-              "flex h-10 cursor-pointer items-center justify-center rounded-sm touch-target text-[15px] text-text-muted tabular-nums transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
+              "flex h-10 cursor-pointer items-center justify-center rounded-sm touch-target text-body text-text-muted tabular-nums transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
               level === value && "bg-paper font-semibold text-text shadow-card",
             )}
           >
@@ -322,7 +323,7 @@ function UnderstandingSegment({
           </label>
         ))}
       </div>
-      <div className="flex items-center justify-between text-[13px]">
+      <div className="flex items-center justify-between text-caption">
         <span className="text-text-muted">
           {level === null ? "선택 안 함" : UNDERSTANDING_LABELS[level]}
         </span>
@@ -336,7 +337,7 @@ function UnderstandingSegment({
           </button>
         ) : null}
       </div>
-      {error ? <p className="text-[13px] text-danger">{error}</p> : null}
+      {error ? <p className="text-caption text-danger">{error}</p> : null}
     </fieldset>
   );
 }
@@ -360,10 +361,10 @@ function ReviewDone({
     >
       {isFirstReview ? <Mascot expression="celebrating" size="lg" /> : null}
       <div className="flex flex-col gap-1">
-        <DialogTitle className="text-[21px] font-bold text-text">
+        <DialogTitle className="text-section font-bold text-text">
           {isFirstReview ? "첫 복습을 마쳤어요!" : "다음 기록도 볼까요?"}
         </DialogTitle>
-        <DialogDescription className="text-[15px] text-text-muted">
+        <DialogDescription className="text-body text-text-muted">
           {hasNext
             ? "오늘 복습할 기록이 더 있어요."
             : "다시 보면 더 오래 기억에 남아요."}

@@ -3,15 +3,12 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { authClient } from "@/lib/auth/client";
+import { authClient, OAUTH_ENABLED } from "@/lib/auth/client";
 
 const PROVIDERS = [
   { id: "google", label: "Google로 계속하기" },
   { id: "github", label: "GitHub로 계속하기" },
 ] as const;
-
-/** 프리뷰 배포처럼 OAuth를 쓰지 않는 환경에서는 숨긴다(D25). */
-export const OAUTH_ENABLED = process.env.NEXT_PUBLIC_OAUTH_ENABLED === "true";
 
 export function OAuthButtons({ next }: { next: string }) {
   const [pending, setPending] = useState<string | null>(null);

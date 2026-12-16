@@ -32,7 +32,7 @@ export function fetchReviews<T extends ReviewTab>(tab: T, page: number) {
   return apiFetch<ReviewListData[T]>(`/api/reviews?${params}`);
 }
 
-export function putReviewSchedule(journalId: string, nextReviewDate: ISODate) {
+export function setReviewSchedule(journalId: string, nextReviewDate: ISODate) {
   return apiFetch<{ nextReviewDate: ISODate }>(
     `/api/journals/${journalId}/review-schedule`,
     { method: "PUT", body: { nextReviewDate } },

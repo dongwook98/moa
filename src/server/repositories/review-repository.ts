@@ -1,14 +1,13 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { db } from "@/lib/db";
+import { db, type DbClient } from "@/lib/db";
 import { PAGE_SIZE } from "@/lib/pagination";
 
 import { journalSummarySelect } from "./journal-repository";
 
 /**
  * repository 규칙(CLAUDE.md "소유권"): 모든 함수는 userId를 필수 인자로 받고
- * 모든 쿼리 조건에 넣는다. 트랜잭션 안에서 부를 때는 client로 tx를 넘긴다.
+ * 모든 쿼리 조건에 넣는다. 트랜잭션 안에서 부를 때는 마지막 인자 client(DbClient)로 tx를 넘긴다.
  */
-type Client = Prisma.TransactionClient | typeof db;
 
 /** 예정일 오름차순, 같은 날은 학습일·생성 순으로 고정한다. */
 const dueOrder: Prisma.JournalOrderByWithRelationInput[] = [
@@ -108,7 +107,7 @@ export async function findSessionPage(userId: string, page: number) {
 export async function journalBelongsTo(
   userId: string,
   journalId: string,
-  client: Client = db,
+  client: DbClient = db,
 ) {
   const journal = await client.journal.findFirst({
     where: { id: journalId, userId, deletedAt: null },
@@ -122,7 +121,7 @@ export async function upsertReviewSchedule(
   userId: string,
   journalId: string,
   nextReviewDate: Date,
-  client: Client = db,
+  client: DbClient = db,
 ) {
   await client.reviewSchedule.upsert({
     where: { journalId, userId },
@@ -134,12 +133,12 @@ export async function upsertReviewSchedule(
 export async function deleteReviewSchedule(
   userId: string,
   journalId: string,
-  client: Client = db,
+  client: DbClient = db,
 ) {
   await client.reviewSchedule.deleteMany({ where: { journalId, userId } });
 }
 
-export function countReviewSessions(userId: string, client: Client = db) {
+export function countReviewSessions(userId: string, client: DbClient = db) {
   return client.reviewSession.count({
     where: { userId, journal: { deletedAt: null } },
   });
@@ -154,7 +153,7 @@ export function insertReviewSession(
     memo: string | null;
     nextReviewDate: Date | null;
   },
-  client: Client,
+  client: DbClient,
 ) {
   return client.reviewSession.create({
     data: { userId, journalId, ...data },

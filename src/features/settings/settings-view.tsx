@@ -18,7 +18,7 @@ import { LogoutButton } from "@/features/auth/logout-button";
 import { ApiClientError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { NAME_MAX_LENGTH, nameInputSchema } from "@/lib/validations/me";
-import type { Me } from "@/server/services/me-service";
+import type { Me } from "@/server/services/me-view";
 
 import { ChangePasswordDialog, DeleteAccountDialog } from "./account-dialogs";
 import { fetchMe, meKeys, patchMe } from "./queries";

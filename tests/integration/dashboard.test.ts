@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as dashboardRoute } from "@/app/api/dashboard/route";
 import { db } from "@/lib/db";
 import { isoDateToDbDate, type ISODate } from "@/lib/dates";
-import type { Dashboard } from "@/server/services/dashboard-service";
+import type { Dashboard } from "@/server/services/dashboard-view";
 
 import {
   apiRequest,

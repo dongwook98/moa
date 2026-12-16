@@ -7,9 +7,16 @@ import { useRouter } from "next/navigation";
 import { FormAlert } from "@/components/form/form-parts";
 import { Button } from "@/components/ui/button";
 import { apiFetch, ApiClientError } from "@/lib/api/client";
+import { cn } from "@/lib/utils";
 
-/** 로그인 화면 맨 위의 [테스트 계정으로 체험](SCREENS.md §2). 누르면 바로 테스트 계정으로 들어간다. */
-export function DemoSignInButton({ next }: { next: string }) {
+/** [테스트 계정으로 체험](SCREENS.md §1·§2). 누르면 바로 테스트 계정으로 들어간다. */
+export function DemoSignInButton({
+  next,
+  className,
+}: {
+  next: string;
+  className?: string;
+}) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const signIn = useMutation({
@@ -25,7 +32,7 @@ export function DemoSignInButton({ next }: { next: string }) {
   const pending = signIn.isPending || signIn.isSuccess;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={cn("flex flex-col gap-3", className)}>
       {signIn.error ? (
         <FormAlert>
           {signIn.error instanceof ApiClientError

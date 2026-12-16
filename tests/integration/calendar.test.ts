@@ -11,9 +11,8 @@ import {
   readJson,
   routeContext,
   type TestUser,
+  type ErrorBody,
 } from "./helpers";
-
-type ErrorBody = { error: { code: string } };
 
 const noParams = routeContext({});
 

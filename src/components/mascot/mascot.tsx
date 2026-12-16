@@ -21,6 +21,10 @@ type MascotProps = {
   alt?: string;
   className?: string;
   preload?: boolean;
+  /** 화면 폭에 따라 보이거나 숨는 마스코트는 preload 대신 eager로 바로 불러온다. */
+  loading?: "lazy" | "eager";
+  /** "low"면 React가 서버 렌더링 중 preload를 자동으로 붙이지 않는다. 숨겨질 수 있는 eager 마스코트에 쓴다. */
+  fetchPriority?: "high" | "low" | "auto";
 };
 
 export function Mascot({
@@ -29,6 +33,8 @@ export function Mascot({
   alt = "",
   className,
   preload,
+  loading,
+  fetchPriority,
 }: MascotProps) {
   const px = SIZES[size];
   return (
@@ -38,6 +44,8 @@ export function Mascot({
       height={px}
       alt={alt}
       preload={preload}
+      loading={loading}
+      fetchPriority={fetchPriority}
       className={cn("object-contain select-none", className)}
     />
   );

@@ -27,7 +27,8 @@ import { cn } from "@/lib/utils";
 import type { CalendarDay } from "@/server/services/calendar-view";
 
 import { calendarHref, parseCalendarParams } from "./params";
-import { calendarKeys, dayJournalsParams, fetchCalendarMonth } from "./queries";
+import { dayJournalsParams } from "./params";
+import { calendarKeys, fetchCalendarMonth } from "./queries";
 
 const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 const MAX_DOTS = 3;

@@ -11,10 +11,10 @@ export function fetchMe() {
   return apiFetch<Me>("/api/me");
 }
 
-export function patchMe(input: NameInput) {
+export function updateMyName(input: NameInput) {
   return apiFetch<Me>("/api/me", { method: "PATCH", body: input });
 }
 
-export function deleteMe(input: DeleteAccountInput) {
+export function deleteMyAccount(input: DeleteAccountInput) {
   return apiFetch<void>("/api/me", { method: "DELETE", body: input });
 }

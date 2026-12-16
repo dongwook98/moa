@@ -20,7 +20,7 @@ import { defaultReviewPreset } from "../journal/format";
 import {
   deleteReviewSchedule,
   invalidateAfterReviewChange,
-  putReviewSchedule,
+  setReviewSchedule,
 } from "./queries";
 import {
   resolveReviewDate,
@@ -87,7 +87,7 @@ function ScheduleForm({
   const mutation = useMutation({
     mutationFn: async (date: ISODate | null) => {
       if (date === null) await deleteReviewSchedule(journalId);
-      else await putReviewSchedule(journalId, date);
+      else await setReviewSchedule(journalId, date);
     },
     onSuccess: (_, date) => {
       void invalidateAfterReviewChange(queryClient);

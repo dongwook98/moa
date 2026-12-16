@@ -8,10 +8,8 @@ import {
   AnalyticsView,
   AnalyticsSkeleton,
 } from "@/features/analytics/analytics-view";
-import {
-  analyticsKeys,
-  parseAnalyticsParams,
-} from "@/features/analytics/queries";
+import { parseAnalyticsParams } from "@/features/analytics/params";
+import { analyticsKeys } from "@/features/analytics/queries";
 import { requireUser } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/query/get-query-client";
 import { getAnalytics } from "@/server/services/analytics-service";

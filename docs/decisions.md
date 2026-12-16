@@ -130,3 +130,7 @@
 ## 2026-12-16 — 마스코트 에셋 (TASK-016)
 
 - **D65. 마스코트 8종이 갖춰져 `<Mascot>`의 기본 표정 대체를 없앤다(D30 갱신).** 표정 이름이 곧 `public/mascot/{expression}.webp` 파일 이름이다. 원본 1024px PNG(약 28MB)는 `assets/mascot/`·`assets/brand/`에 두되 저장소가 커지지 않게 git에서 뺀다(`.gitignore`). 배포본은 512px WebP 1장만 두고 크기별 변환은 `next/image`에 맡긴다. 파비콘·앱 아이콘(`src/app/icon.png`, `apple-icon.png`, `favicon.ico`)은 정사각형 앱 아이콘(`assets/brand/moa-square-app-icon.png`)에서 만든다.
+
+## 2026-12-17 — 작업 흐름: 이슈 작성 단계
+
+- **D66. 이슈가 없는 새 작업·버그는 `/issue`로 먼저 이슈를 만든다.** 이슈가 작업 범위와 완료 기준의 기준점이라(D44: 이슈 1개 = 브랜치 1개 = PR 1개), 대화에서 바로 구현하면 범위가 흐려지고 `/task`·`/task-done`이 쓸 기준이 없다. 초안은 추측이 아니라 코드·문서 조사로 쓰고, 문서에 답이 없는 점은 질문으로 올린 뒤 확인을 받고 만든다. 이슈 생성은 외부에 남는 일이라 확인 없이 하지 않는다. `docs/TASKS.md` 항목은 이슈를 만들 때가 아니라 작업 브랜치의 `/task-done`에서 추가해, `develop`을 문서 변경만으로 건드리지 않는다.

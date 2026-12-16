@@ -41,9 +41,14 @@ gh issue list --repo dongwook98/moa --state open --json number,title,labels
 ### 메모        — 조사 수치, 선행 작업, 필요한 키·계정, 결정 사항
 ```
 
-- 제목: `[TASK-NNN] <한국어 요약>`. NNN은 `docs/TASKS.md`와 기존 이슈 제목에서 가장 큰 TASK 번호 + 1.
+- 제목: `[TASK-NNN] <한국어 요약>`. NNN은 `docs/TASKS.md`와 **닫힌 이슈까지 포함한** 이슈 제목에서 가장 큰 TASK 번호 + 1. 닫힌 이슈의 번호를 다시 쓰지 않는다.
+
+```bash
+gh issue list --repo dongwook98/moa --state all --search "TASK- in:title" --limit 200 --json number,title
+```
+
 - 라벨 `type: task`, 마일스톤은 작업이 속한 Phase(`gh api repos/dongwook98/moa/milestones`로 확인).
-- 버그 이슈는 `bug.yml`의 항목(무슨 일, 기대한 동작, 재현 방법, 환경, 로그·스크린샷)을 채우고 제목은 `[버그] <요약>`, 라벨은 `type: bug`.
+- 버그 이슈는 `bug.yml`의 항목(무슨 일, 기대한 동작, 재현 방법, 환경, 로그·스크린샷)을 채우고 제목은 `[버그] <요약>`, 라벨은 `type: bug`. TASK 번호는 붙이지 않고, 마일스톤은 지금 진행 중인 Phase에 붙인다.
 - 초안은 scratchpad 파일로 저장해 둔다.
 
 ## 4. 결정할 것 묻기
@@ -56,7 +61,7 @@ gh issue list --repo dongwook98/moa --state open --json number,title,labels
 
 ```bash
 gh issue create --repo dongwook98/moa --title "<제목>" --body-file <초안 파일> \
-  --label "type: task" --milestone "<마일스톤>"
+  --label "<type: task | type: bug>" --milestone "<마일스톤>"
 ```
 
 만든 뒤 이슈 링크를 알리고, 다음 단계로 `/task <이슈 번호>`를 안내한다. `docs/TASKS.md` 항목은 작업 브랜치에서 추가한다(`/task-done` 5단계).

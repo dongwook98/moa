@@ -7,6 +7,16 @@ description: moa 작업 브랜치를 마무리한다. pnpm verify, UI 확인, sp
 
 현재 브랜치에서 진행한다. `develop`이나 `main`이면 멈춘다.
 
+## 0. 컨텍스트 정리
+
+이 세션에서 구현을 했고 대화가 아직 compact되지 않았으면(compact 요약으로 시작하지 않으면) 여기서 멈춘다. 구현 기록이 쌓인 컨텍스트 위에서 검증·리뷰·PR을 돌리면 호출마다 그 기록을 다시 읽어 토큰이 커진다(D70). 스킬은 `/compact`를 직접 실행할 수 없으니, 사용자에게 아래 명령을 실행한 뒤 `/task-done`을 다시 불러 달라고 요청한다.
+
+```
+/compact /task-done 준비. 남길 것: 이슈 번호와 브랜치, 완료 기준별 충족 근거(테스트 이름·확인 방법), 바꾼 파일 목록, 내린 결정과 문서와 다르게 간 것, 남은 질문, /ui-check 결과와 스크린샷 경로. 코드 내용과 명령 출력은 남기지 않는다.
+```
+
+새 세션이거나 이미 compact했으면 1단계로 간다.
+
 ## 1. 작업 정보
 
 브랜치 이름의 `task-NNN`으로 이슈를 찾는다.
@@ -64,11 +74,13 @@ gh pr create --repo dongwook98/moa --base develop --title "<type>: <한국어 �
 - 스크린샷: `scripts/upload-screenshots.sh task-NNN <png 파일...>`로 `pr-screenshots` 브랜치에 올리고, 출력된 URL을 `<img src="..." width="...">`로 라이트·다크 표에 넣는다 (모바일 260, 데스크톱 420). 로컬 경로만 적고 끝내지 않는다
 - 끝에 Claude Code 생성 표시
 
-PR을 연 뒤 CI가 끝날 때까지 기다려 결과를 확인한다.
+PR을 연 뒤 CI가 끝날 때까지 기다려 결과를 확인한다. Bash `run_in_background`로 아래 명령을 한 번만 띄우고 완료 알림을 기다린다. `sleep`으로 반복 확인하지 않는다. 확인할 때마다 컨텍스트 전체를 다시 읽는다.
 
 ```bash
-gh pr checks <PR 번호> --repo dongwook98/moa --watch
+sleep 15; gh pr checks <PR 번호> --repo dongwook98/moa --watch --fail-fast > /dev/null 2>&1; gh pr checks <PR 번호> --repo dongwook98/moa
 ```
+
+앞의 `sleep 15`는 PR을 막 열어 체크가 아직 등록되지 않은 경우를 위한 것이다. `--watch`의 중간 출력은 버리고 마지막 결과만 본다.
 
 ## 하지 않는 것
 

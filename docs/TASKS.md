@@ -393,6 +393,24 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 - 이슈의 `rg` 정리 대상 0곳
 - 기존 unit·integration 테스트가 전후로 통과
 
+### TASK-026 소개(랜딩) 화면
+
+이슈 #46. 결정 D78·D79.
+
+- [x] 히어로: 모아 1개(`preload`) + 슬로건 + [시작하기](`/signup`) [테스트 계정으로 체험](`DemoSignInButton next="/dashboard"`)
+- [x] 헤더(로고 + [로그인])와 푸터(`/privacy`·`/terms` 링크)를 `(site)` 레이아웃으로
+- [x] Record / Review / Growth 블록: 테스트 계정 시드 상태 캡처 3화면 × 라이트·다크 WebP 6장(`public/landing/`), 현재 테마 이미지만 표시
+- [x] 하단 CTA 반복
+- [x] `/privacy`, `/terms` 최소 정적 페이지
+- [x] SSG 유지, 로그인 상태면 CTA를 [대시보드로]로, 헤더 [로그인]은 숨김 (클라이언트 세션 확인)
+- [x] PRD §4 라우트 표, SCREENS §1, TECH_SPEC §5, `decisions.md`(D78·D79)
+
+완료 기준:
+
+- `/`·`/privacy`·`/terms`가 빌드 결과에서 정적(○)
+- 비로그인: [시작하기] → `/signup`, [테스트 계정으로 체험] → 한 번 눌러 `/dashboard` / 로그인 상태: [대시보드로]
+- 모바일·데스크톱 × 라이트·다크에서 각 테마 캡처가 보이고 콘솔 경고 0건, 터치 영역 44×44px 이상
+
 ## MVP 완료 게이트
 
 - [ ] 가입부터 기록 작성까지 핵심 흐름 동작

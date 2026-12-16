@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { GET as analyticsRoute } from "@/app/api/analytics/route";
 import { db } from "@/lib/db";
-import { isoDateToDbDate, type ISODate } from "@/lib/dates";
+import type { ISODate } from "@/lib/dates";
 import type { Analytics } from "@/server/services/analytics-aggregate";
 
 import {
@@ -12,6 +12,7 @@ import {
   routeContext,
   type TestUser,
 } from "./helpers";
+import { insertJournal } from "./factories";
 
 type Res<T> = T & { error?: { code: string } };
 
@@ -28,23 +29,6 @@ async function signedUpOn(user: TestUser, date: ISODate) {
   await db.user.update({
     where: { id: user.id },
     data: { createdAt: new Date(`${date}T09:00:00+09:00`) },
-  });
-}
-
-async function addJournal(
-  user: TestUser,
-  studyDate: ISODate,
-  durationMinutes: number | null,
-  categoryId: string | null = null,
-) {
-  await db.journal.create({
-    data: {
-      userId: user.id,
-      studyDate: isoDateToDbDate(studyDate),
-      durationMinutes,
-      categoryId,
-      content: { type: "doc", version: 1, blocks: [] },
-    },
   });
 }
 
@@ -82,24 +66,58 @@ describe("GET /api/analytics", () => {
     });
 
     // 이번 기간 2026-12-10 ~ 12-12
-    await addJournal(user, "2026-12-10", 90, react.id);
-    await addJournal(user, "2026-12-10", 30, null);
-    await addJournal(user, "2026-12-12", 60, algo.id);
-    await addJournal(user, "2026-12-12", null, react.id); // 시간 미입력
+    await insertJournal(user, {
+      studyDate: "2026-12-10",
+      durationMinutes: 90,
+      categoryId: react.id,
+    });
+    await insertJournal(user, { studyDate: "2026-12-10", durationMinutes: 30 });
+    await insertJournal(user, {
+      studyDate: "2026-12-12",
+      durationMinutes: 60,
+      categoryId: algo.id,
+    });
+    await insertJournal(user, {
+      studyDate: "2026-12-12",
+      durationMinutes: null,
+      categoryId: react.id,
+    }); // 시간 미입력
     // 이전 기간 2026-12-07 ~ 12-09
-    await addJournal(user, "2026-12-08", 45, react.id);
-    await addJournal(user, "2026-12-09", null, null);
+    await insertJournal(user, {
+      studyDate: "2026-12-08",
+      durationMinutes: 45,
+      categoryId: react.id,
+    });
+    await insertJournal(user, {
+      studyDate: "2026-12-09",
+      durationMinutes: null,
+    });
     // 범위 밖
-    await addJournal(user, "2026-12-06", 600, react.id);
-    await addJournal(user, "2026-12-13", 600, algo.id);
+    await insertJournal(user, {
+      studyDate: "2026-12-06",
+      durationMinutes: 600,
+      categoryId: react.id,
+    });
+    await insertJournal(user, {
+      studyDate: "2026-12-13",
+      durationMinutes: 600,
+      categoryId: algo.id,
+    });
 
     // 다른 사용자의 기록은 섞이지 않는다.
     const other = await createTestUser();
     const otherCategory = await db.category.create({
       data: { userId: other.id, name: "React", color: "rose" },
     });
-    await addJournal(other, "2026-12-10", 999, otherCategory.id);
-    await addJournal(other, "2026-12-11", 999, null);
+    await insertJournal(other, {
+      studyDate: "2026-12-10",
+      durationMinutes: 999,
+      categoryId: otherCategory.id,
+    });
+    await insertJournal(other, {
+      studyDate: "2026-12-11",
+      durationMinutes: 999,
+    });
 
     const res = await getAnalytics(user, custom("2026-12-10", "2026-12-12"));
     expect(res.status).toBe(200);
@@ -134,7 +152,7 @@ describe("GET /api/analytics", () => {
   it("이전 기간 전체가 가입 전이면 previous는 null", async () => {
     const user = await createTestUser();
     await signedUpOn(user, "2026-12-10");
-    await addJournal(user, "2026-12-10", 30);
+    await insertJournal(user, { studyDate: "2026-12-10", durationMinutes: 30 });
 
     const allBefore = await getAnalytics(
       user,

@@ -9,6 +9,7 @@
 - `docs/API.md` — Route Handler 계약, 오류 형식, query key·무효화
 - `docs/DESIGN.md` — 디자인 토큰, 컴포넌트, 마스코트 규칙
 - `docs/SCREENS.md` — 화면별 구성과 상태
+- `docs/CONVENTIONS.md` — 코드 관례: 계층·이름·폴더·데이터 요청·화면 상태·컴포넌트 분리·테스트 작성
 - `docs/TASKS.md` — 작업 순서와 완료 기준
 - `docs/decisions.md` — 결정 근거. 결정을 바꾸면 여기에 새 항목 추가
 

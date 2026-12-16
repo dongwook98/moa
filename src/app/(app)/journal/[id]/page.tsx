@@ -6,7 +6,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { JournalDetail } from "@/features/journal/journal-detail";
 import { journalKeys } from "@/features/journal/queries";
-import { loadJournalOr404 } from "@/features/journal/server";
+import { loadJournalOr404 } from "@/server/loaders/journal";
 import { requireUser } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/query/get-query-client";
 

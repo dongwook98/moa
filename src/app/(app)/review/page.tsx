@@ -4,11 +4,11 @@ import { Suspense } from "react";
 
 import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
+import { parseReviewParams } from "@/features/review/params";
 import { reviewKeys } from "@/features/review/queries";
 import { ListSkeleton, ReviewList } from "@/features/review/review-list";
 import { requireUser } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/query/get-query-client";
-import { reviewListQuerySchema } from "@/lib/validations/review";
 import {
   listDoneReviews,
   listTodayReviews,
@@ -34,14 +34,7 @@ async function PrefetchedReviewList({
   searchParams,
 }: Pick<PageProps<"/review">, "searchParams">) {
   const user = await requireUser("/review");
-  const { tab, page } = await searchParams;
-  const parsed = reviewListQuerySchema.safeParse({
-    tab: typeof tab === "string" ? tab : undefined,
-    page: typeof page === "string" ? page : undefined,
-  });
-  const params = parsed.success
-    ? parsed.data
-    : ({ tab: "today", page: 1 } as const);
+  const params = parseReviewParams(await searchParams);
 
   const queryClient = getQueryClient();
   await queryClient.prefetchQuery({

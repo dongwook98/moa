@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { PageContainer } from "@/components/layout/page-container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { JournalForm } from "@/features/journal/journal-form";
-import { loadJournalOr404 } from "@/features/journal/server";
+import { loadJournalOr404 } from "@/server/loaders/journal";
 import { requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "기록 수정" };

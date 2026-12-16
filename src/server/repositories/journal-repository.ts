@@ -1,5 +1,5 @@
 import { Prisma } from "@/generated/prisma/client";
-import { db } from "@/lib/db";
+import { db, type DbClient } from "@/lib/db";
 import { isoDateToDbDate } from "@/lib/dates";
 import { PAGE_SIZE } from "@/lib/pagination";
 import type {
@@ -9,9 +9,8 @@ import type {
 
 /**
  * repository 규칙(CLAUDE.md "소유권"): 모든 함수는 userId를 필수 인자로 받고
- * 모든 쿼리 조건에 넣는다. 트랜잭션 안에서 부를 때는 client로 tx를 넘긴다.
+ * 모든 쿼리 조건에 넣는다. 트랜잭션 안에서 부를 때는 마지막 인자 client(DbClient)로 tx를 넘긴다.
  */
-type Client = Prisma.TransactionClient | typeof db;
 
 export const journalSummarySelect = {
   id: true,
@@ -107,7 +106,7 @@ export async function findJournalPage(
 export function findJournalDetail(
   userId: string,
   journalId: string,
-  client: Client = db,
+  client: DbClient = db,
 ) {
   return client.journal.findFirst({
     where: { id: journalId, userId },
@@ -118,7 +117,7 @@ export function findJournalDetail(
 export function findJournalUpdatedAt(
   userId: string,
   journalId: string,
-  client: Client = db,
+  client: DbClient = db,
 ) {
   return client.journal.findFirst({
     where: { id: journalId, userId },
@@ -136,14 +135,14 @@ export function findRecentJournals(userId: string, take: number) {
   });
 }
 
-export function countJournals(userId: string, client: Client = db) {
+export function countJournals(userId: string, client: DbClient = db) {
   return client.journal.count({ where: { userId } });
 }
 
 export async function categoryBelongsTo(
   userId: string,
   categoryId: string,
-  client: Client = db,
+  client: DbClient = db,
 ) {
   const category = await client.category.findFirst({
     where: { id: categoryId, userId },
@@ -172,7 +171,7 @@ function toData<T extends JournalFields>(fields: T) {
 export async function insertJournal(
   userId: string,
   fields: Required<JournalFields>,
-  client: Client,
+  client: DbClient,
 ) {
   const { id } = await client.journal.create({
     data: {
@@ -193,7 +192,7 @@ export async function updateJournalIfUnchanged(
   journalId: string,
   expectedUpdatedAt: Date,
   fields: JournalFields,
-  client: Client,
+  client: DbClient,
 ) {
   const { count } = await client.journal.updateMany({
     where: { id: journalId, userId, updatedAt: expectedUpdatedAt },
@@ -218,7 +217,7 @@ export async function deleteJournal(userId: string, journalId: string) {
 export async function findOrCreateTagIds(
   userId: string,
   names: string[],
-  client: Client,
+  client: DbClient,
 ): Promise<string[]> {
   if (names.length === 0) return [];
   await client.$executeRaw`
@@ -241,7 +240,7 @@ export async function replaceJournalTags(
   userId: string,
   journalId: string,
   tagIds: string[],
-  client: Client,
+  client: DbClient,
 ) {
   const owned = await client.journal.count({
     where: { id: journalId, userId },
@@ -262,7 +261,7 @@ export async function insertReviewSchedule(
   userId: string,
   journalId: string,
   nextReviewDate: Date,
-  client: Client,
+  client: DbClient,
 ) {
   await client.reviewSchedule.create({
     data: { userId, journalId, nextReviewDate },

@@ -19,7 +19,7 @@ import type {
 import type {
   DoneReviewItem,
   TodayReviews,
-} from "@/server/services/review-service";
+} from "@/server/services/review-view";
 
 import {
   apiRequest,
@@ -27,11 +27,9 @@ import {
   readJson,
   routeContext,
   type TestUser,
+  type ErrorBody,
 } from "./helpers";
 
-type ErrorBody = {
-  error: { code: string; message: string; fields?: Record<string, string> };
-};
 type Res<T> = T & Partial<ErrorBody>;
 
 const noParams = routeContext({});

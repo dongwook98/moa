@@ -1,3 +1,4 @@
+import { parseListParams } from "@/features/journal/list-params";
 import {
   isISODate,
   isISOMonth,
@@ -27,4 +28,12 @@ export function calendarHref(month: ISOMonth, date?: ISODate): string {
   const params = new URLSearchParams({ month });
   if (date) params.set("date", date);
   return `/calendar?${params}`;
+}
+
+/**
+ * 선택 날짜의 기록 목록 조건: GET /api/journals?from=D&to=D (docs/API.md §5).
+ * 기록 목록과 같은 조건·키(`journalKeys.list`)를 써서 캐시를 공유하고, `journals` 무효화로 함께 갱신된다.
+ */
+export function dayJournalsParams(date: ISODate) {
+  return parseListParams({ from: date, to: date });
 }

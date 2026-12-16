@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { DemoSignInButton } from "@/features/demo/demo-sign-in-button";
-import { authClient } from "@/lib/auth/client";
+import { authClient, OAUTH_ENABLED } from "@/lib/auth/client";
 
 import { authErrorMessage, safeNextPath } from "./errors";
 import {
@@ -14,7 +14,7 @@ import {
   FormAlert,
   SubmitButton,
 } from "@/components/form/form-parts";
-import { OAUTH_ENABLED, OAuthButtons } from "./oauth-buttons";
+import { OAuthButtons } from "./oauth-buttons";
 
 export function LoginForm() {
   const router = useRouter();

@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as dashboardRoute } from "@/app/api/dashboard/route";
-import { db } from "@/lib/db";
-import { isoDateToDbDate, type ISODate } from "@/lib/dates";
-import type { Dashboard } from "@/server/services/dashboard-service";
+import type { ISODate } from "@/lib/dates";
+import type { Dashboard } from "@/server/services/dashboard-view";
 
 import {
   apiRequest,
@@ -12,6 +11,7 @@ import {
   routeContext,
   type TestUser,
 } from "./helpers";
+import { insertJournal } from "./factories";
 
 type Res<T> = T & { error?: { code: string } };
 
@@ -50,38 +50,17 @@ async function getDashboard(user: TestUser | undefined) {
 let createdCounter = 0;
 
 /** 기록 하나. createdAt은 호출 순서대로 1분씩 늘어난다(최근 기록 순서 확인용). */
-async function addJournal(
+function addJournal(
   user: TestUser,
-  {
-    title = "기록",
-    studyDate = TODAY,
-    durationMinutes = 30,
-    nextReviewDate = null,
-  }: {
-    title?: string;
+  fields: Omit<Parameters<typeof insertJournal>[1], "studyDate"> & {
     studyDate?: ISODate;
-    durationMinutes?: number | null;
-    nextReviewDate?: ISODate | null;
   } = {},
 ) {
   createdCounter += 1;
-  return db.journal.create({
-    data: {
-      userId: user.id,
-      title,
-      studyDate: isoDateToDbDate(studyDate),
-      durationMinutes,
-      content: { type: "doc", version: 1, blocks: [] },
-      createdAt: new Date(NOW.getTime() - 86_400_000 + createdCounter * 60_000),
-      reviewSchedule: nextReviewDate
-        ? {
-            create: {
-              userId: user.id,
-              nextReviewDate: isoDateToDbDate(nextReviewDate),
-            },
-          }
-        : undefined,
-    },
+  return insertJournal(user, {
+    studyDate: TODAY,
+    ...fields,
+    createdAt: new Date(NOW.getTime() - 86_400_000 + createdCounter * 60_000),
   });
 }
 

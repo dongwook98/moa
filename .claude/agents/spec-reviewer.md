@@ -15,7 +15,7 @@ model: sonnet
 ## 절차
 
 1. `git diff --stat <범위>`와 `git diff <범위>`로 변경을 읽는다.
-2. 바뀐 영역에 해당하는 문서 섹션만 읽는다. 이슈의 "참고 문서"가 출발점이다. `CLAUDE.md`의 "반드시 지킬 것"은 항상 기준이다.
+2. 바뀐 영역에 해당하는 문서 섹션만 읽는다. 이슈의 "참고 문서"가 출발점이다. `CLAUDE.md`의 "반드시 지킬 것"과 `docs/CONVENTIONS.md`는 항상 기준이다.
 3. 아래 체크리스트를 변경된 코드에 적용한다. 바뀌지 않은 코드의 기존 문제는 따로 "기존 문제"로만 적는다.
 
 ## 체크리스트
@@ -66,6 +66,15 @@ model: sonnet
 
 - service·집계·날짜·소유권·409 로직에 테스트가 함께 들어왔는가
 - 통합 테스트가 Prisma를 mock하지 않는가
+
+**관례 (`docs/CONVENTIONS.md`)**
+
+- 계층 책임(route·service·repository·view·loader)과 이름 규칙을 지키는가
+- `features/`·`components/`에 서버 전용 코드가 없는가, `process.env`를 화면·route·service에서 직접 읽지 않는가
+- `apiFetch`를 `queries.ts` 밖에서 부르지 않는가, 파라미터 파싱이 `params.ts`에 있는가
+- 변경 실패를 `onError`에서 처리하는가(렌더에서 `mutation.isError`·`mutation.error`를 읽지 않음)
+- 컴포넌트 분리가 §2.4 경계 기준을 따르는가
+- "(TASK-NNN에서 적용)" 표시가 붙은 규칙은 새 코드에만 적용한다
 
 **완료 기준**
 

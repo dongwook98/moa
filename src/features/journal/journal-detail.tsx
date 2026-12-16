@@ -234,8 +234,11 @@ function DeleteDialog({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [failed, setFailed] = useState(false);
   const mutation = useMutation({
     mutationFn: () => deleteJournal(journal.id),
+    onMutate: () => setFailed(false),
+    onError: () => setFailed(true),
     onSuccess: () => {
       router.push("/journal");
       toast("기록을 삭제했어요.");
@@ -251,7 +254,9 @@ function DeleteDialog({
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
-        if (!mutation.isPending) onOpenChange(next);
+        if (mutation.isPending) return;
+        if (!next) setFailed(false);
+        onOpenChange(next);
       }}
     >
       <AlertDialogContent>
@@ -261,7 +266,7 @@ function DeleteDialog({
             이 기록과 복습 이력이 모두 삭제돼요. 되돌릴 수 없어요.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {mutation.isError ? (
+        {failed ? (
           <p role="alert" className="text-caption text-danger">
             삭제하지 못했어요. 잠시 후 다시 시도해 주세요.
           </p>

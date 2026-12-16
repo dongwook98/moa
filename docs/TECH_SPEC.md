@@ -81,8 +81,10 @@ src/
     dates/               # timeZone 인자 기반 날짜 유틸
     utils/
   server/
+    http/                # withAuth, 검증, 오류 변환, cron 인증
     services/
     repositories/
+    loaders/             # 서버 컴포넌트용 불러오기(없으면 404)
   types/
 prisma/
   schema.prisma
@@ -91,7 +93,7 @@ tests/
 docker-compose.yml
 ```
 
-기능별 코드는 가능한 한 `features` 아래에 응집한다. 모든 컴포넌트를 전역 공용 컴포넌트로 만들지 않는다.
+기능별 코드는 가능한 한 `features` 아래에 응집한다. 모든 컴포넌트를 전역 공용 컴포넌트로 만들지 않는다. 서버 전용 코드는 `features`에 두지 않고 `server` 아래에 둔다. 파일별 역할은 `CONVENTIONS.md` §1.1·§2.1.
 
 ## 3. 데이터 모델
 

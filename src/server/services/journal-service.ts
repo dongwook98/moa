@@ -1,7 +1,5 @@
-import { z } from "zod";
-
 import { APP_TIMEZONE, isoDateToDbDate, todayInTimeZone } from "@/lib/dates";
-import { db } from "@/lib/db";
+import { db, type DbClient } from "@/lib/db";
 import { paginated, type Paginated } from "@/lib/pagination";
 import type {
   JournalInput,
@@ -9,6 +7,7 @@ import type {
   JournalPatch,
 } from "@/lib/validations/journal";
 import { ApiError } from "@/server/http/errors";
+import { assertUuidOr404 } from "@/server/http/ids";
 import {
   categoryBelongsTo,
   countJournals,
@@ -31,14 +30,7 @@ import {
   type JournalSummary,
 } from "./journal-view";
 
-type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
-
 const today = () => todayInTimeZone(APP_TIMEZONE);
-
-/** UUID가 아닌 id는 DB에 묻기 전에 없는 기록으로 처리한다. */
-export function assertJournalId(journalId: string) {
-  if (!z.uuid().safeParse(journalId).success) throw new ApiError("NOT_FOUND");
-}
 
 /**
  * 본문의 분야 id가 내 분야가 아니면 입력 오류(422)로 다룬다.
@@ -47,7 +39,7 @@ export function assertJournalId(journalId: string) {
 async function assertCategoryOwned(
   userId: string,
   categoryId: string | null | undefined,
-  tx: Tx,
+  tx: DbClient,
 ) {
   if (!categoryId) return;
   if (!(await categoryBelongsTo(userId, categoryId, tx))) {
@@ -57,7 +49,7 @@ async function assertCategoryOwned(
   }
 }
 
-async function loadDetail(userId: string, journalId: string, tx?: Tx) {
+async function loadDetail(userId: string, journalId: string, tx?: DbClient) {
   const row = await findJournalDetail(userId, journalId, tx);
   if (!row) throw new ApiError("NOT_FOUND");
   return toJournalDetail(row, today());
@@ -80,7 +72,7 @@ export async function getJournal(
   userId: string,
   journalId: string,
 ): Promise<JournalDetail> {
-  assertJournalId(journalId);
+  assertUuidOr404(journalId);
   return loadDetail(userId, journalId);
 }
 
@@ -125,7 +117,7 @@ export async function updateJournal(
   journalId: string,
   patch: JournalPatch,
 ): Promise<JournalDetail> {
-  assertJournalId(journalId);
+  assertUuidOr404(journalId);
   const { expectedUpdatedAt, tagNames, studyDate, ...rest } = patch;
   const fields: JournalFields = {
     ...rest,
@@ -163,7 +155,7 @@ export async function updateJournal(
 }
 
 export async function deleteJournal(userId: string, journalId: string) {
-  assertJournalId(journalId);
+  assertUuidOr404(journalId);
   if ((await deleteJournalRow(userId, journalId)) === 0) {
     throw new ApiError("NOT_FOUND");
   }

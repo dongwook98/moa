@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** DESIGN §8 페이지 폭. 읽기 화면 narrow, 목록·폼 default, 여러 열 wide */
+/** DESIGN §8 페이지 폭. 목록·상세·설정·분석·복습은 default, 대시보드·캘린더·에디터는 wide */
 const WIDTHS = {
   narrow: "max-w-narrow",
   default: "max-w-default",

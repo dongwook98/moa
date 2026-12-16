@@ -192,13 +192,13 @@ shadcn/ui 컴포넌트를 기반으로 토큰과 라운드 값을 적용한다.
 | 컴포넌트 | 경로 | 모양 | 쓰는 곳 |
 | --- | --- | --- | --- |
 | `<PageContainer width>` | `components/layout` | 폭(§8), 좌우 20px, 상하 32px → `sm` 40px | `(app)` 페이지의 `<main>` |
-| `<PageHeader title beside actions>` | `components/layout` | Page Title + 옆 요소 + 오른쪽 행동 | `(app)` 페이지 제목 줄 |
+| `<PageHeader title beside actions>` | `components/layout` | Page Title + 옆 요소 + 오른쪽 행동 | `(app)` 페이지 제목 줄. 제목이 본문의 일부인 기록 상세(뒤로·수정 줄 아래 제목)와 에디터(숨긴 h1)는 쓰지 않는다 |
 | `<Card as>` · `cardStyles` | `components/ui/card` | `paper` 배경, radius 20, card 그림자, 여백 20 → `sm` 24 | 정보 카드. 링크 전체가 카드면 `cardStyles` |
 | `<Notice as>` | `components/ui/notice` | `surface-soft` 배경, radius 20, 여백 24 | 불러오기 실패, 안내 문구 |
 | `<EmptyState mascot title description action>` | `components/ui/empty-state` | `surface-soft` 배경, radius 24, 가운데 정렬 | 빈 상태. `mascot`에는 `<Mascot>` 요소를 넘긴다(§6.1) |
 | `<Skeleton>` | `components/ui/skeleton` | `surface-soft` 배경, `animate-pulse`, radius 14 | 로딩 자리 |
 
-- 숫자 카드처럼 여백이 작은 카드는 `<Card>`·`cardStyles`에 `className`으로 여백만 덮어쓴다.
+- 숫자 카드나 분석 요약 문구처럼 여백이 작은 블록은 `<Card>`·`cardStyles`·`<Notice>`에 `className`으로 여백만 덮어쓴다. 배경·라운드는 덮어쓰지 않는다.
 - 클래스 병합은 `@/lib/utils`의 `cn`을 쓴다. 글자·폭 토큰을 알려 둔 설정이라 `cn("text-body text-text-muted")`에서 글자 크기가 지워지지 않는다.
 
 ### 버튼

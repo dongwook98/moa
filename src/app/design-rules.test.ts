@@ -20,7 +20,7 @@ type Rule = {
 
 // 클래스 앞의 변형(sm:, hover:, [&_svg]: …)은 경계에 포함하지 않는다.
 const B = String.raw`(?<![\w-])`;
-const SPACING = String.raw`-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy])`;
+const SPACING = String.raw`-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy]|border-spacing(?:-[xy])?)`;
 
 export const RULES: Rule[] = [
   {
@@ -112,6 +112,11 @@ const ALLOW: { file: string; token: string; reason: string }[] = [
     token: "text-[0.9em]",
     reason: "인라인 코드는 둘러싼 글자 크기에 비례해야 한다",
   },
+  {
+    file: "src/features/calendar/month-calendar.tsx",
+    token: "border-spacing-0.5",
+    reason: "모바일에서 7칸이 390px 안에 들어가도록 칸 사이를 2px로 둔다",
+  },
 ];
 
 export type Violation = { at: string; token: string; rule: string };
@@ -175,6 +180,7 @@ describe("디자인 규칙", () => {
     ['<main className="max-w-[680px]">', "max-w-[680px]"],
     ['<div className="gap-1.5">', "gap-1.5"],
     ['<div className="-mx-0.5">', "-mx-0.5"],
+    ['<table className="border-spacing-0.5">', "border-spacing-0.5"],
     ['<div className="mt-[23px]">', "mt-[23px]"],
     ['<div className="bg-[#fff]">', "#fff"],
     ['<div className="text-white">', "text-white"],

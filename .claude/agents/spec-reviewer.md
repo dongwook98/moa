@@ -46,7 +46,7 @@ tools: Read, Grep, Glob, Bash
 
 - `globals.css` 밖에서 hex·rgb 색을 직접 쓰지 않는가 (`grep -nE "#[0-9a-fA-F]{3,8}\b|rgb\(" src --include=*.tsx`)
 - 토큰·공용 컴포넌트를 쓰는가: 글자는 `text-hero`~`text-micro`·`text-editor`, 라운드는 §4 표의 값, 카드·안내·빈 상태·로딩은 `<Card>`·`<Notice>`·`<EmptyState>`·`<Skeleton>`. 같은 className 묶음을 새로 복사하지 않았는가 (`src/app/design-rules.test.ts`가 잡지 못하는 부분)
-- 화면 종류에 맞는 페이지 폭인가: `(app)` 페이지는 `<PageContainer width>`와 `<PageHeader>`로 감싸고, 폭은 §8 표(읽기 narrow · 목록·폼 default · 여러 열 wide)를 따르는가
+- 화면 종류에 맞는 페이지 폭인가: `(app)` 페이지는 `<PageContainer width>`로 감싸고(제목이 본문의 일부인 상세·에디터 말고는 `<PageHeader>`도), 폭은 §8 표의 "화면" 열(목록·상세·설정·분석·복습 default, 대시보드·캘린더·에디터 wide, narrow는 안쪽 읽기 폭)을 따르는가
 - `design-rules.test.ts`의 `ALLOW`에 새 예외가 들어왔다면 이유가 타당한가
 - 분야 색을 토큰 키(`sage`, `peach` …)로 저장하는가
 - `<Mascot>` 밖에서 마스코트 이미지를 쓰지 않고, §6이 허용한 자리에서만 쓰는가

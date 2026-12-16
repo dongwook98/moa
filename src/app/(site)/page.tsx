@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { PageContainer } from "@/components/layout/page-container";
 import { Mascot } from "@/components/mascot/mascot";
 import { Card } from "@/components/ui/card";
 import { LandingCta } from "@/features/landing/landing-cta";
@@ -12,7 +13,7 @@ const FEATURES = [
     title: "배운 것을 바로 기록해요",
     description:
       "블록 에디터로 자유롭게 쓰고, 분야·학습 시간·이해도·태그를 함께 남겨요. 저장하지 않고 나가려 하면 먼저 알려 줘요.",
-    alt: "기록 상세 화면. 학습 내용 본문 옆에 분야, 학습 시간, 이해도, 태그가 정리되어 있다.",
+    alt: "기록 상세 화면. 학습 내용 본문 위에 분야, 학습 시간, 이해도, 태그가 정리되어 있어요.",
   },
   {
     key: "review",
@@ -20,15 +21,15 @@ const FEATURES = [
     title: "잊기 전에 다시 꺼내 봐요",
     description:
       "이해도에 맞춰 복습 날짜를 제안하고, 언제든 바꿀 수 있어요. 오늘 할 복습과 밀린 복습을 한곳에서 봐요.",
-    alt: "복습 화면. 오늘 예정된 복습과 지연된 복습 목록이 보인다.",
+    alt: "복습 화면. 오늘 예정된 복습과 지연된 복습 목록이 보여요.",
   },
   {
     key: "growth",
     eyebrow: "Growth",
     title: "쌓인 시간을 숫자로 확인해요",
     description:
-      "기간별 학습 시간과 학습한 날, 분야별 비중, 지난 기간과의 차이를 입력한 기록 그대로 보여줘요.",
-    alt: "분석 화면. 기간별 학습 시간 합계, 지난 기간 대비 변화, 일별 학습 시간 차트가 보인다.",
+      "기간별 학습 시간과 학습한 날, 분야별 비중, 지난 기간과의 차이를 입력한 기록 그대로 보여 줘요.",
+    alt: "분석 화면. 기간별 학습 시간 합계, 지난 기간 대비 변화, 일별 학습 시간 차트가 보여요.",
   },
 ] as const;
 
@@ -38,10 +39,10 @@ const SHOT = { width: 1280, height: 800 } as const;
 /** 소개 `/` (SCREENS.md §1). SSG. 로그인 상태에 따른 버튼만 클라이언트에서 바꾼다. */
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-wide flex-col gap-20 px-5 pb-20 sm:gap-24">
+    <PageContainer width="wide" className="gap-20 pb-20 sm:gap-24 sm:pb-20">
       <section
         aria-labelledby="hero-title"
-        className="flex flex-col items-center gap-8 pt-10 text-center sm:pt-16"
+        className="flex flex-col items-center gap-8 pt-2 text-center sm:pt-6"
       >
         <Mascot size="lg" preload />
         <div className="flex flex-col gap-3">
@@ -124,6 +125,6 @@ export default function Home() {
         </div>
         <LandingCta />
       </Card>
-    </main>
+    </PageContainer>
   );
 }

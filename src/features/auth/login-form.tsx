@@ -79,13 +79,13 @@ export function LoginForm() {
       <div className="flex justify-between text-body">
         <Link
           href="/reset-password"
-          className="text-text-muted underline-offset-4 hover:underline"
+          className="-my-2 inline-flex min-h-11 items-center text-text-muted underline-offset-4 hover:underline"
         >
           비밀번호를 잊었어요
         </Link>
         <Link
           href="/signup"
-          className="font-semibold text-link underline-offset-4 hover:underline"
+          className="-my-2 inline-flex min-h-11 items-center font-semibold text-link underline-offset-4 hover:underline"
         >
           계정 만들기
         </Link>

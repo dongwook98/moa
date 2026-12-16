@@ -9,20 +9,10 @@ import {
 import { groupJournalsByDateAndCategory } from "@/server/repositories/analytics-repository";
 import { findRecentJournals } from "@/server/repositories/journal-repository";
 
-import { dailyOf, type DailyPoint } from "./analytics-aggregate";
-import { toJournalSummary, type JournalSummary } from "./journal-view";
+import { dailyOf } from "./analytics-aggregate";
+import { toJournalSummary } from "./journal-view";
+import type { Dashboard } from "./dashboard-view";
 import { getDueReviews } from "./review-service";
-
-/** docs/API.md §7 응답 타입 */
-export type Dashboard = {
-  /** 기록 0개 */
-  isNewUser: boolean;
-  today: { minutes: number; count: number };
-  /** daily는 이번 주 월~일 7칸 */
-  week: { minutes: number; daily: DailyPoint[] };
-  review: { todayCount: number; overdueCount: number; top: JournalSummary[] };
-  recent: JournalSummary[];
-};
 
 const REVIEW_TOP = 3;
 const RECENT_COUNT = 5;

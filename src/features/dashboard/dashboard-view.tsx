@@ -16,7 +16,7 @@ import {
 } from "@/features/journal/format";
 import { CategoryLabel, Chip } from "@/features/journal/journal-parts";
 import { cn } from "@/lib/utils";
-import type { Dashboard } from "@/server/services/dashboard-service";
+import type { Dashboard } from "@/server/services/dashboard-view";
 import type { JournalSummary } from "@/server/services/journal-view";
 
 import { barHeight, greetingLine } from "./format";

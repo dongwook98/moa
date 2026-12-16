@@ -20,7 +20,7 @@ import {
   type ReviewTab,
 } from "@/lib/validations/review";
 import type { JournalSummary } from "@/server/services/journal-view";
-import type { DoneReviewItem } from "@/server/services/review-service";
+import type { DoneReviewItem } from "@/server/services/review-view";
 
 import {
   formatReviewedAt,

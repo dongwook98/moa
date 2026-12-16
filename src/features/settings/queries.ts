@@ -1,6 +1,6 @@
 import { apiFetch } from "@/lib/api/client";
 import type { DeleteAccountInput, NameInput } from "@/lib/validations/me";
-import type { Me } from "@/server/services/me-service";
+import type { Me } from "@/server/services/me-view";
 
 /** query key. 사용자 ID는 넣지 않는다(docs/API.md §12). */
 export const meKeys = {

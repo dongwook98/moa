@@ -48,11 +48,11 @@ pnpm verify
 `spec-reviewer` 에이전트에 diff 범위(`develop...HEAD`)와 이슈 번호만 넘긴다. 구현 의도나 결론은 넘기지 않는다.
 
 - 차단(blocking) 지적은 고치고 2단계부터 다시 한다.
-- 고치지 않기로 한 지적은 이유와 함께 PR "리뷰 포인트"에 남긴다.
+- 고치지 않기로 한 지적은 이유와 함께 PR "선택과 이유"에 남긴다.
 
 ## 5. 문서 갱신
 
-- `docs/TASKS.md`에서 해당 TASK의 체크박스 중 완료한 것을 `[x]`로 바꾼다. `/issue`로 새로 만든 TASK라 항목이 없으면 이슈의 할 일·완료 기준으로 항목을 추가한다(이슈 번호 함께).
+- `docs/TASKS.md`에서 해당 TASK의 체크박스 중 완료한 것을 `[x]`로 바꾼다. `/issue`로 새로 만든 TASK라 항목이 없으면 이슈의 범위·완료 기준으로 항목을 추가한다(이슈 번호 함께).
 - API 계약·결정이 바뀌었는데 문서가 안 바뀌었으면 지금 고친다.
 - 별도 커밋: `docs: TASK-NNN TASKS 갱신`.
 
@@ -69,9 +69,10 @@ gh pr create --repo dongwook98/moa --base develop --title "<type>: <한국어 �
 본문은 `.github/pull_request_template.md`의 모든 섹션을 채운다.
 
 - `Closes #<이슈 번호>`
-- 확인 체크리스트: 해당 없는 항목도 지우지 말고 `— 해당 없음`과 이유를 붙여 체크
+- 왜(의도 1~3줄), 어떻게(핵심 구현 3~5줄), 선택과 이유(표: 선택·대안·근거), 문제 해결(있을 때만: 문제 → 원인 → 해결 → 결과), 검증(테스트 수·CI·스크린샷)
+- 검증에는 lint·typecheck·테스트 결과와 함께 `CLAUDE.md` "반드시 지킬 것"(소유권 404, 토큰 색, 로그 개인정보, 문서 갱신) 중 해당하는 것을 확인했다고 적는다
 - PR 제목은 타입만 영어, 요약은 한국어로 쓴다 (예. `feat: 복습 화면 추가 (TASK-009)`). squash 머지 커밋 제목이 된다.
-- 스크린샷: `scripts/upload-screenshots.sh task-NNN <png 파일...>`로 `pr-screenshots` 브랜치에 올리고, 출력된 URL을 `<img src="..." width="...">`로 라이트·다크 표에 넣는다 (모바일 260, 데스크톱 420). 로컬 경로만 적고 끝내지 않는다
+- 스크린샷: `scripts/upload-screenshots.sh task-NNN <png 파일...>`로 `pr-screenshots` 브랜치에 올리고, 출력된 URL을 `<img src="..." width="...">`로 검증 섹션의 라이트·다크 표에 넣는다 (모바일 260, 데스크톱 420). 로컬 경로만 적고 끝내지 않는다
 - 끝에 Claude Code 생성 표시
 
 PR을 연 뒤 CI가 끝날 때까지 기다려 결과를 확인한다. Bash `run_in_background`로 아래 명령을 한 번만 띄우고 완료 알림을 기다린다. `sleep`으로 반복 확인하지 않는다(확인할 때마다 컨텍스트 전체를 다시 읽기 때문이다).

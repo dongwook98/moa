@@ -15,8 +15,8 @@ gh issue view $ARGUMENTS --repo dongwook98/moa --json number,title,body,mileston
 ```
 
 - 닫힌 이슈면 멈추고 알린다.
-- 제목의 `[TASK-NNN]`에서 작업 번호를, 본문에서 목표·할 일·완료 기준·참고 문서·메모를 얻는다.
-- 메모에 필요한 키·계정(Docker, OAuth, Resend 등)이 있으면 지금 준비됐는지 사용자에게 확인한다. 없어도 진행 가능한 부분을 구분해 알린다.
+- 제목의 `[TASK-NNN]`에서 작업 번호를, 본문에서 왜·범위·완료 기준·참고를 얻는다.
+- "참고"에 필요한 키·계정(Docker, OAuth, Resend 등)이 있으면 지금 준비됐는지 사용자에게 확인한다. 없어도 진행 가능한 부분을 구분해 알린다.
 
 ## 2. 선행 작업 확인
 
@@ -45,7 +45,7 @@ git switch -c feat/task-NNN-<짧은-영문-슬러그>
 
 ## 4. 참고 문서 읽기
 
-이슈 "참고 문서"에 적힌 섹션만 읽는다. 문서 전체를 읽지 않는다.
+이슈 "참고"에 적힌 섹션만 읽는다. 문서 전체를 읽지 않는다.
 
 - `TECH_SPEC §6.2` → `docs/TECH_SPEC.md`에서 해당 제목 아래만
 - `API §4` → `docs/API.md`

@@ -99,7 +99,7 @@ type JournalSummary = {
 
 // GET /api/journals 항목만 쓴다. 대시보드·복습 응답은 JournalSummary 그대로다.
 type JournalListItem = JournalSummary & {
-  snippet: string | null;   // q가 있고 본문에서 일치할 때만: 일치 부분 앞뒤 약 40자(줄바꿈·공백은 한 칸, 잘린 쪽은 …). 그 밖엔 null. 본문 전체는 보내지 않는다
+  snippet: string | null;   // q가 있고 본문에서 일치할 때만: 일치 부분 앞 20자·뒤 60자(줄바꿈·공백은 한 칸, 잘린 쪽은 …). 그 밖엔 null. 본문 전체는 보내지 않는다
 };
 
 type JournalDetail = JournalSummary & {

@@ -21,16 +21,16 @@ describe("makeSnippet", () => {
     );
   });
 
-  it("앞뒤 40자만 남기고 잘린 쪽에 …를 붙인다", () => {
-    const before = "가".repeat(60);
-    const after = "나".repeat(60);
+  it("앞 20자·뒤 60자만 남기고 잘린 쪽에 …를 붙인다", () => {
+    const before = "가".repeat(80);
+    const after = "나".repeat(80);
     const result = makeSnippet(`${before}키워드${after}`, "키워드");
-    expect(result).toBe(`…${"가".repeat(40)}키워드${"나".repeat(40)}…`);
+    expect(result).toBe(`…${"가".repeat(20)}키워드${"나".repeat(60)}…`);
   });
 
   it("글 앞에서 일치하면 앞에는 …를 붙이지 않는다", () => {
-    const result = makeSnippet(`키워드${"나".repeat(60)}`, "키워드");
-    expect(result).toBe(`키워드${"나".repeat(40)}…`);
+    const result = makeSnippet(`키워드${"나".repeat(80)}`, "키워드");
+    expect(result).toBe(`키워드${"나".repeat(60)}…`);
   });
 
   it("줄바꿈과 연속 공백을 한 칸으로 합친다", () => {

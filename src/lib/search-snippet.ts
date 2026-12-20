@@ -1,13 +1,17 @@
-/** 목록 카드 미리보기 한쪽 길이(글자 수). */
-const SNIPPET_CONTEXT = 40;
+/**
+ * 목록 카드 미리보기에서 일치 부분 앞·뒤 글자 수. 카드는 2줄까지 보여 주므로 앞을 짧게 둬서
+ * 좁은 모바일 화면에서도 강조된 검색어가 잘리지 않게 한다.
+ */
+const SNIPPET_BEFORE = 20;
+const SNIPPET_AFTER = 60;
 
-/** 본문에서 검색어와 처음 일치하는 곳 앞뒤 약 40자. 일치하지 않거나 검색어가 비면 null. */
+/** 본문에서 검색어와 처음 일치하는 곳 앞 20자·뒤 60자. 일치하지 않거나 검색어가 비면 null. */
 export function makeSnippet(text: string, q: string): string | null {
   if (q === "") return null;
   const index = text.toLowerCase().indexOf(q.toLowerCase());
   if (index === -1) return null;
-  const start = Math.max(0, index - SNIPPET_CONTEXT);
-  const end = Math.min(text.length, index + q.length + SNIPPET_CONTEXT);
+  const start = Math.max(0, index - SNIPPET_BEFORE);
+  const end = Math.min(text.length, index + q.length + SNIPPET_AFTER);
   const body = text.slice(start, end).replace(/\s+/g, " ").trim();
   return `${start > 0 ? "…" : ""}${body}${end < text.length ? "…" : ""}`;
 }

@@ -300,7 +300,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 ### 6.1 목록 탐색
 
 - 페이지 번호 방식, 페이지당 20개, `?page=` 반영. 필터·검색 변경 시 1페이지로 초기화한다.
-- 검색은 `title ILIKE '%q%' OR content_text ILIKE '%q%'`(`%`·`_`·`\` 이스케이프), 입력 300ms 디바운스 후 `?q=` 반영. 검색창은 하나이고 정렬은 `sort` 그대로(관련도 순위 없음). `q`가 있을 때만 `content_text`를 읽어 서버가 일치 부분 앞뒤 약 40자를 `snippet`으로 만든다(D76).
+- 검색은 `title ILIKE '%q%' OR content_text ILIKE '%q%'`(`%`·`_`·`\` 이스케이프), 입력 300ms 디바운스 후 `?q=` 반영. 검색창은 하나이고 정렬은 `sort` 그대로(관련도 순위 없음). `q`가 있을 때만 `content_text`를 읽어 서버가 일치 부분 앞 20자·뒤 60자를 `snippet`으로 만든다(D76).
 - 정렬: `study_date DESC`(기본), `updated_at DESC`.
 
 ### 6.2 수동 저장과 충돌 처리

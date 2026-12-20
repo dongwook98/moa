@@ -45,7 +45,7 @@ export function JournalCard({
         {journal.title || <span className="text-text-muted">제목 없음</span>}
       </h2>
       {snippet ? (
-        <p className="mt-1 line-clamp-1 text-body text-text-muted">
+        <p className="mt-1 line-clamp-2 text-body text-text-muted">
           {splitByQuery(snippet, query ?? "").map((segment, index) =>
             segment.match ? (
               <mark

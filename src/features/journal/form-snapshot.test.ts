@@ -7,6 +7,7 @@ const saved: FormSnapshot = {
   studyDate: "2026-12-15",
   durationMinutes: 90,
   understandingLevel: 3,
+  categoryId: "category-1",
   tagNames: ["React", "캐시"],
   body: "staleTime과 gcTime의 차이\n무효화 순서",
 };
@@ -14,6 +15,13 @@ const saved: FormSnapshot = {
 describe("hasUnsavedChanges", () => {
   it("저장한 값과 같으면 변경 없음", () => {
     expect(hasUnsavedChanges(saved, { ...saved })).toBe(false);
+  });
+
+  it("분야를 바꾸거나 없애면 변경으로 본다", () => {
+    expect(
+      hasUnsavedChanges(saved, { ...saved, categoryId: "category-2" }),
+    ).toBe(true);
+    expect(hasUnsavedChanges(saved, { ...saved, categoryId: null })).toBe(true);
   });
 
   it("제목은 서버처럼 앞뒤 공백을 무시하고 비교한다", () => {

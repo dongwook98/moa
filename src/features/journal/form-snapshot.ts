@@ -7,6 +7,7 @@ export type FormSnapshot = {
   studyDate: string;
   durationMinutes: number | null;
   understandingLevel: number | null;
+  categoryId: string | null;
   tagNames: string[];
   body: string;
 };
@@ -29,6 +30,7 @@ export function hasUnsavedChanges(
     // 잘못된 입력은 NaN이 되므로 Object.is로 NaN끼리 같다고 본다.
     !Object.is(saved.durationMinutes, current.durationMinutes) ||
     saved.understandingLevel !== current.understandingLevel ||
+    saved.categoryId !== current.categoryId ||
     tagKey(saved.tagNames) !== tagKey(current.tagNames) ||
     saved.body !== current.body
   );

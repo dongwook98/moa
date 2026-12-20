@@ -1,5 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import { db, type DbClient } from "@/lib/db";
+import { escapeLike } from "@/lib/db/like";
 import { toPlainText } from "@/features/journal/editor-document/plain-text";
 import { isoDateToDbDate } from "@/lib/dates";
 import { PAGE_SIZE } from "@/lib/pagination";
@@ -66,11 +67,6 @@ const listOrder: Record<
   studyDate: [{ studyDate: "desc" }, { createdAt: "desc" }, { id: "desc" }],
   updatedAt: [{ updatedAt: "desc" }, { id: "desc" }],
 };
-
-/** LIKE 패턴에서 \ · % · _를 글자 그대로 찾도록 이스케이프한다(PostgreSQL 기본 ESCAPE '\'). */
-function escapeLike(value: string) {
-  return value.replace(/[\\%_]/g, "\\$&");
-}
 
 export async function findJournalPage(
   userId: string,

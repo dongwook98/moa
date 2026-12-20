@@ -13,7 +13,7 @@ export function groupJournalsByDateAndCategory(
 ) {
   return db.journal.groupBy({
     by: ["studyDate", "categoryId"],
-    where: { userId, studyDate: { gte: from, lte: to } },
+    where: { userId, deletedAt: null, studyDate: { gte: from, lte: to } },
     // SUM은 NULL을 건너뛴다: 시간 미입력 기록은 시간 합계에서만 빠진다.
     _sum: { durationMinutes: true },
     _count: { _all: true },

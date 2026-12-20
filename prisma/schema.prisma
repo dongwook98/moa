@@ -2,12 +2,14 @@
 // 인증 테이블(users, sessions, accounts, verifications, rate_limits)은 Better Auth 스키마를 따른다.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  extensions = [pg_trgm]
 }
 
 model User {
@@ -103,6 +105,8 @@ model Journal {
   understandingLevel Int?            @map("understanding_level") @db.SmallInt
   /// 에디터 문서 { type: "doc", version: 1, blocks }
   content            Json
+  /// content에서 뽑은 검색용 일반 텍스트. 쓰기 때마다 앱이 채운다(D76).
+  contentText        String          @default("") @map("content_text") @db.Text
   createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   /// 낙관적 잠금 기준. 밀리초 정밀도로 저장해 API 값과 정확히 비교한다.
   updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -116,6 +120,8 @@ model Journal {
   @@index([userId, updatedAt(sort: Desc)])
   @@index([userId, categoryId, studyDate(sort: Desc)])
   @@index([userId, deletedAt])
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([contentText(ops: raw("gin_trgm_ops"))], type: Gin)
   @@map("journals")
 }
 

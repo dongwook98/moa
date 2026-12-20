@@ -1,5 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { toPlainText } from "@/features/journal/editor-document/plain-text";
 import { isoDateToDbDate } from "@/lib/dates";
 import { PAGE_SIZE } from "@/lib/pagination";
 import type {
@@ -79,8 +80,13 @@ export async function findJournalPage(
   const where: Prisma.JournalWhereInput = {
     userId,
     deletedAt: null,
-    // ILIKE '%q%'. Prisma는 와일드카드를 이스케이프하지 않으므로 직접 한다.
-    ...(q && { title: { contains: escapeLike(q), mode: "insensitive" } }),
+    // 제목 또는 본문(content_text) ILIKE '%q%'. Prisma는 와일드카드를 이스케이프하지 않으므로 직접 한다.
+    ...(q && {
+      OR: [
+        { title: { contains: escapeLike(q), mode: "insensitive" } },
+        { contentText: { contains: escapeLike(q), mode: "insensitive" } },
+      ],
+    }),
     ...((from || to) && {
       studyDate: {
         ...(from && { gte: isoDateToDbDate(from) }),
@@ -95,7 +101,8 @@ export async function findJournalPage(
   const [rows, total] = await db.$transaction([
     db.journal.findMany({
       where,
-      select: journalSummarySelect,
+      // 스니펫 계산용 본문은 검색할 때만 읽고, 응답에는 싣지 않는다.
+      select: { ...journalSummarySelect, ...(q && { contentText: true }) },
       orderBy: listOrder[sort],
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
@@ -162,12 +169,20 @@ export type JournalFields = {
   content?: EditorDocument;
 };
 
-/** 에디터 문서는 JSON으로 파싱·검증된 값이라 그대로 JSONB에 넣는다. */
+/**
+ * 에디터 문서는 JSON으로 파싱·검증된 값이라 그대로 JSONB에 넣는다.
+ * 검색용 content_text는 content와 어긋나지 않도록 content를 쓸 때 여기서만 만든다(D76).
+ */
+function contentColumns(content: EditorDocument) {
+  return {
+    content: content as Prisma.InputJsonValue,
+    contentText: toPlainText(content),
+  };
+}
+
 function toData<T extends JournalFields>(fields: T) {
   const { content, ...rest } = fields;
-  return content === undefined
-    ? rest
-    : { ...rest, content: content as Prisma.InputJsonValue };
+  return content === undefined ? rest : { ...rest, ...contentColumns(content) };
 }
 
 export async function insertJournal(
@@ -179,7 +194,7 @@ export async function insertJournal(
     data: {
       userId,
       ...fields,
-      content: fields.content as Prisma.InputJsonValue,
+      ...contentColumns(fields.content),
     },
     select: { id: true },
   });

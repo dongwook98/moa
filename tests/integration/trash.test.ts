@@ -419,14 +419,19 @@ describe("GET /api/trash", () => {
   });
 
   it("KST 날짜 기준으로 센다: 오늘 00:30 KST에 지우면 오늘도 30일 남음", async () => {
+    // 시계를 옮기면 세션이 만료되므로 시계는 NOW에 두고 삭제 시각을 바꾼다.
     const user = await createTestUser();
     const journal = await create(user);
     await trash(user, journal.id);
-    // 삭제 후 29일 뒤 KST 자정 직전(= 날짜상 29일째)
-    vi.setSystemTime(new Date("2027-01-10T14:59:59.000Z")); // 2027-01-10 23:59:59 KST
-    expect((await listTrash(user)).body.items[0].daysLeft).toBe(2);
-    vi.setSystemTime(new Date("2027-01-10T15:00:00.000Z")); // 2027-01-11 00:00 KST
-    expect((await listTrash(user)).body.items[0].daysLeft).toBe(1);
+    const setDeletedAt = (iso: string) =>
+      db.journal.update({
+        where: { id: journal.id },
+        data: { deletedAt: new Date(iso) },
+      });
+    await setDeletedAt("2026-12-11T15:30:00.000Z"); // 2026-12-12 00:30 KST(오늘)
+    expect((await listTrash(user)).body.items[0].daysLeft).toBe(30);
+    await setDeletedAt("2026-12-11T14:59:59.000Z"); // 2026-12-11 23:59:59 KST(어제)
+    expect((await listTrash(user)).body.items[0].daysLeft).toBe(29);
   });
 });
 

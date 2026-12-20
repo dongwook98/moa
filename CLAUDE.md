@@ -42,6 +42,8 @@ pnpm test:integration  # 통합 테스트 (Docker Postgres moa_test)
 
 처음 설정: `cp .env.example .env` 후 `BETTER_AUTH_SECRET`을 채운다. Resend 키가 없으면 개발 중 메일 링크는 서버 콘솔에 찍힌다. E2E 명령은 TASK-015에서 추가한다.
 
+Windows: Docker Desktop(`winget install Docker.DockerDesktop`, WSL2)을 설치·실행한 뒤 `pnpm db:up` → `pnpm db:migrate`. 줄바꿈은 `.gitattributes`가 LF로 고정한다. 이 설정 전에 받은 체크아웃은 `git rm --cached -r . && git reset --hard`로 한 번 정규화한다(커밋 안 한 변경이 없을 때만). `/ui-check`가 쓰는 Playwright MCP는 `.mcp.json`에 있고 Claude Code를 새로 시작하면 연결된다.
+
 ## 작업 흐름
 
 이슈 1개 = 브랜치 1개 = PR 1개 = 세션 1개. 브랜치는 항상 최신 `develop`에서 만들고, 다른 작업 브랜치 위에 쌓지 않는다(D44).

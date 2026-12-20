@@ -16,7 +16,7 @@ gh issue view $ARGUMENTS --repo dongwook98/moa --json number,title,body,mileston
 
 - 닫힌 이슈면 멈추고 알린다.
 - 제목의 `[TASK-NNN]`에서 작업 번호를, 본문에서 왜·범위·완료 기준·참고를 얻는다.
-- "참고"에 필요한 키·계정(Docker, OAuth, Resend 등)이 있으면 지금 준비됐는지 사용자에게 확인한다. 없어도 진행 가능한 부분을 구분해 알린다.
+- "참고"에 필요한 키·계정(Docker, OAuth, Resend 등)이 있으면 여기서 묻지 않는다. 5단계 계획의 "열린 질문"에 넣고, 없어도 진행 가능한 부분을 구분해 적는다.
 
 ## 2. 선행 작업 확인
 
@@ -26,7 +26,7 @@ gh issue view $ARGUMENTS --repo dongwook98/moa --json number,title,body,mileston
 gh pr list --repo dongwook98/moa --state open --json number,title,headRefName
 ```
 
-선행 작업이 `develop`에 머지되지 않았으면 알리고, 기다릴지 병렬로 진행할지 묻는다. 다른 작업 브랜치 위에서 시작(stacked)하지 않는다(D44).
+선행 작업이 `develop`에 머지되지 않았으면 기다릴지 병렬로 진행할지를 5단계 계획의 "열린 질문"에 넣는다(따로 멈춰 묻지 않는다). 다른 작업 브랜치 위에서 시작(stacked)하지 않는다(D44).
 
 - 병렬로 가면 두 작업이 만나는 곳(타입, 파일 경로, 스키마)을 계획에 적는다. Prisma 스키마·마이그레이션은 한 작업만 바꾼다.
 - 선행 작업이 머지되면 `develop`을 rebase해서 연결한다.
@@ -57,7 +57,7 @@ git switch -c feat/task-NNN-<짧은-영문-슬러그>
 
 ## 5. 계획 제시 후 승인 대기
 
-아래 형식으로 짧게 보여주고 **승인을 받기 전에는 코드를 쓰지 않는다.**
+아래 형식으로 짧게 보여주고 **승인을 받기 전에는 코드를 쓰지 않는다.** 이 작업에서 사용자 확인을 받는 곳은 여기 한 번이다(D73). 키·계정, 선행 작업, 문서에 없는 결정처럼 물어야 할 것은 모두 "열린 질문"에 모아 함께 묻는다.
 
 ```
 TASK-NNN <제목> — feat/task-NNN-...
@@ -81,4 +81,8 @@ TASK-NNN <제목> — feat/task-NNN-...
 
 - 커밋은 의미 있는 단위마다, Conventional Commits (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`). 타입만 영어, 요약·본문은 한국어로 쓴다 (예. `feat: 복습 일정 API 추가`, `fix: 지연 복습 날짜 계산 수정`).
 - 계약이 바뀌면 같은 커밋에서 `docs/API.md`를, 결정이 바뀌면 `docs/decisions.md`에 새 항목을 추가한다.
-- 끝나면 `/task-done`으로 마무리한다.
+- 승인 뒤에는 멈추지 않고 이어서 간다: 구현 → (UI가 바뀌었으면) `/ui-check` → `/task-done`으로 PR까지 연다. 사용자가 따로 부르지 않아도 된다(D73).
+- 중간에 멈추는 경우는 셋뿐이다. 그때는 무엇이 막혔는지와 선택지·추천을 함께 보여준다.
+  - 계획에 없던 결정이 필요하다(문서와 충돌하거나 문서에 답이 없다).
+  - 같은 verify 실패를 두 번 고쳐도 통과하지 않는다.
+  - 리뷰의 차단 지적을 고치는 방법이 여러 가지라 고르기 어렵다.

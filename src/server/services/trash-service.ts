@@ -11,7 +11,6 @@ import {
   restoreJournal,
 } from "@/server/repositories/journal-repository";
 
-
 /** docs/API.md §13 응답 타입 */
 export type TrashItem = {
   id: string;

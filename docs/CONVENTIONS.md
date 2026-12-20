@@ -50,7 +50,7 @@
 - 고유 제약 위반은 DB unique 제약에 맡긴다. 미리 조회해서 막지 않는다(동시 요청). service에서 `isUniqueViolation(error)`(`lib/db/errors.ts`, Prisma `P2002`)로 잡아 `ApiError("DUPLICATE_NAME")`로 바꾼다.
 - 본문의 알 수 없는 키는 zod 기본 동작대로 버린다(`.strict()` 쓰지 않음).
 - 로그는 `console.error`에 `[api]`·`[cron]` 같은 접두어와 오류 이름·상태 코드만 남긴다. 로거 라이브러리는 쓰지 않는다.
-- `process.env`는 그 값을 쓰는 인프라 모듈(`lib/db`, `lib/auth`, `lib/email`, `server/http/cron-auth.ts`)에서만 읽는다. route·service·repository·화면 코드(`src/app`, `src/server/services`, `src/server/repositories`, `src/features`, `src/components`)에서 직접 읽지 않는다. 클라이언트 값(`NEXT_PUBLIC_*`)도 `lib`에서 `process.env.NEXT_PUBLIC_X` 표기 그대로 읽어 export한다.
+- `process.env`는 그 값을 쓰는 인프라 모듈(`lib/db`, `lib/auth`, `lib/email`, `server/http/cron.ts`)에서만 읽는다. route·service·repository·화면 코드(`src/app`, `src/server/services`, `src/server/repositories`, `src/features`, `src/components`)에서 직접 읽지 않는다. 클라이언트 값(`NEXT_PUBLIC_*`)도 `lib`에서 `process.env.NEXT_PUBLIC_X` 표기 그대로 읽어 export한다.
 
 ## 2. 프론트엔드
 

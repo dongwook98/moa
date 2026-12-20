@@ -14,13 +14,9 @@ import { Notice } from "@/components/ui/notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { APP_TIMEZONE, todayInTimeZone } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import {
-  reviewListQuerySchema,
-  type ReviewListQuery,
-  type ReviewTab,
-} from "@/lib/validations/review";
+import type { ReviewListQuery, ReviewTab } from "@/lib/validations/review";
 import type { JournalSummary } from "@/server/services/journal-view";
-import type { DoneReviewItem } from "@/server/services/review-service";
+import type { DoneReviewItem } from "@/server/services/review-view";
 
 import {
   formatReviewedAt,
@@ -33,6 +29,7 @@ import {
   UnderstandingDots,
 } from "../journal/journal-parts";
 import { groupUpcomingByWeek } from "./format";
+import { parseReviewParams } from "./params";
 import { fetchReviews, reviewKeys, type ReviewListData } from "./queries";
 import { ReviewSheet } from "./review-sheet";
 
@@ -45,11 +42,10 @@ const TABS: { tab: ReviewTab; label: string }[] = [
 /** URL의 tab·page가 원천이다. 잘못된 값은 기본값으로 본다. */
 function useReviewParams(): ReviewListQuery {
   const searchParams = useSearchParams();
-  const parsed = reviewListQuerySchema.safeParse({
-    tab: searchParams.get("tab") ?? undefined,
-    page: searchParams.get("page") ?? undefined,
+  return parseReviewParams({
+    tab: searchParams.get("tab"),
+    page: searchParams.get("page"),
   });
-  return parsed.success ? parsed.data : { tab: "today", page: 1 };
 }
 
 function reviewHref(tab: ReviewTab, page = 1) {

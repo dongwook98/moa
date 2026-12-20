@@ -29,7 +29,7 @@ import { ApiClientError } from "@/lib/api/client";
 import { authClient } from "@/lib/auth/client";
 import { isSameEmail } from "@/lib/validations/me";
 
-import { deleteMe } from "./queries";
+import { deleteMyAccount } from "./queries";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -191,9 +191,22 @@ export function DeleteAccountDialog({
   const router = useRouter();
   const queryClient = useQueryClient();
   const [confirmEmail, setConfirmEmail] = useState("");
+  // 422는 입력 칸 아래에, 그 밖의 실패는 한 줄 안내로 보여준다.
+  const [fieldError, setFieldError] = useState<string | undefined>();
+  const [failed, setFailed] = useState(false);
 
   const mutation = useMutation({
-    mutationFn: () => deleteMe({ confirmEmail }),
+    mutationFn: () => deleteMyAccount({ confirmEmail }),
+    onMutate: () => {
+      setFieldError(undefined);
+      setFailed(false);
+    },
+    onError: (cause) => {
+      const field =
+        cause instanceof ApiClientError ? cause.fields.confirmEmail : undefined;
+      setFieldError(field);
+      setFailed(!field);
+    },
     onSuccess: () => {
       // 다른 사용자의 캐시가 남지 않도록 비운다(API.md §12).
       queryClient.clear();
@@ -204,11 +217,6 @@ export function DeleteAccountDialog({
   });
 
   const matches = isSameEmail(confirmEmail, email);
-  // 422는 입력 칸 아래에, 그 밖의 실패는 한 줄 안내로 보여준다.
-  const fieldError =
-    mutation.error instanceof ApiClientError
-      ? mutation.error.fields.confirmEmail
-      : undefined;
 
   return (
     <AlertDialog
@@ -217,7 +225,8 @@ export function DeleteAccountDialog({
         if (mutation.isPending) return;
         if (!next) {
           setConfirmEmail("");
-          mutation.reset();
+          setFieldError(undefined);
+          setFailed(false);
         }
         onOpenChange(next);
       }}
@@ -247,7 +256,7 @@ export function DeleteAccountDialog({
             onChange={(event) => setConfirmEmail(event.target.value)}
             error={fieldError}
           />
-          {mutation.isError && !fieldError ? (
+          {failed ? (
             <p role="alert" className="text-caption text-danger">
               삭제하지 못했어요. 잠시 후 다시 시도해 주세요.
             </p>

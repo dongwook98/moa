@@ -6,7 +6,7 @@ import {
   PATCH as patchMeRoute,
 } from "@/app/api/me/route";
 import { db } from "@/lib/db";
-import type { Me } from "@/server/services/me-service";
+import type { Me } from "@/server/services/me-view";
 
 import {
   apiRequest,
@@ -15,11 +15,8 @@ import {
   readJson,
   routeContext,
   type TestUser,
+  type ErrorBody,
 } from "./helpers";
-
-type ErrorBody = {
-  error: { code: string; message: string; fields?: Record<string, string> };
-};
 
 const noParams = routeContext({});
 

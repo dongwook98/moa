@@ -15,8 +15,8 @@ import type { Paginated } from "@/lib/pagination";
 import type { Analytics } from "@/server/services/analytics-aggregate";
 import { buildDemoSeed } from "@/server/services/demo-seed";
 import type { JournalSummary } from "@/server/services/journal-view";
-import type { Me } from "@/server/services/me-service";
-import type { TodayReviews } from "@/server/services/review-service";
+import type { Me } from "@/server/services/me-view";
+import type { TodayReviews } from "@/server/services/review-view";
 
 import {
   apiRequest,
@@ -26,6 +26,7 @@ import {
   readJson,
   routeContext,
   type TestUser,
+  type ErrorBody,
 } from "./helpers";
 
 const ORIGIN = "http://localhost:3000";
@@ -46,8 +47,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllEnvs();
 });
-
-type ErrorBody = { error: { code: string; message: string } };
 
 async function demoSignIn(ip = nextIp()) {
   const response = await demoSessionRoute(

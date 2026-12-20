@@ -32,7 +32,7 @@ import type { Paginated } from "@/lib/pagination";
 import type { JournalInput } from "@/lib/validations/journal";
 import type { Analytics } from "@/server/services/analytics-aggregate";
 import type { CalendarMonth } from "@/server/services/calendar-view";
-import type { Dashboard } from "@/server/services/dashboard-service";
+import type { Dashboard } from "@/server/services/dashboard-view";
 import type {
   JournalDetail,
   JournalSummary,
@@ -41,7 +41,7 @@ import { resetDemoAccount } from "@/server/services/demo-service";
 import type {
   DoneReviewItem,
   TodayReviews,
-} from "@/server/services/review-service";
+} from "@/server/services/review-view";
 import type { TrashItem } from "@/server/services/trash-service";
 
 import {

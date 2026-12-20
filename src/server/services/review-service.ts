@@ -6,16 +6,17 @@ import {
   todayInTimeZone,
   type ISODate,
 } from "@/lib/dates";
-import { db } from "@/lib/db";
+import { db, type DbClient } from "@/lib/db";
 import { paginated, type Paginated } from "@/lib/pagination";
 import type {
   ParsedReviewSessionInput,
   ReviewScheduleInput,
 } from "@/lib/validations/review";
 import { ApiError } from "@/server/http/errors";
+import { assertUuidOr404 } from "@/server/http/ids";
 import {
   countReviewSessions,
-  deleteReviewSchedule,
+  deleteReviewSchedule as deleteScheduleRow,
   findDueJournals,
   findNextUpcomingDate,
   findSessionPage,
@@ -25,28 +26,13 @@ import {
   upsertReviewSchedule,
 } from "@/server/repositories/review-repository";
 
-import { assertJournalId } from "./journal-service";
 import {
   toJournalSummary,
   toReviewSession,
-  type CategoryRef,
   type JournalSummary,
   type ReviewSession,
 } from "./journal-view";
-
-/** docs/API.md §6 응답 타입 */
-export type TodayReviews = {
-  items: JournalSummary[];
-  overdueCount: number;
-  todayCount: number;
-  /** 내일 이후 가장 가까운 복습일. 오늘 탭 빈 상태의 안내에 쓴다. */
-  nextUpcomingDate: ISODate | null;
-};
-
-export type DoneReviewItem = {
-  session: ReviewSession;
-  journal: { id: string; title: string; category: CategoryRef | null };
-};
+import type { DoneReviewItem, TodayReviews } from "./review-view";
 
 const today = () => todayInTimeZone(APP_TIMEZONE);
 
@@ -121,9 +107,9 @@ export async function listDoneReviews(
 async function assertJournalOwned(
   userId: string,
   journalId: string,
-  client: Parameters<typeof journalBelongsTo>[2] = db,
+  client: DbClient = db,
 ) {
-  assertJournalId(journalId);
+  assertUuidOr404(journalId);
   if (!(await journalBelongsTo(userId, journalId, client))) {
     throw new ApiError("NOT_FOUND");
   }
@@ -153,9 +139,9 @@ export async function setReviewSchedule(
   return { nextReviewDate: input.nextReviewDate };
 }
 
-export async function removeReviewSchedule(userId: string, journalId: string) {
+export async function deleteReviewSchedule(userId: string, journalId: string) {
   await assertJournalOwned(userId, journalId);
-  await deleteReviewSchedule(userId, journalId);
+  await deleteScheduleRow(userId, journalId);
 }
 
 /**
@@ -167,7 +153,7 @@ export async function completeReview(
   journalId: string,
   input: ParsedReviewSessionInput,
 ): Promise<{ session: ReviewSession; isFirstReview: boolean }> {
-  assertJournalId(journalId);
+  assertUuidOr404(journalId);
   return db.$transaction(async (tx) => {
     await assertJournalOwned(userId, journalId, tx);
     assertNotPast(input.nextReviewDate);
@@ -188,7 +174,7 @@ export async function completeReview(
       tx,
     );
     if (nextReviewDate === null) {
-      await deleteReviewSchedule(userId, journalId, tx);
+      await deleteScheduleRow(userId, journalId, tx);
     } else {
       await upsertReviewSchedule(userId, journalId, nextReviewDate, tx);
     }

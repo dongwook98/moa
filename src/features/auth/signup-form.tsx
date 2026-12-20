@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { authClient } from "@/lib/auth/client";
+import { authClient, OAUTH_ENABLED } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 
 import { authErrorMessage } from "./errors";
@@ -15,7 +15,7 @@ import {
   FormAlert,
   SubmitButton,
 } from "@/components/form/form-parts";
-import { OAUTH_ENABLED, OAuthButtons } from "./oauth-buttons";
+import { OAuthButtons } from "./oauth-buttons";
 
 const MIN_PASSWORD = 8;
 

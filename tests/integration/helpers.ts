@@ -113,3 +113,8 @@ export async function readJson<T>(response: Response) {
     body: (text ? JSON.parse(text) : null) as T,
   };
 }
+
+/** API 오류 응답 본문(docs/API.md §1) */
+export type ErrorBody = {
+  error: { code: string; message: string; fields?: Record<string, string> };
+};

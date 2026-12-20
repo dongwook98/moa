@@ -30,13 +30,12 @@ import {
   readJson,
   routeContext,
   type TestUser,
+  type ErrorBody,
 } from "./helpers";
 
-type ErrorBody = {
-  error: { code: string; message: string; fields?: Record<string, string> };
-  current?: { updatedAt: string };
-};
-type Res<T> = T & Partial<ErrorBody>;
+/** 409 STALE_WRITE는 error 옆에 current를 함께 보낸다(docs/API.md §4). */
+type JournalErrorBody = ErrorBody & { current?: { updatedAt: string } };
+type Res<T> = T & Partial<JournalErrorBody>;
 
 const noParams = routeContext({});
 const MISSING_ID = "00000000-0000-4000-8000-000000000000";
@@ -101,7 +100,7 @@ async function patchJournal(user: TestUser, id: string, body: unknown) {
 }
 
 async function deleteJournal(user: TestUser, id: string) {
-  return readJson<ErrorBody | null>(
+  return readJson<JournalErrorBody | null>(
     await deleteRoute(
       apiRequest(`/api/journals/${id}`, { method: "DELETE", user }),
       routeContext({ id }),

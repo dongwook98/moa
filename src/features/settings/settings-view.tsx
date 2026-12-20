@@ -18,10 +18,10 @@ import { LogoutButton } from "@/features/auth/logout-button";
 import { ApiClientError } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { NAME_MAX_LENGTH, nameInputSchema } from "@/lib/validations/me";
-import type { Me } from "@/server/services/me-service";
+import type { Me } from "@/server/services/me-view";
 
 import { ChangePasswordDialog, DeleteAccountDialog } from "./account-dialogs";
-import { fetchMe, meKeys, patchMe } from "./queries";
+import { fetchMe, meKeys, updateMyName } from "./queries";
 
 const DEMO_NOTICE = "테스트 계정은 계정 정보를 바꿀 수 없어요.";
 
@@ -90,7 +90,7 @@ function ProfileSection({ me }: { me: Me }) {
   const [error, setError] = useState<string | null>(null);
 
   const mutation = useMutation({
-    mutationFn: patchMe,
+    mutationFn: updateMyName,
     onSuccess: (updated) => {
       queryClient.setQueryData(meKeys.all, updated);
       void queryClient.invalidateQueries({ queryKey: meKeys.all });

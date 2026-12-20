@@ -2,6 +2,7 @@ import { APP_TIMEZONE, dbDateToISODate, type ISODate } from "@/lib/dates";
 import { paginated, type Paginated } from "@/lib/pagination";
 import { trashDaysLeft, trashPurgeBefore } from "@/lib/trash";
 import { ApiError } from "@/server/http/errors";
+import { assertUuidOr404 } from "@/server/http/ids";
 import {
   findTrashPage,
   purgeAllTrashedJournals,
@@ -9,8 +10,6 @@ import {
   purgeTrashedJournal,
   restoreJournal,
 } from "@/server/repositories/journal-repository";
-
-import { assertJournalId } from "./journal-service";
 
 /** docs/API.md §13 응답 타입 */
 export type TrashItem = {
@@ -50,7 +49,7 @@ export async function listTrash(
 
 /** 휴지통에 없는 기록(살아 있는 기록 포함)·없는 기록·남의 기록은 404 */
 export async function restoreFromTrash(userId: string, journalId: string) {
-  assertJournalId(journalId);
+  assertUuidOr404(journalId);
   if ((await restoreJournal(userId, journalId)) === 0) {
     throw new ApiError("NOT_FOUND");
   }
@@ -58,7 +57,7 @@ export async function restoreFromTrash(userId: string, journalId: string) {
 
 /** 휴지통에 없는 기록(살아 있는 기록 포함)·없는 기록·남의 기록은 404 */
 export async function purgeFromTrash(userId: string, journalId: string) {
-  assertJournalId(journalId);
+  assertUuidOr404(journalId);
   if ((await purgeTrashedJournal(userId, journalId)) === 0) {
     throw new ApiError("NOT_FOUND");
   }

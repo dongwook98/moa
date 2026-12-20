@@ -18,12 +18,8 @@ import { CategoryBreakdown } from "./category-breakdown";
 import { DailyChart } from "./daily-chart";
 import { changeOf, COMPARE_LABEL, formatRange, summarize } from "./format";
 import { PERIOD_GROUP_ID, PeriodPicker } from "./period-picker";
-import {
-  analyticsKeys,
-  fetchAnalytics,
-  parseAnalyticsParams,
-  toSearchParams,
-} from "./queries";
+import { parseAnalyticsParams, toSearchParams } from "./params";
+import { analyticsKeys, fetchAnalytics } from "./queries";
 
 /** URL이 기간 선택의 원천이다(SCREENS §9 "URL 반영"). */
 function useAnalyticsParams(): AnalyticsQuery {

@@ -3,17 +3,29 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { FormAlert } from "@/components/form/form-parts";
 import { Button } from "@/components/ui/button";
-import { apiFetch, ApiClientError } from "@/lib/api/client";
+import { ApiClientError } from "@/lib/api/client";
+
+import { startDemoSession } from "./queries";
 
 /** 로그인 화면 맨 위의 [테스트 계정으로 체험](SCREENS.md §2). 누르면 바로 테스트 계정으로 들어간다. */
 export function DemoSignInButton({ next }: { next: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
   const signIn = useMutation({
-    mutationFn: () => apiFetch<void>("/api/demo/session", { method: "POST" }),
+    mutationFn: startDemoSession,
+    onMutate: () => setError(null),
+    onError: (cause) => {
+      setError(
+        cause instanceof ApiClientError
+          ? cause.message
+          : "문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
+      );
+    },
     onSuccess: () => {
       // 이전 사용자의 캐시가 테스트 계정 화면에 섞이지 않게 비운다.
       queryClient.clear();
@@ -26,13 +38,7 @@ export function DemoSignInButton({ next }: { next: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      {signIn.error ? (
-        <FormAlert>
-          {signIn.error instanceof ApiClientError
-            ? signIn.error.message
-            : "문제가 생겼어요. 잠시 후 다시 시도해 주세요."}
-        </FormAlert>
-      ) : null}
+      {error ? <FormAlert>{error}</FormAlert> : null}
       <Button
         variant="secondary"
         className="relative w-full"

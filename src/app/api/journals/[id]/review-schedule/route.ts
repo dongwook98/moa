@@ -1,7 +1,7 @@
 import { reviewScheduleInputSchema } from "@/lib/validations/review";
 import { parseJsonBody, withAuth } from "@/server/http/handler";
 import {
-  removeReviewSchedule,
+  deleteReviewSchedule,
   setReviewSchedule,
 } from "@/server/services/review-service";
 
@@ -13,6 +13,6 @@ export const PUT = withAuth<Params>(async ({ request, params, user }) => {
 });
 
 export const DELETE = withAuth<Params>(async ({ params, user }) => {
-  await removeReviewSchedule(user.id, params.id);
+  await deleteReviewSchedule(user.id, params.id);
   return new Response(null, { status: 204 });
 });

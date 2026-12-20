@@ -233,8 +233,11 @@ function DeleteDialog({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [failed, setFailed] = useState(false);
   const mutation = useMutation({
     mutationFn: () => deleteJournal(journal.id),
+    onMutate: () => setFailed(false),
+    onError: () => setFailed(true),
     onSuccess: () => {
       router.push("/journal");
       toast("휴지통으로 옮겼어요", {
@@ -268,7 +271,9 @@ function DeleteDialog({
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
-        if (!mutation.isPending) onOpenChange(next);
+        if (mutation.isPending) return;
+        if (!next) setFailed(false);
+        onOpenChange(next);
       }}
     >
       <AlertDialogContent>
@@ -278,7 +283,7 @@ function DeleteDialog({
             휴지통으로 옮겨요. 30일이 지나면 영구 삭제돼요.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {mutation.isError ? (
+        {failed ? (
           <p role="alert" className="text-caption text-danger">
             삭제하지 못했어요. 잠시 후 다시 시도해 주세요.
           </p>

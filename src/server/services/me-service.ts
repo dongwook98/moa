@@ -8,15 +8,7 @@ import {
 } from "@/server/repositories/user-repository";
 
 import { assertNotDemo } from "./demo-service";
-
-/** GET /api/me 응답. docs/API.md §10 */
-export type Me = {
-  id: string;
-  email: string;
-  name: string;
-  isDemo: boolean;
-  hasPassword: boolean;
-};
+import type { Me } from "./me-view";
 
 export async function getMe(userId: string): Promise<Me> {
   const user = await findUserProfile(userId);
@@ -37,7 +29,7 @@ export async function updateMyName(userId: string, name: string): Promise<Me> {
 }
 
 /** 설정 화면의 연결된 계정 표시용. */
-export function getLinkedProviders(userId: string) {
+export function getLinkedProviders(userId: string): Promise<string[]> {
   return findLinkedProviders(userId);
 }
 

@@ -11,7 +11,7 @@ import type {
 import type {
   DoneReviewItem,
   TodayReviews,
-} from "@/server/services/review-service";
+} from "@/server/services/review-view";
 
 export type ReviewListData = {
   today: TodayReviews;
@@ -32,7 +32,7 @@ export function fetchReviews<T extends ReviewTab>(tab: T, page: number) {
   return apiFetch<ReviewListData[T]>(`/api/reviews?${params}`);
 }
 
-export function putReviewSchedule(journalId: string, nextReviewDate: ISODate) {
+export function setReviewSchedule(journalId: string, nextReviewDate: ISODate) {
   return apiFetch<{ nextReviewDate: ISODate }>(
     `/api/journals/${journalId}/review-schedule`,
     { method: "PUT", body: { nextReviewDate } },

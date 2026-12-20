@@ -12,10 +12,6 @@
 - `docs/TASKS.md` — 작업 순서와 완료 기준
 - `docs/decisions.md` — 결정 근거. 결정을 바꾸면 여기에 새 항목 추가
 
-## 스택
-
-Next.js App Router · TypeScript strict · Tailwind + shadcn/ui · BlockNote · TanStack Query · Prisma + PostgreSQL(Neon, 로컬 Docker) · Better Auth · Resend · Recharts · next-themes · Vitest + Playwright
-
 ## 반드시 지킬 것
 
 - **소유권:** repository·service 함수는 `userId`를 필수 인자로 받고 모든 쿼리 조건에 넣는다. 타인 리소스는 404. RLS에 기대지 않는다.
@@ -37,12 +33,6 @@ lint, typecheck, 관련 테스트(unit·integration·E2E)가 통과해야 완료
 pnpm 사용. Node 22(`pnpm-workspace.yaml`의 `useNodeVersion`).
 
 ```bash
-pnpm dev            # 개발 서버
-pnpm lint           # ESLint
-pnpm typecheck      # next typegen + tsc
-pnpm test           # Vitest (unit)
-pnpm format         # Prettier
-pnpm build          # 프로덕션 빌드
 pnpm verify         # lint + typecheck + format:check + test (CI와 같음)
 pnpm db:up          # Docker Postgres 시작 (호스트 포트 5433, moa·moa_test DB)
 pnpm db:migrate     # prisma migrate dev
@@ -60,10 +50,10 @@ pnpm test:integration  # 통합 테스트 (Docker Postgres moa_test)
 
 브랜치: `develop`(기본, 개발 통합) ← 기능 브랜치(`feat/…`, `fix/…`, `chore/…`)를 squash 머지. 배포는 `develop` → `main` 릴리스 PR을 merge commit으로 머지한다. `main`은 프로덕션이다(D43).
 
-1. `/issue <설명>` — 이슈가 없는 새 작업·버그는 먼저 이슈로 만든다. 코드·문서를 조사해 이슈 템플릿 형식으로 초안을 쓰고, 결정할 점을 물은 뒤 확인을 받고 만든다. 구현은 하지 않는다.
-2. `/task <이슈 번호>` — 이슈를 읽고 `develop`에서 브랜치를 만든 뒤, 참고 문서를 읽고 계획을 보여준다. 승인 전에는 구현하지 않는다.
-3. 구현 — 로직(service·집계·날짜·소유권·409)은 테스트를 먼저 쓴다. 커밋은 Conventional Commits 타입(`feat:` 등)만 영어로 쓰고 요약·본문은 한국어로 쓴다(예. `feat: 복습 화면 추가`). PR 제목도 같다(D55).
-4. `/ui-check` — UI가 바뀌었으면 모바일·데스크톱 × 라이트·다크로 확인한다. `ui-checker` 에이전트가 따로 돌아 스크린샷이 메인 대화에 쌓이지 않는다(D67).
-5. `/task-done` — 구현한 세션이면 먼저 `/compact`를 요청한다(D70). `pnpm verify`, `spec-reviewer` 에이전트 리뷰, `TASKS.md` 갱신 후 PR을 연다. UI 스크린샷은 `scripts/upload-screenshots.sh`로 올려 PR 본문에 이미지로 넣는다.
+1. `/issue <설명>` — 이슈가 없는 새 작업·버그는 먼저 이슈로 만든다. 구현은 하지 않는다.
+2. `/task <이슈 번호>` — 브랜치를 만들고 계획을 보여준다. 승인 전에는 구현하지 않는다.
+3. 구현 — 로직(service·집계·날짜·소유권·409)은 테스트를 먼저 쓴다. 커밋·PR 제목은 Conventional Commits 타입(`feat:` 등)만 영어, 요약·본문은 한국어(예. `feat: 복습 화면 추가`)(D55).
+4. `/ui-check` — UI가 바뀌었으면 확인한다(D67).
+5. `/task-done` — verify·리뷰·`TASKS.md` 갱신 후 PR을 연다(D70).
 
 `.claude/settings.json`의 Hook이 수정한 파일에 Prettier를 적용하고, `.env*`·`pnpm-lock.yaml`·`AGENTS.md` 직접 수정을 막는다.

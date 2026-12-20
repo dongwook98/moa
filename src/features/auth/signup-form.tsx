@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Circle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -84,7 +84,11 @@ export function SignupForm() {
                 longEnough && "text-success",
               )}
             >
-              <Check aria-hidden className="size-4" />
+              {longEnough ? (
+                <Check aria-hidden className="size-4" />
+              ) : (
+                <Circle aria-hidden className="size-4" />
+              )}
               8자 이상{longEnough ? " (충족)" : ""}
             </span>
           }

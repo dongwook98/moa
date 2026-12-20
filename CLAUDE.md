@@ -42,7 +42,7 @@ pnpm test:integration  # 통합 테스트 (Docker Postgres moa_test)
 
 처음 설정: `cp .env.example .env` 후 `BETTER_AUTH_SECRET`을 채운다. Resend 키가 없으면 개발 중 메일 링크는 서버 콘솔에 찍힌다. E2E 명령은 TASK-015에서 추가한다.
 
-Windows: Docker Desktop(`winget install Docker.DockerDesktop`, WSL2)을 설치·실행한 뒤 `pnpm db:up` → `pnpm db:migrate`. 줄바꿈은 `.gitattributes`가 LF로 고정한다. 이 설정 전에 받은 체크아웃은 `git rm --cached -r . && git reset --hard`로 한 번 정규화한다(커밋 안 한 변경이 없을 때만). `/ui-check`가 쓰는 Playwright MCP는 `.mcp.json`에 있고 Claude Code를 새로 시작하면 연결된다.
+Windows: Docker Desktop(`winget install Docker.DockerDesktop`, WSL2)을 설치·실행한 뒤 `pnpm db:up` → `pnpm db:migrate`. 줄바꿈은 `.gitattributes`가 LF로 고정한다. 이 설정 전에 받은 체크아웃은 `git rm --cached -r . && git reset --hard`로 한 번 정규화한다(커밋 안 한 변경이 없을 때만). `/ui-check`가 쓰는 Playwright MCP는 `.mcp.json`에 있다. 처음엔 승인 대기(`claude mcp list`에 "Pending approval")라서 터미널 `claude`에서 승인하거나 `claude mcp add playwright -s local -- npx -y @playwright/mcp@0.0.88`로 등록한 뒤 Claude Code를 새로 시작한다.
 
 ## 작업 흐름
 

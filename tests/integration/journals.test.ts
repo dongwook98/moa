@@ -19,6 +19,7 @@ import {
 } from "@/server/repositories/journal-repository";
 import type {
   JournalDetail,
+  JournalListItem,
   JournalSummary,
 } from "@/server/services/journal-view";
 
@@ -75,7 +76,7 @@ async function createJournal(user: TestUser | undefined, body: unknown) {
 }
 
 async function listJournals(user: TestUser, query = "") {
-  return readJson<Res<Paginated<JournalSummary>>>(
+  return readJson<Res<Paginated<JournalListItem>>>(
     await listRoute(apiRequest(`/api/journals${query}`, { user }), noParams),
   );
 }
@@ -539,6 +540,162 @@ describe("GET /api/journals 탐색", () => {
     expect(page2.body.items).toEqual([]);
     const page1 = await listJournals(user, "?q=알고리즘");
     expect(page1.body.items).toHaveLength(20);
+  });
+});
+
+function bodyOf(...paragraphs: string[]): JournalInput["content"] {
+  return {
+    type: "doc",
+    version: 1,
+    blocks: paragraphs.map((text, index) => ({
+      id: `p${index}`,
+      type: "paragraph" as const,
+      props: {},
+      content: [{ type: "text" as const, text, styles: {} }],
+      children: [],
+    })),
+  };
+}
+
+describe("GET /api/journals 본문 검색(TASK-029)", () => {
+  const titles = (res: { body: Paginated<JournalListItem> }) =>
+    res.body.items.map((item) => item.title).sort();
+  const q = (value: string) => `?q=${encodeURIComponent(value)}`;
+
+  it("본문에만 있는 한글 두 글자 단어로 찾고, 제목 검색도 그대로 된다", async () => {
+    const user = await createTestUser();
+    await created(user, {
+      title: "자료구조",
+      content: bodyOf(
+        "오늘은 스택과 큐를 배웠다",
+        "클로저는 스코프를 기억한다",
+      ),
+    });
+    await created(user, { title: "클로저 정리", content: bodyOf("다른 내용") });
+    await created(user, { title: "무관", content: bodyOf("아무 말") });
+
+    expect(titles(await listJournals(user, q("스택")))).toEqual(["자료구조"]);
+    expect(titles(await listJournals(user, q("클로저")))).toEqual([
+      "자료구조",
+      "클로저 정리",
+    ]);
+    // 블록 사이는 줄바꿈이라 블록을 가로지르는 일치는 없다.
+    expect(titles(await listJournals(user, q("배웠다클로저")))).toEqual([]);
+  });
+
+  it("본문 일치 항목은 snippet을, 제목만 일치하거나 q가 없으면 null을 준다", async () => {
+    const user = await createTestUser();
+    await created(user, {
+      title: "자료구조",
+      content: bodyOf("오늘은 Stack과 큐를 배웠다"),
+    });
+    await created(user, { title: "스택 메모", content: bodyOf("다른 내용") });
+
+    const hit = await listJournals(user, q("stack"));
+    expect(hit.body.items).toHaveLength(1);
+    expect(hit.body.items[0]).toMatchObject({
+      title: "자료구조",
+      snippet: "오늘은 Stack과 큐를 배웠다",
+    });
+    expect(hit.body.items[0]).not.toHaveProperty("contentText");
+
+    const titleOnly = await listJournals(user, q("스택"));
+    expect(titleOnly.body.items.map((i) => [i.title, i.snippet])).toEqual([
+      ["스택 메모", null],
+    ]);
+
+    const noQuery = await listJournals(user);
+    expect(noQuery.body.items.map((i) => i.snippet)).toEqual([null, null]);
+  });
+
+  it("%·_는 본문에서도 글자 그대로 찾는다", async () => {
+    const user = await createTestUser();
+    await created(user, { title: "a", content: bodyOf("할인 50% 적용") });
+    await created(user, { title: "b", content: bodyOf("snake_case") });
+    await created(user, {
+      title: "c",
+      content: bodyOf("50 percent, snakeXcase"),
+    });
+
+    expect(titles(await listJournals(user, q("50%")))).toEqual(["a"]);
+    expect(titles(await listJournals(user, q("e_c")))).toEqual(["b"]);
+  });
+
+  it("수정하면 바뀐 본문으로 바로 검색되고 이전 본문으로는 안 나온다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user, { content: bodyOf("옛날 문장") });
+    expect(titles(await listJournals(user, q("옛날")))).toHaveLength(1);
+
+    const res = await patchJournal(user, journal.id, {
+      content: bodyOf("새로운 문장"),
+      expectedUpdatedAt: journal.updatedAt,
+    });
+    expect(res.status).toBe(200);
+
+    expect(titles(await listJournals(user, q("옛날")))).toEqual([]);
+    expect(titles(await listJournals(user, q("새로운")))).toHaveLength(1);
+  });
+
+  it("제목만 고쳐도 본문 검색은 유지된다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user, { content: bodyOf("유지될 문장") });
+    await patchJournal(user, journal.id, {
+      title: "새 제목",
+      expectedUpdatedAt: journal.updatedAt,
+    });
+    expect(titles(await listJournals(user, q("유지될")))).toEqual(["새 제목"]);
+  });
+
+  it("휴지통 기록과 다른 사용자의 기록은 본문으로도 찾지 못한다", async () => {
+    const user = await createTestUser();
+    const other = await createTestUser();
+    const trashed = await created(user, { content: bodyOf("비밀 키워드") });
+    await created(other, { content: bodyOf("비밀 키워드") });
+    expect(titles(await listJournals(user, q("비밀")))).toHaveLength(1);
+
+    await deleteJournal(user, trashed.id);
+    expect(titles(await listJournals(user, q("비밀")))).toEqual([]);
+    expect((await listJournals(other, q("비밀"))).body.total).toBe(1);
+  });
+
+  it("content_text는 링크 글자와 하위 블록까지 이어 저장한다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user, {
+      content: {
+        type: "doc",
+        version: 1,
+        blocks: [
+          {
+            id: "a",
+            type: "paragraph",
+            props: {},
+            content: [
+              { type: "text", text: "굵게", styles: { bold: true } },
+              { type: "text", text: "글자", styles: {} },
+              {
+                type: "link",
+                href: "https://example.com",
+                content: [{ type: "text", text: "링크", styles: {} }],
+              },
+            ],
+            children: [
+              {
+                id: "b",
+                type: "paragraph",
+                props: {},
+                content: [{ type: "text", text: "자식", styles: {} }],
+                children: [],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const row = await db.journal.findUniqueOrThrow({
+      where: { id: journal.id },
+      select: { contentText: true },
+    });
+    expect(row.contentText).toBe("굵게글자링크\n자식");
   });
 });
 

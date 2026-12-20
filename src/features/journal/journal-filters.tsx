@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useState } from "react";
 
@@ -16,6 +17,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { categoryQueries } from "@/features/category/queries";
+import { TagCombobox } from "@/features/tag/tag-combobox";
 import { cn } from "@/lib/utils";
 import type { JournalListQuery } from "@/lib/validations/journal";
 
@@ -34,7 +37,7 @@ type FilterProps = { params: JournalListQuery; setFilters: SetFilters };
 
 /**
  * SCREENS §4 필터 바. 데스크톱은 검색·정렬·기간을 펼쳐 두고,
- * 모바일은 검색 + [필터] 버튼 → 하단 시트. 분야·태그 선택은 분야·태그 API(TASK-006) 뒤에 붙인다.
+ * 모바일은 검색 + [필터] 버튼 → 하단 시트. 분야·태그는 단일 선택이다.
  */
 export function JournalFilters({ params, setFilters }: FilterProps) {
   return (
@@ -49,8 +52,10 @@ export function JournalFilters({ params, setFilters }: FilterProps) {
         </div>
         <MobileFilterSheet params={params} setFilters={setFilters} />
       </div>
-      <div className="hidden grid-cols-2 gap-3 sm:grid">
+      <div className="hidden grid-cols-2 gap-3 sm:grid lg:grid-cols-4">
         <DateRangeFields params={params} setFilters={setFilters} />
+        <CategoryField params={params} setFilters={setFilters} />
+        <TagField setFilters={setFilters} />
       </div>
     </div>
   );
@@ -125,6 +130,55 @@ function SortField({ params, setFilters }: FilterProps) {
   );
 }
 
+/** 분야 단일 선택. "미분류"는 categoryId=none(docs/API.md §4). */
+function CategoryField({ params, setFilters }: FilterProps) {
+  const id = useId();
+  const { data } = useQuery(categoryQueries.list());
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>분야</Label>
+      <select
+        id={id}
+        value={params.categoryId ?? ""}
+        onChange={(event) =>
+          setFilters({ categoryId: event.target.value || undefined })
+        }
+        className="h-12 w-full rounded-lg border border-input bg-paper px-3 text-body text-text outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <option value="">전체</option>
+        <option value="none">미분류</option>
+        {(data ?? []).map((category) => (
+          <option key={category.id} value={category.id}>
+            {category.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** 태그 단일 선택. 입력하면 자동완성 목록에서 고르고, 고른 태그는 칩으로 보인다. */
+function TagField({ setFilters }: Pick<FilterProps, "setFilters">) {
+  const id = useId();
+  const [draft, setDraft] = useState("");
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>태그</Label>
+      <TagCombobox
+        id={id}
+        value={draft}
+        onValueChange={setDraft}
+        onPick={(tag) => {
+          setDraft("");
+          setFilters({ tagId: tag.id });
+        }}
+        placeholder="태그 검색"
+        maxLength={50}
+      />
+    </div>
+  );
+}
+
 /** 시작일이 종료일보다 늦어지지 않도록 반대쪽 날짜를 함께 옮긴다(API는 from > to를 400으로 거부). */
 function DateRangeFields({ params, setFilters }: FilterProps) {
   const { from, to } = params;
@@ -162,7 +216,10 @@ function DateRangeFields({ params, setFilters }: FilterProps) {
 
 function MobileFilterSheet({ params, setFilters }: FilterProps) {
   const count =
-    (params.from || params.to ? 1 : 0) + (params.sort !== "studyDate" ? 1 : 0);
+    (params.from || params.to ? 1 : 0) +
+    (params.categoryId ? 1 : 0) +
+    (params.tagId ? 1 : 0) +
+    (params.sort !== "studyDate" ? 1 : 0);
   return (
     <Sheet>
       <SheetTrigger
@@ -193,6 +250,8 @@ function MobileFilterSheet({ params, setFilters }: FilterProps) {
         </SheetHeader>
         <div className="flex flex-col gap-4 px-5">
           <DateRangeFields params={params} setFilters={setFilters} />
+          <CategoryField params={params} setFilters={setFilters} />
+          <TagField setFilters={setFilters} />
           <SortField params={params} setFilters={setFilters} />
         </div>
         <SheetFooter className="px-5 pb-5">

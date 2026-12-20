@@ -139,7 +139,7 @@ export function TagCombobox({
         <ul
           id={listId}
           role="listbox"
-          aria-label="태그 추천"
+          aria-label="추천 목록"
           className="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-lg bg-popover py-1 shadow-[var(--shadow-raised)] ring-1 ring-border"
         >
           {options.map((tag, index) => (

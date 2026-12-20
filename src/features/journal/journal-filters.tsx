@@ -8,6 +8,7 @@ import { Field } from "@/components/form/form-parts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import {
   Sheet,
   SheetClose,
@@ -112,20 +113,19 @@ function SortField({ params, setFilters }: FilterProps) {
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>정렬</Label>
-      <select
+      <NativeSelect
         id={id}
         value={params.sort}
         onChange={(event) =>
           setFilters({ sort: event.target.value as JournalListQuery["sort"] })
         }
-        className="h-12 w-full rounded-lg border border-input bg-paper px-3 text-body text-text outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
       >
         {Object.entries(SORT_LABELS).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   );
 }
@@ -137,13 +137,12 @@ function CategoryField({ params, setFilters }: FilterProps) {
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>분야</Label>
-      <select
+      <NativeSelect
         id={id}
         value={params.categoryId ?? ""}
         onChange={(event) =>
           setFilters({ categoryId: event.target.value || undefined })
         }
-        className="h-12 w-full rounded-lg border border-input bg-paper px-3 text-body text-text outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
       >
         <option value="">전체</option>
         <option value="none">미분류</option>
@@ -152,7 +151,7 @@ function CategoryField({ params, setFilters }: FilterProps) {
             {category.name}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   );
 }

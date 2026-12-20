@@ -83,7 +83,7 @@ function SearchField({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2">
-      <Label htmlFor={id}>제목 검색</Label>
+      <Label htmlFor={id}>제목·본문 검색</Label>
       <div className="relative">
         <Search
           aria-hidden

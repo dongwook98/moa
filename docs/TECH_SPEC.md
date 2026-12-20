@@ -277,7 +277,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 
 | 페이지 | 권장 방식 | 근거 |
 | --- | --- | --- |
-| 소개 `/` | SSG | 정적 콘텐츠와 SEO |
+| 소개 `/`, 약관 `/privacy`·`/terms` | SSG | 정적 콘텐츠와 SEO. 로그인 상태에 따른 버튼만 클라이언트에서 바꾼다(D78) |
 | 대시보드 | 서버 prefetch + 하이드레이션 + CSR | 사용자별 초기 데이터와 상호작용 |
 | 기록 목록 | 서버 prefetch + 하이드레이션 + CSR | URL 기반 필터·검색·페이지 |
 | 기록 작성·수정 | CSR 중심 | 에디터의 복잡한 상호작용 |

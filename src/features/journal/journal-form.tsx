@@ -19,6 +19,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CategorySelect } from "@/features/category/category-select";
+import { TagCombobox } from "@/features/tag/tag-combobox";
 import { ApiClientError } from "@/lib/api/client";
 import { APP_TIMEZONE, todayInTimeZone, type ISODate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -97,7 +99,7 @@ function parseDuration(hours: string, minutes: string): number | null {
 
 /**
  * 기록 작성·수정 폼(SCREENS §5). 본문은 BlockNote 에디터(TECH_SPEC §4).
- * 분야 선택은 TASK-006에서 붙인다. 저장 보호(TECH_SPEC §6.2): 저장 상태 표시, 실패 시 내용 유지·재시도,
+ * 저장 보호(TECH_SPEC §6.2): 저장 상태 표시, 실패 시 내용 유지·재시도,
  * 미저장 변경 이탈 경고, 409 충돌 다이얼로그.
  */
 export function JournalForm({
@@ -136,6 +138,9 @@ export function JournalForm({
   const [level, setLevel] = useState<number | null>(
     journal?.understanding.initial ?? null,
   );
+  const [categoryId, setCategoryId] = useState<string | null>(
+    journal?.category?.id ?? null,
+  );
   const [tags, setTags] = useState<string[]>(
     journal?.tags.map((tag) => tag.name) ?? [],
   );
@@ -172,6 +177,7 @@ export function JournalForm({
     studyDate,
     durationMinutes,
     understandingLevel: level,
+    categoryId,
     tagNames: allTags(),
     body: documentKey(doc),
   };
@@ -248,6 +254,7 @@ export function JournalForm({
         studyDate,
         durationMinutes,
         understandingLevel: level,
+        categoryId,
         tagNames,
         // 본문을 고치지 않았으면 보내지 않아 저장된 문서를 그대로 둔다.
         ...(doc && submitted.body !== savedSnapshot.body
@@ -270,7 +277,7 @@ export function JournalForm({
       title,
       studyDate,
       durationMinutes: durationMinutes as number | null,
-      categoryId: null,
+      categoryId,
       tagNames,
       understandingLevel: level,
       content: doc ?? fromEditorBlocks([]),
@@ -285,8 +292,8 @@ export function JournalForm({
     createMutation.mutate(result.data);
   }
 
-  function addTag() {
-    const name = tagDraft.trim();
+  function addTag(picked?: string) {
+    const name = (picked ?? tagDraft).trim();
     if (!name) return;
     if (!hasTag(tags, name)) {
       if (tags.length >= MAX_TAGS) {
@@ -435,6 +442,13 @@ export function JournalForm({
             <FieldError message={errors.studyDate} />
           </div>
 
+          <CategorySelect
+            value={categoryId}
+            onChange={setCategoryId}
+            current={journal?.category}
+            error={errors.categoryId}
+          />
+
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-body font-semibold text-text">
               학습 시간
@@ -544,12 +558,14 @@ export function JournalForm({
                 ))}
               </ul>
             ) : null}
-            <Input
+            <TagCombobox
               id={`${ids}-tags`}
               value={tagDraft}
-              onChange={(event) => setTagDraft(event.target.value)}
+              onValueChange={setTagDraft}
+              onPick={(tag) => addTag(tag.name)}
+              exclude={tags}
               onKeyDown={onTagKeyDown}
-              onBlur={addTag}
+              onBlur={() => addTag()}
               placeholder="입력 후 Enter"
               maxLength={50}
               aria-invalid={errors.tagNames ? true : undefined}

@@ -7,12 +7,11 @@ import {
 } from "@tanstack/react-query";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
 import { Field, SubmitButton } from "@/components/form/form-parts";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { ApiClientError } from "@/lib/api/client";
@@ -21,7 +20,9 @@ import { NAME_MAX_LENGTH, nameInputSchema } from "@/lib/validations/me";
 import type { Me } from "@/server/services/me-view";
 
 import { ChangePasswordDialog, DeleteAccountDialog } from "./account-dialogs";
+import { CategorySection } from "./category-section";
 import { fetchMe, meKeys, updateMyName } from "./queries";
+import { Section } from "./section";
 
 const DEMO_NOTICE = "테스트 계정은 계정 정보를 바꿀 수 없어요.";
 
@@ -40,7 +41,7 @@ export function SettingsView({
     <div className="flex flex-col gap-4">
       <ProfileSection me={me} />
       <AccountSection me={me} linkedProviders={linkedProviders} />
-      {/* 분야 관리 섹션(SCREENS §10-3)은 TASK-006에서 이 자리에 붙인다. */}
+      <CategorySection />
       <TrashSection />
       <ThemeSection />
       <Section title="로그아웃">
@@ -50,37 +51,6 @@ export function SettingsView({
       </Section>
       <DeleteAccountSection me={me} />
     </div>
-  );
-}
-
-function Section({
-  title,
-  description,
-  tone = "default",
-  children,
-}: {
-  title: string;
-  description?: ReactNode;
-  tone?: "default" | "danger";
-  children: ReactNode;
-}) {
-  return (
-    <Card as="section" aria-label={title} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2
-          className={cn(
-            "text-card-title font-semibold",
-            tone === "danger" ? "text-danger" : "text-text",
-          )}
-        >
-          {title}
-        </h2>
-        {description ? (
-          <p className="text-caption text-text-muted">{description}</p>
-        ) : null}
-      </div>
-      {children}
-    </Card>
   );
 }
 

@@ -45,6 +45,10 @@ next-env.d.ts
 # playwright mcp
 .playwright-mcp
 
+# playwright e2e
+/test-results
+/playwright-report
+
 # claude code 개인 설정
 .claude/settings.local.json
 

@@ -12,6 +12,7 @@
 - `docs/CONVENTIONS.md` — 코드 관례: 계층·이름·폴더·데이터 요청·화면 상태·컴포넌트 분리·테스트 작성
 - `docs/TASKS.md` — 작업 순서와 완료 기준
 - `docs/decisions.md` — 결정 근거. 결정을 바꾸면 여기에 새 항목 추가
+- `docs/MANUAL_CHECKLIST.md` — 자동 테스트 밖의 수동 확인 항목(OAuth, 재설정 메일, 한글 IME)
 
 ## 반드시 지킬 것
 
@@ -39,9 +40,10 @@ pnpm db:up          # Docker Postgres 시작 (호스트 포트 5433, moa·moa_te
 pnpm db:migrate     # prisma migrate dev
 pnpm db:seed        # 테스트 계정을 오늘 기준 시드 상태로 리셋
 pnpm test:integration  # 통합 테스트 (Docker Postgres moa_test)
+pnpm test:e2e       # Playwright E2E (next dev :3100 + moa_test, 통합 테스트와 동시에 돌리지 않는다)
 ```
 
-처음 설정: `cp .env.example .env` 후 `BETTER_AUTH_SECRET`을 채운다. Resend 키가 없으면 개발 중 메일 링크는 서버 콘솔에 찍힌다. E2E 명령은 TASK-015에서 추가한다.
+처음 설정: `cp .env.example .env` 후 `BETTER_AUTH_SECRET`을 채운다. Resend 키가 없으면 개발 중 메일 링크는 서버 콘솔에 찍힌다. E2E는 처음 한 번 `pnpm exec playwright install chromium`이 필요하다.
 
 Windows: Docker Desktop(`winget install Docker.DockerDesktop`, WSL2)을 설치·실행한 뒤 `pnpm db:up` → `pnpm db:migrate`. 줄바꿈은 `.gitattributes`가 LF로 고정한다. 이 설정 전에 받은 체크아웃은 `git rm --cached -r . && git reset --hard`로 한 번 정규화한다(커밋 안 한 변경이 없을 때만). `/ui-check`가 쓰는 Playwright MCP는 `.mcp.json`에 있다. 처음엔 승인 대기(`claude mcp list`에 "Pending approval")라서 터미널 `claude`에서 승인하거나 `claude mcp add playwright -s local -- npx -y @playwright/mcp@0.0.88`로 등록한 뒤 Claude Code를 새로 시작한다. T3 Code에서는 Claude Code 설정 대신 T3의 프로젝트 MCP 설정에 같은 명령을 등록해야 에이전트가 받는다.
 

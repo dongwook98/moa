@@ -33,6 +33,17 @@ describe("makeSnippet", () => {
     expect(result).toBe(`키워드${"나".repeat(60)}…`);
   });
 
+  it("앞 문맥이 단어 중간에서 잘리면 다음 공백 뒤부터 보여 준다", () => {
+    // 20자 앞은 "Readonly를"의 중간이라 다음 공백 뒤로 옮긴다.
+    const text = "Partial과 Readonly를 직접 구현해 봤다. 매핑된 타입";
+    expect(makeSnippet(text, "매핑")).toBe("…직접 구현해 봤다. 매핑된 타입");
+  });
+
+  it("앞 문맥에 공백이 없으면 글자 단위로 자른다", () => {
+    const result = makeSnippet(`${"가".repeat(30)}키워드`, "키워드");
+    expect(result).toBe(`…${"가".repeat(20)}키워드`);
+  });
+
   it("줄바꿈과 연속 공백을 한 칸으로 합친다", () => {
     expect(makeSnippet("첫 줄\n\n  둘째   줄 키워드", "키워드")).toBe(
       "첫 줄 둘째 줄 키워드",

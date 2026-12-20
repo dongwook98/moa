@@ -10,10 +10,17 @@ export function makeSnippet(text: string, q: string): string | null {
   if (q === "") return null;
   const index = text.toLowerCase().indexOf(q.toLowerCase());
   if (index === -1) return null;
-  const start = Math.max(0, index - SNIPPET_BEFORE);
+  const start = wordStart(text, Math.max(0, index - SNIPPET_BEFORE), index);
   const end = Math.min(text.length, index + q.length + SNIPPET_AFTER);
   const body = text.slice(start, end).replace(/\s+/g, " ").trim();
   return `${start > 0 ? "…" : ""}${body}${end < text.length ? "…" : ""}`;
+}
+
+/** 앞 문맥이 단어 중간에서 시작하면 그 단어를 건너뛰어 다음 공백 뒤부터 보여 준다. 검색어는 넘지 않는다. */
+function wordStart(text: string, start: number, index: number) {
+  if (start === 0 || /\s/.test(text[start - 1] ?? "")) return start;
+  const gap = text.slice(start, index).search(/\s/);
+  return gap === -1 ? start : start + gap + 1;
 }
 
 export type QuerySegment = { text: string; match: boolean };

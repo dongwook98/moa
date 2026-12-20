@@ -12,7 +12,7 @@ import {
 
 import { assertJournalId } from "./journal-service";
 
-/** docs/API.md §5 응답 타입 */
+/** docs/API.md §13 응답 타입 */
 export type TrashItem = {
   id: string;
   title: string;

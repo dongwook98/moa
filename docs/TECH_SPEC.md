@@ -48,7 +48,7 @@ src/
       calendar/
       review/
       analytics/
-      settings/
+      settings/           # settings/trash: 휴지통
     api/
       auth/[...all]/      # Better Auth 핸들러
       journals/
@@ -57,7 +57,9 @@ src/
       reviews/
       analytics/
       account/
+      trash/
       cron/demo-reset/
+      cron/trash-purge/
   components/
     ui/
     layout/
@@ -143,8 +145,9 @@ Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스�
 | content | JSONB | 에디터 문서 |
 | created_at | TIMESTAMPTZ | 생성 시각 |
 | updated_at | TIMESTAMPTZ | 수정 시각, 낙관적 잠금 기준 |
+| deleted_at | TIMESTAMPTZ | nullable. 휴지통으로 옮긴 시각. NULL이면 살아 있는 기록 |
 
-기록 삭제는 하드 삭제다. `deleted_at`은 두지 않는다.
+기록 삭제는 소프트 삭제(휴지통)다(D75). 기록을 읽거나 고치는 모든 쿼리는 `deleted_at IS NULL` 조건을 넣는다(목록·상세·캘린더·복습·분석·대시보드·태그 교체·낙관적 잠금 수정·첫 기록/첫 복습 판정). 복습 일정·세션처럼 기록을 관계로 거치는 쿼리는 `journal: { deletedAt: null }` 조건을 쓴다.
 
 #### categories
 
@@ -204,10 +207,13 @@ Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스�
 - **현재 이해도** = 이해도를 남긴 가장 최근 `review_sessions.understanding_level`, 없으면 `journals.understanding_level`(D46). 조회 시 계산한다.
 - **이름 중복:** 분야·태그명은 사용자별로 `lower(trim(name))` 기준 UNIQUE. 저장 시 앞뒤 공백을 제거한다.
 - **삭제 정책:**
-  - 기록 삭제 → `journal_tags`, `review_schedules`, `review_sessions` CASCADE 삭제
+  - 기록 삭제 → `deleted_at`만 채워 휴지통으로 옮긴다. 연결 데이터(`journal_tags`, `review_schedules`, `review_sessions`)는 그대로 둔다
+  - 휴지통 기록의 영구 삭제(개별·비우기·크론) → `journal_tags`, `review_schedules`, `review_sessions` CASCADE 삭제. 영구 삭제는 repository의 `purgeJournals` 한 함수만 거친다(이미지 첨부 시 파일 삭제를 여기에 붙인다)
+  - 휴지통 보관은 30일, 기준은 삭제일의 KST 날짜다. 남은 일수 = 30 − (오늘 − 삭제일). 매일 04:00(KST) 크론이 삭제일 + 30일 < 오늘인 기록을 모든 사용자에 걸쳐 영구 삭제한다. 크론은 사용자 컨텍스트가 없어 `userId` 없이 동작하는 유일한 repository 함수다
+  - 휴지통 기록은 복원할 수 있고, 복원하면 태그·분야·복습 일정·이력이 그대로 돌아온다
   - 분야 삭제 → 해당 기록의 `category_id`를 NULL("미분류")로 변경
   - 태그 삭제 → `journal_tags`만 CASCADE 삭제
-  - 계정 삭제 → 사용자의 모든 데이터(기록, 분야, 태그, 복습 일정·이력, 세션, OAuth 연결) 즉시 CASCADE 삭제
+  - 계정 삭제 → 사용자의 모든 데이터(휴지통 기록 포함 기록, 분야, 태그, 복습 일정·이력, 세션, OAuth 연결) 즉시 CASCADE 삭제
 - **복습 완료**는 한 트랜잭션에서 `review_sessions` INSERT와 `review_schedules` 갱신(다음 날짜) 또는 삭제(복습 종료)를 수행한다.
 - **복습 기본값:** 새 기록은 복습 일정이 기본 활성이다. 기본 프리셋은 이해도 1~2 → 3일 후, 3 또는 미입력 → 3일 후, 4~5 → 2주 후로 시작하며 구현 시 조정할 수 있다. 프리셋은 내일 / 3일 후 / 1주 후 / 2주 후 / 1달 후 + 직접 선택.
 
@@ -216,6 +222,7 @@ Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스�
 - `journals(user_id, study_date DESC)`
 - `journals(user_id, updated_at DESC)`
 - `journals(user_id, category_id, study_date DESC)`
+- `journals(user_id, deleted_at)` (휴지통 목록)
 - `review_schedules(user_id, next_review_date)`
 - `review_schedules(journal_id)` UNIQUE
 - `review_sessions(journal_id, reviewed_at DESC)`
@@ -361,6 +368,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 - 학습 시간 집계
 - 복습 기본 프리셋 계산 (이해도 → 기본 간격)
 - 지난 기간 범위 계산 및 비교 값(0 나누기 포함)
+- 휴지통 남은 일수·정리 기준 시각(KST 자정 전후, 월 경계)
 - 입력 스키마 검증
 - 에디터 문서 직렬화/역직렬화 및 허용 블록 검증
 
@@ -370,6 +378,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 - 낙관적 잠금 충돌(409)
 - 복습 완료 시 일정 및 이력 갱신 트랜잭션, 복습 종료 시 일정 삭제
 - 기록·분야·태그·계정 삭제 시 연관 데이터 처리
+- 휴지통: 이동 후 목록·상세·캘린더·복습·분석·대시보드에서 제외, 복원 시 연관 데이터 유지, 휴지통 기록의 수정·복습 변경 404, 영구 삭제 CASCADE, 비우기는 내 것만, 크론은 기한(KST 날짜) 지난 기록만, 계정 삭제·테스트 계정 초기화 시 휴지통 기록 삭제
 - 분야·태그 대소문자·공백 중복 방지
 - 테스트 계정 보호 동작
 - 통계 집계 결과 검증

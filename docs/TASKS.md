@@ -63,11 +63,11 @@
 
 ### TASK-003 Journal 데이터 모델 및 CRUD
 
-- [x] Journal 스키마 작성 (`deleted_at` 없음, title 빈 문자열 허용)
+- [x] Journal 스키마 작성 (`deleted_at` 없음 → TASK-027에서 추가, title 빈 문자열 허용)
 - [x] 생성·조회·수정·삭제 service 및 Route Handlers
 - [x] Zod 입력 검증
 - [x] 소유권 검사 (타인 리소스 404)
-- [x] 하드 삭제 및 확인 다이얼로그
+- [x] 하드 삭제 및 확인 다이얼로그 (TASK-027에서 휴지통으로 바뀜)
 - [x] 목록 및 상세 화면 (서버 prefetch + 하이드레이션)
 - [x] 통합 테스트 환경 (Docker Postgres, 테스트 전 마이그레이션 리셋, CI `services: postgres`)
 
@@ -318,6 +318,27 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 
 - `/task-done` 스킬에 compact 요청 조건과 그대로 붙여 쓸 `/compact` 명령이 있음
 - CI 대기가 백그라운드 한 번으로 정해져 있고 폴링 루프가 없음
+
+### TASK-027 기록 휴지통
+
+이슈 #57.
+
+- [x] `journals.deleted_at` + `(user_id, deleted_at)` 인덱스, 마이그레이션
+- [x] 기록을 읽는 모든 쿼리에 `deletedAt: null` 조건 (목록·상세·캘린더·복습·분석·대시보드·태그 교체·수정·첫 기록/첫 복습 판정)
+- [x] 휴지통 이동(`DELETE /api/journals/:id`)·목록·복원·영구 삭제·비우기 API
+- [x] 영구 삭제를 `purgeJournals` 한 함수로 모음 (개별·비우기·크론)
+- [x] 보관 규칙(KST 날짜 기준 남은 일수·정리 기준) 순수 함수와 단위 테스트
+- [x] `GET /api/cron/trash-purge` + `vercel.json` 스케줄, 크론 인증 헬퍼 공통화
+- [x] 삭제 다이얼로그 문구·토스트 [되돌리기], 설정 휴지통 섹션, `/settings/trash` 화면
+- [x] 통합 테스트 (이동 후 각 화면에서 제외, 복원, 소유권 404, 비우기, 크론 기한, 계정 삭제·데모 초기화)
+- [x] `decisions.md`(D75)·`PRD`·`API`·`TECH_SPEC`·`SCREENS` 반영
+- [ ] 휴지통 빈 상태 마스코트 (사용자가 에셋 제공 후 추가, `DESIGN.md` §6.1 행 추가)
+
+완료 기준:
+
+- 삭제한 기록이 휴지통에 30일 보관되고 복원·영구 삭제·비우기가 동작함
+- 휴지통 기록이 목록·캘린더·복습·분석·대시보드에 나오지 않음
+- 30일이 지난 기록은 크론이 영구 삭제하고, 다른 사용자의 기록은 어떤 경로로도 건드리지 않음
 
 ## MVP 완료 게이트
 

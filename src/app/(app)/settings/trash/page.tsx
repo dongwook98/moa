@@ -16,7 +16,7 @@ import { listTrash } from "@/server/services/trash-service";
 
 export const metadata: Metadata = { title: "휴지통" };
 
-/** SCREENS §11 */
+/** SCREENS §12 */
 export default function TrashPage({
   searchParams,
 }: PageProps<"/settings/trash">) {

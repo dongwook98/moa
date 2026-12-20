@@ -51,7 +51,7 @@ function trashHref(page: number) {
   return page > 1 ? `/settings/trash?page=${page}` : "/settings/trash";
 }
 
-/** 설정 > 휴지통(SCREENS §11). 삭제한 기록을 30일 동안 보관한다. */
+/** 설정 > 휴지통(SCREENS §12). 삭제한 기록을 30일 동안 보관한다. */
 export function TrashList() {
   const page = parseTrashPage(useSearchParams().get("page"));
   const query = useQuery({

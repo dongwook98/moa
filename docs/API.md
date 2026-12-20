@@ -200,7 +200,9 @@ type JournalInput = {
 
 ### `DELETE /api/journals/:id`
 
-하드 삭제. 태그 연결·복습 일정·복습 이력 CASCADE. 응답 204.
+휴지통으로 옮긴다(`deleted_at` 기록, D75). 태그 연결·복습 일정·복습 이력은 그대로 남는다. 이미 휴지통에 있거나 없거나 남의 기록이면 404. 응답 204.
+
+휴지통에 있는 기록은 이 문서의 다른 기록 API에서 모두 없는 기록(404)이다: `GET`·`PATCH /api/journals/:id`, 복습 일정 `PUT`·`DELETE`, 복습 세션 `POST`. 목록·캘린더·복습·대시보드·분석 집계에도 나오지 않고, 첫 기록·첫 복습 판정에서도 제외한다.
 
 ## 5. 캘린더
 
@@ -331,11 +333,21 @@ type Analytics = {
 
 ## 11. 크론
 
-`GET /api/cron/demo-reset` — Vercel Cron 전용. `Authorization: Bearer ${CRON_SECRET}`가 아니면 401(`CRON_SECRET`이 비어 있으면 항상 401). 테스트 계정 데이터를 지우고 시드를 다시 넣는다. 프로덕션에서만 스케줄 등록(`vercel.json`, 매일 04:00 KST = `0 19 * * *` UTC). 응답 200 `{ ok: true }`.
+### `GET /api/cron/demo-reset`
+
+Vercel Cron 전용. `Authorization: Bearer ${CRON_SECRET}`가 아니면 401(`CRON_SECRET`이 비어 있으면 항상 401). 테스트 계정 데이터를 지우고 시드를 다시 넣는다. 프로덕션에서만 스케줄 등록(`vercel.json`, 매일 04:00 KST = `0 19 * * *` UTC). 응답 200 `{ ok: true }`.
 
 - 지우는 것: 기록(태그 연결·복습 일정·복습 이력 CASCADE), 분야, 태그, 연결된 OAuth 계정. 이름·프로필 이미지·가입일은 시드 값으로 되돌린다.
 - 남기는 것: 세션. 보던 리뷰어가 끊기지 않는다.
 - 시드 날짜는 리셋 시점의 오늘(KST) 기준 상대 날짜다. 로컬·프리뷰는 `pnpm db:seed`로 같은 리셋을 실행한다.
+- 휴지통에 있는 기록도 함께 지워진다.
+
+### `GET /api/cron/trash-purge`
+
+Vercel Cron 전용. 인증은 `demo-reset`과 같다(`Authorization: Bearer ${CRON_SECRET}`가 아니면 401, 비밀이 비어 있으면 항상 401). 보관 기간이 지난 휴지통 기록을 **모든 사용자에 걸쳐** 영구 삭제한다(태그 연결·복습 일정·복습 이력 CASCADE). 크론에는 사용자 컨텍스트가 없어 `userId` 없이 동작하는 유일한 경로다. 스케줄은 `vercel.json`(매일 04:00 KST = `0 19 * * *` UTC).
+
+- 대상: 삭제일(KST 날짜) + 30일 < 오늘(KST 날짜), 곧 `daysLeft < 0`인 기록. 삭제일 + 30일 당일까지는 남는다.
+- 응답 200 `{ ok: true, purged: number }`. 실패하면 500 `INTERNAL`(로그에는 오류 이름만 남긴다).
 
 ## 12. TanStack Query 키와 무효화
 
@@ -350,10 +362,12 @@ type Analytics = {
 | `['analytics', params]` | 분석 |
 | `['categories']` | 분야 |
 | `['tags', q]` | 태그 자동완성 |
+| `['trash', page]` | 휴지통 목록 |
 
 | 변경 | 무효화 |
 | --- | --- |
-| 기록 생성·수정·삭제 | `journals`, `calendar`, `reviews`, `dashboard`, `analytics`, `categories`(기록 수), `tags` |
+| 기록 생성·수정 | `journals`, `calendar`, `reviews`, `dashboard`, `analytics`, `categories`(기록 수), `tags` |
+| 휴지통 이동·복원·영구 삭제·비우기 | 위와 같음 + `trash` |
 | 복습 일정 변경·복습 완료 | `journals`, `reviews`, `dashboard` |
 | 분야 생성·수정 | `categories`, `journals`, `calendar`, `analytics` |
 | 분야 삭제 | 위와 같음 + `dashboard` |
@@ -361,3 +375,37 @@ type Analytics = {
 | 로그아웃·계정 삭제 | `queryClient.clear()` |
 
 query key에는 사용자 ID를 넣지 않는다. QueryClient는 브라우저 세션마다 만들고, 로그아웃 시 비운다(`TECH_SPEC.md` §6).
+
+## 13. 휴지통
+
+삭제한 기록은 30일 동안 휴지통에 보관한다(D75). 기록을 휴지통으로 옮기는 API는 `DELETE /api/journals/:id`(§4)다. 모든 엔드포인트는 세션이 없으면 401이고, 다른 사용자의 기록은 404다. 테스트 계정도 쓸 수 있다.
+
+```ts
+type TrashItem = {
+  id: string;
+  title: string;        // 빈 문자열이면 화면에서 "제목 없음"
+  studyDate: ISODate;
+  deletedAt: ISODateTime;
+  daysLeft: number;     // 영구 삭제까지 남은 일수(KST 날짜 기준). 삭제한 날 30, 0이면 오늘까지 보관
+};
+```
+
+`daysLeft` = 30 − (오늘(KST) − 삭제일(KST)). 시각이 아니라 날짜 차이로 센다.
+
+### `GET /api/trash?page=1`
+
+내 휴지통, 삭제 시각 내림차순. 응답 200 `Paginated<TrashItem>`(§1 "페이지네이션"). `page`가 1 이상의 정수가 아니면 400.
+
+### `POST /api/trash/:id/restore`
+
+휴지통에서 꺼낸다. 태그·분야·복습 일정·복습 이력이 그대로 돌아온다. 응답 204. 휴지통에 없는 기록(살아 있는 기록 포함)·없는 기록·남의 기록은 404.
+
+### `DELETE /api/trash/:id`
+
+영구 삭제. 태그 연결·복습 일정·복습 이력 CASCADE. 응답 204. 휴지통에 없는 기록(살아 있는 기록 포함)·없는 기록·남의 기록은 404.
+
+### `DELETE /api/trash`
+
+내 휴지통을 비운다(영구 삭제). 비어 있어도 응답 204. 다른 사용자의 휴지통과 살아 있는 기록은 건드리지 않는다.
+
+기간이 지난 기록을 지우는 크론은 `GET /api/cron/trash-purge`(§11)다.

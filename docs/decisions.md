@@ -181,3 +181,7 @@
 ## 2026-12-16 — 테스트 (TASK-015)
 
 - **D80. E2E는 `next dev`(포트 3100)를 통합 테스트와 같은 `moa_test` DB에 붙여 돌린다.** production(`next start`)은 `RESEND_API_KEY` 없이 메일을 보내면 오류를 내서 가입 흐름을 시험할 수 없고, 메일 키를 CI에 두지 않는다. DB를 따로 두지 않는 대신 통합 테스트와 동시에 실행하지 않는다(글로벌 셋업이 시작할 때 테이블을 비운다). 계정은 테스트마다 새로 만들어 서로 겹치지 않게 하고, 가입 rate limit을 피하려고 HTTP 가입마다 다른 `x-forwarded-for`를 보낸다. UI로 가입하는 시나리오는 하나만 둔다.
+
+## 2026-12-21 — 배포 (TASK-016)
+
+- **D81. 마이그레이션은 Vercel 빌드에서 돌리고, Better Auth 주소는 Vercel 변수에서 정한다.** 빌드 명령(`pnpm vercel-build`)이 프로덕션·프리뷰에서 `prisma migrate deploy`를 먼저 돌리고, 프리뷰는 테스트 계정 시드까지 한다(D25). 손으로 마이그레이션하면 배포와 스키마가 어긋날 틈이 생기고, 프리뷰는 PR마다 새 Neon 브랜치라 손으로 할 수도 없다. 마이그레이션이 실패하면 빌드가 실패해 이전 배포가 그대로 남는다. GitHub Actions에서 마이그레이션하는 안은 Neon 브랜치 주소를 Actions로 넘겨야 해서 택하지 않았다. 마이그레이션은 Neon 풀러(PgBouncer)를 거치면 advisory lock이 안 돼 `DATABASE_URL_UNPOOLED`로 한다. 프리뷰 URL은 배포마다 바뀌어 `BETTER_AUTH_URL`을 고정할 수 없으므로, 값이 없으면 `VERCEL_*` 주소로 baseURL을 정하고 배포별 주소도 trusted origin에 넣는다. 개인 도메인이 없어 첫 배포는 `*.vercel.app` 주소로 하고, OAuth는 키를 넣기 전까지 끈다.

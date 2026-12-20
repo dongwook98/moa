@@ -1,13 +1,13 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Mascot } from "@/components/mascot/mascot";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
+import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { JournalListQuery } from "@/lib/validations/journal";
@@ -131,76 +131,11 @@ function JournalResults({
         </ul>
       )}
       <Pagination
-        params={params}
         page={data.page}
         totalPages={data.totalPages}
+        pageHref={(n) => listHref({ ...params, page: n })}
       />
     </div>
-  );
-}
-
-/** 데스크톱은 페이지 번호, 모바일은 [이전] 1/5 [다음] (SCREENS §4). 현재 필터를 유지한다. */
-function Pagination({
-  params,
-  page,
-  totalPages,
-}: {
-  params: JournalListQuery;
-  page: number;
-  totalPages: number;
-}) {
-  const pageHref = (n: number) => listHref({ ...params, page: n });
-  if (totalPages <= 1) return null;
-  const prev = page > 1 ? page - 1 : null;
-  const next = page < totalPages ? page + 1 : null;
-  const arrow = (
-    target: number | null,
-    label: string,
-    icon: React.ReactNode,
-  ) =>
-    target === null ? (
-      <span
-        aria-disabled
-        className={cn(buttonVariants({ variant: "ghost" }), "opacity-40")}
-      >
-        {icon}
-        <span className="sr-only sm:not-sr-only">{label}</span>
-      </span>
-    ) : (
-      <Link
-        href={pageHref(target)}
-        className={buttonVariants({ variant: "ghost" })}
-      >
-        {icon}
-        <span className="sr-only sm:not-sr-only">{label}</span>
-      </Link>
-    );
-
-  return (
-    <nav aria-label="페이지" className="flex items-center justify-center gap-1">
-      {arrow(prev, "이전", <ChevronLeft />)}
-      <span className="px-3 text-body text-text-muted tabular-nums sm:hidden">
-        {page} / {totalPages}
-      </span>
-      <ol className="hidden items-center gap-1 sm:flex">
-        {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-          <li key={n}>
-            <Link
-              href={pageHref(n)}
-              aria-current={n === page ? "page" : undefined}
-              className={cn(
-                buttonVariants({ variant: "ghost" }),
-                "w-11 tabular-nums",
-                n === page && "bg-selected text-text",
-              )}
-            >
-              {n}
-            </Link>
-          </li>
-        ))}
-      </ol>
-      {arrow(next, "다음", <ChevronRight />)}
-    </nav>
   );
 }
 

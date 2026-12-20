@@ -12,7 +12,6 @@ import { ApiError } from "@/server/http/errors";
 import {
   categoryBelongsTo,
   countJournals,
-  deleteJournal as deleteJournalRow,
   findJournalDetail,
   findJournalPage,
   findJournalUpdatedAt,
@@ -20,6 +19,7 @@ import {
   insertJournal,
   insertReviewSchedule,
   replaceJournalTags,
+  softDeleteJournal,
   updateJournalIfUnchanged,
   type JournalFields,
 } from "@/server/repositories/journal-repository";
@@ -162,9 +162,10 @@ export async function updateJournal(
   });
 }
 
+/** 기록을 휴지통으로 옮긴다(D75). 이미 휴지통에 있거나 없거나 남의 기록이면 404. */
 export async function deleteJournal(userId: string, journalId: string) {
   assertJournalId(journalId);
-  if ((await deleteJournalRow(userId, journalId)) === 0) {
+  if ((await softDeleteJournal(userId, journalId)) === 0) {
     throw new ApiError("NOT_FOUND");
   }
 }

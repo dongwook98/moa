@@ -78,6 +78,7 @@ export async function findJournalPage(
 ) {
   const where: Prisma.JournalWhereInput = {
     userId,
+    deletedAt: null,
     // ILIKE '%q%'. Prisma는 와일드카드를 이스케이프하지 않으므로 직접 한다.
     ...(q && { title: { contains: escapeLike(q), mode: "insensitive" } }),
     ...((from || to) && {
@@ -110,7 +111,7 @@ export function findJournalDetail(
   client: Client = db,
 ) {
   return client.journal.findFirst({
-    where: { id: journalId, userId },
+    where: { id: journalId, userId, deletedAt: null },
     select: journalDetailSelect,
   });
 }
@@ -121,7 +122,7 @@ export function findJournalUpdatedAt(
   client: Client = db,
 ) {
   return client.journal.findFirst({
-    where: { id: journalId, userId },
+    where: { id: journalId, userId, deletedAt: null },
     select: { updatedAt: true },
   });
 }
@@ -129,7 +130,7 @@ export function findJournalUpdatedAt(
 /** 최근에 만든 내 기록 take개, 생성 시각 내림차순(docs/API.md §7) */
 export function findRecentJournals(userId: string, take: number) {
   return db.journal.findMany({
-    where: { userId },
+    where: { userId, deletedAt: null },
     select: journalSummarySelect,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take,
@@ -137,7 +138,7 @@ export function findRecentJournals(userId: string, take: number) {
 }
 
 export function countJournals(userId: string, client: Client = db) {
-  return client.journal.count({ where: { userId } });
+  return client.journal.count({ where: { userId, deletedAt: null } });
 }
 
 export async function categoryBelongsTo(
@@ -196,18 +197,90 @@ export async function updateJournalIfUnchanged(
   client: Client,
 ) {
   const { count } = await client.journal.updateMany({
-    where: { id: journalId, userId, updatedAt: expectedUpdatedAt },
+    where: {
+      id: journalId,
+      userId,
+      deletedAt: null,
+      updatedAt: expectedUpdatedAt,
+    },
     // 태그만 바꿔도 수정 시각이 바뀌어야 다른 탭의 저장이 409가 된다.
     data: { ...toData(fields), updatedAt: new Date() },
   });
   return count;
 }
 
-export async function deleteJournal(userId: string, journalId: string) {
-  const { count } = await db.journal.deleteMany({
-    where: { id: journalId, userId },
+/** 휴지통으로 옮긴다. 0이면 없음·타인 소유·이미 휴지통. */
+export async function softDeleteJournal(userId: string, journalId: string) {
+  const { count } = await db.journal.updateMany({
+    where: { id: journalId, userId, deletedAt: null },
+    data: { deletedAt: new Date() },
   });
   return count;
+}
+
+/** 휴지통에서 꺼낸다. 0이면 휴지통에 없음·없는 기록·타인 소유. */
+export async function restoreJournal(userId: string, journalId: string) {
+  const { count } = await db.journal.updateMany({
+    where: { id: journalId, userId, deletedAt: { not: null } },
+    data: { deletedAt: null },
+  });
+  return count;
+}
+
+export const trashItemSelect = {
+  id: true,
+  title: true,
+  studyDate: true,
+  deletedAt: true,
+} satisfies Prisma.JournalSelect;
+
+/** 내 휴지통 한 페이지, 삭제 시각 내림차순 */
+export async function findTrashPage(userId: string, page: number) {
+  const where = {
+    userId,
+    deletedAt: { not: null },
+  } satisfies Prisma.JournalWhereInput;
+  const [rows, total] = await db.$transaction([
+    db.journal.findMany({
+      where,
+      select: trashItemSelect,
+      orderBy: [{ deletedAt: "desc" }, { id: "desc" }],
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+    db.journal.count({ where }),
+  ]);
+  return { rows, total };
+}
+
+/**
+ * 기록을 영구 삭제하는 유일한 경로. 개별 영구 삭제·휴지통 비우기·만료 정리가 모두 여기를 거친다.
+ * 태그 연결·복습 일정·복습 이력은 DB의 ON DELETE CASCADE로 함께 지워진다.
+ * TODO(이미지 첨부): 첨부 파일 삭제를 여기에 붙인다. 호출부는 where만 넘기므로 한 곳만 고치면 된다.
+ * 계정 삭제(user-repository)·데모 초기화는 사용자 단위 삭제라 이 경로를 거치지 않는다.
+ */
+async function purgeJournals(where: Prisma.JournalWhereInput) {
+  const { count } = await db.journal.deleteMany({ where });
+  return count;
+}
+
+/** 휴지통에 있는 내 기록 하나를 영구 삭제한다. 0이면 휴지통에 없음·없는 기록·타인 소유. */
+export function purgeTrashedJournal(userId: string, journalId: string) {
+  return purgeJournals({ id: journalId, userId, deletedAt: { not: null } });
+}
+
+/** 내 휴지통을 비운다. */
+export function purgeAllTrashedJournals(userId: string) {
+  return purgeJournals({ userId, deletedAt: { not: null } });
+}
+
+/**
+ * 보관 기간이 지난 휴지통 기록을 모든 사용자에 걸쳐 영구 삭제한다.
+ * 크론에는 사용자 컨텍스트가 없어 userId 없이 부르는 유일한 repository 함수다
+ * (docs/TECH_SPEC.md §3.3). 호출부는 크론 Route Handler뿐이다.
+ */
+export function purgeExpiredTrashedJournals(deletedBefore: Date) {
+  return purgeJournals({ deletedAt: { not: null, lt: deletedBefore } });
 }
 
 /**
@@ -244,7 +317,7 @@ export async function replaceJournalTags(
   client: Client,
 ) {
   const owned = await client.journal.count({
-    where: { id: journalId, userId },
+    where: { id: journalId, userId, deletedAt: null },
   });
   if (owned === 0) return false;
   await client.journalTag.deleteMany({

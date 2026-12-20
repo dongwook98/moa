@@ -19,7 +19,7 @@ export type CalendarJournalRow = Prisma.JournalGetPayload<{
  */
 export function findCalendarJournals(userId: string, from: Date, to: Date) {
   return db.journal.findMany({
-    where: { userId, studyDate: { gte: from, lte: to } },
+    where: { userId, deletedAt: null, studyDate: { gte: from, lte: to } },
     select: calendarJournalSelect,
     orderBy: [{ studyDate: "asc" }, { createdAt: "desc" }, { id: "desc" }],
   });

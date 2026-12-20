@@ -21,7 +21,11 @@ const dueOrder: Prisma.JournalOrderByWithRelationInput[] = [
 /** 다음 복습일이 today 이하(지연 + 오늘)인 내 기록 전부 */
 export function findDueJournals(userId: string, today: Date) {
   return db.journal.findMany({
-    where: { userId, reviewSchedule: { nextReviewDate: { lte: today } } },
+    where: {
+      userId,
+      deletedAt: null,
+      reviewSchedule: { nextReviewDate: { lte: today } },
+    },
     select: journalSummarySelect,
     orderBy: dueOrder,
   });
@@ -35,6 +39,7 @@ export async function findUpcomingJournalPage(
 ) {
   const where = {
     userId,
+    deletedAt: null,
     reviewSchedule: { nextReviewDate: { gt: today } },
   } satisfies Prisma.JournalWhereInput;
   const [rows, total] = await db.$transaction([
@@ -53,7 +58,11 @@ export async function findUpcomingJournalPage(
 /** today 이후 가장 가까운 복습일. 없으면 null */
 export async function findNextUpcomingDate(userId: string, today: Date) {
   const row = await db.reviewSchedule.findFirst({
-    where: { userId, nextReviewDate: { gt: today } },
+    where: {
+      userId,
+      nextReviewDate: { gt: today },
+      journal: { deletedAt: null },
+    },
     select: { nextReviewDate: true },
     orderBy: { nextReviewDate: "asc" },
   });
@@ -70,7 +79,10 @@ export const reviewSessionSelect = {
 
 /** 내 복습 이력 한 페이지, 복습 시각 내림차순 */
 export async function findSessionPage(userId: string, page: number) {
-  const where = { userId };
+  const where = {
+    userId,
+    journal: { deletedAt: null },
+  } satisfies Prisma.ReviewSessionWhereInput;
   const [rows, total] = await db.$transaction([
     db.reviewSession.findMany({
       where,
@@ -99,7 +111,7 @@ export async function journalBelongsTo(
   client: Client = db,
 ) {
   const journal = await client.journal.findFirst({
-    where: { id: journalId, userId },
+    where: { id: journalId, userId, deletedAt: null },
     select: { id: true },
   });
   return journal !== null;
@@ -128,7 +140,9 @@ export async function deleteReviewSchedule(
 }
 
 export function countReviewSessions(userId: string, client: Client = db) {
-  return client.reviewSession.count({ where: { userId } });
+  return client.reviewSession.count({
+    where: { userId, journal: { deletedAt: null } },
+  });
 }
 
 export function insertReviewSession(

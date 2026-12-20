@@ -197,6 +197,7 @@ shadcn/ui 컴포넌트를 기반으로 토큰과 라운드 값을 적용한다.
 | `<Notice as>` | `components/ui/notice` | `surface-soft` 배경, radius 20, 여백 24 | 불러오기 실패, 안내 문구 |
 | `<EmptyState mascot title description action>` | `components/ui/empty-state` | `surface-soft` 배경, radius 24, 가운데 정렬 | 빈 상태. `mascot`에는 `<Mascot>` 요소를 넘긴다(§6.1) |
 | `<Skeleton>` | `components/ui/skeleton` | `surface-soft` 배경, `animate-pulse`, radius 14 | 로딩 자리 |
+| `<Pagination page totalPages pageHref>` | `components/ui/pagination` | 데스크톱 페이지 번호, 모바일 [이전] 1/5 [다음]. 1쪽뿐이면 숨김 | 기록 목록, 휴지통 |
 
 - 숫자 카드나 분석 요약 문구처럼 여백이 작은 블록은 `<Card>`·`cardStyles`·`<Notice>`에 `className`으로 여백만 덮어쓴다. 배경·라운드는 덮어쓰지 않는다.
 - 클래스 병합은 `@/lib/utils`의 `cn`을 쓴다. 글자·폭 토큰을 알려 둔 설정이라 `cn("text-body text-text-muted")`에서 글자 크기가 지워지지 않는다.

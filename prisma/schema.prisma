@@ -106,6 +106,8 @@ model Journal {
   createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   /// 낙관적 잠금 기준. 밀리초 정밀도로 저장해 API 값과 정확히 비교한다.
   updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// 휴지통으로 옮긴 시각. NULL이면 살아 있는 기록. 30일 뒤 크론이 영구 삭제한다(D75).
+  deletedAt          DateTime?       @map("deleted_at") @db.Timestamptz(3)
   tags               JournalTag[]
   reviewSchedule     ReviewSchedule?
   reviewSessions     ReviewSession[]
@@ -113,6 +115,7 @@ model Journal {
   @@index([userId, studyDate(sort: Desc)])
   @@index([userId, updatedAt(sort: Desc)])
   @@index([userId, categoryId, studyDate(sort: Desc)])
+  @@index([userId, deletedAt])
   @@map("journals")
 }
 

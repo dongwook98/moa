@@ -719,7 +719,7 @@ describe("PATCH /api/journals/:id", () => {
 });
 
 describe("DELETE /api/journals/:id", () => {
-  it("하드 삭제하고 태그 연결·복습 일정·복습 이력을 함께 지운다. 태그는 남는다", async () => {
+  it("휴지통으로 옮긴다. 목록·상세에서 빠지고 태그 연결·복습 일정·복습 이력은 그대로 남는다", async () => {
     const user = await createTestUser();
     const journal = await created(user, {
       tagNames: ["JS"],
@@ -738,11 +738,40 @@ describe("DELETE /api/journals/:id", () => {
     expect(res.status).toBe(204);
     expect(res.body).toBeNull();
     expect((await getJournal(user, journal.id)).status).toBe(404);
-    expect(await db.journal.count()).toBe(0);
-    expect(await db.journalTag.count()).toBe(0);
-    expect(await db.reviewSchedule.count()).toBe(0);
-    expect(await db.reviewSession.count()).toBe(0);
+    expect((await listJournals(user)).body.total).toBe(0);
+    // 행은 deleted_at만 채워진 채 남는다(영구 삭제는 휴지통 API·크론: trash.test.ts).
+    const row = await db.journal.findUniqueOrThrow({
+      where: { id: journal.id },
+    });
+    expect(row.deletedAt).toBeInstanceOf(Date);
+    expect(await db.journalTag.count()).toBe(1);
+    expect(await db.reviewSchedule.count()).toBe(1);
+    expect(await db.reviewSession.count()).toBe(1);
     expect(await db.tag.count()).toBe(1);
+  });
+
+  it("이미 휴지통에 있는 기록을 다시 지우면 404", async () => {
+    const user = await createTestUser();
+    const journal = await created(user);
+    expect((await deleteJournal(user, journal.id)).status).toBe(204);
+    expect((await deleteJournal(user, journal.id)).status).toBe(404);
+  });
+
+  it("없는 기록·UUID가 아닌 id는 404", async () => {
+    const user = await createTestUser();
+    expect((await deleteJournal(user, MISSING_ID)).status).toBe(404);
+    expect((await deleteJournal(user, "abc")).status).toBe(404);
+  });
+
+  it("휴지통 기록은 PATCH도 404", async () => {
+    const user = await createTestUser();
+    const journal = await created(user);
+    await deleteJournal(user, journal.id);
+    const res = await patchJournal(user, journal.id, {
+      title: "x",
+      expectedUpdatedAt: journal.updatedAt,
+    });
+    expect(res.status).toBe(404);
   });
 
   it("다른 사용자의 기록은 404이고 지워지지 않는다", async () => {
@@ -750,6 +779,10 @@ describe("DELETE /api/journals/:id", () => {
     const bobJournal = await created(bob);
     expect((await deleteJournal(alice, bobJournal.id)).status).toBe(404);
     expect((await getJournal(bob, bobJournal.id)).status).toBe(200);
+    expect(
+      (await db.journal.findUniqueOrThrow({ where: { id: bobJournal.id } }))
+        .deletedAt,
+    ).toBeNull();
   });
 });
 

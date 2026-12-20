@@ -5,12 +5,13 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
+import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Field, SubmitButton } from "@/components/form/form-parts";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LogoutButton } from "@/features/auth/logout-button";
@@ -40,6 +41,7 @@ export function SettingsView({
       <ProfileSection me={me} />
       <AccountSection me={me} linkedProviders={linkedProviders} />
       {/* 분야 관리 섹션(SCREENS §10-3)은 TASK-006에서 이 자리에 붙인다. */}
+      <TrashSection />
       <ThemeSection />
       <Section title="로그아웃">
         <div>
@@ -208,6 +210,21 @@ function AccountSection({
           />
         </div>
       ) : null}
+    </Section>
+  );
+}
+
+function TrashSection() {
+  return (
+    <Section title="휴지통" description="삭제한 기록은 30일 동안 보관돼요">
+      <div>
+        <Link
+          href="/settings/trash"
+          className={buttonVariants({ variant: "secondary" })}
+        >
+          휴지통 열기
+        </Link>
+      </div>
     </Section>
   );
 }

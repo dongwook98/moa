@@ -17,6 +17,7 @@ import {
   findOrCreateTagIds,
   replaceJournalTags,
 } from "@/server/repositories/journal-repository";
+import { backfillContentText } from "@/server/services/content-text-backfill";
 import type {
   JournalDetail,
   JournalListItem,
@@ -696,6 +697,38 @@ describe("GET /api/journals 본문 검색(TASK-029)", () => {
       select: { contentText: true },
     });
     expect(row.contentText).toBe("굵게글자링크\n자식");
+  });
+});
+
+describe("content_text 백필(TASK-029)", () => {
+  it("비어 있는 content_text를 채워 기존 기록도 본문으로 찾고, 수정 시각은 바꾸지 않는다", async () => {
+    const user = await createTestUser();
+    const journal = await created(user, {
+      title: "옛 기록",
+      content: bodyOf("백필 전에는 찾을 수 없던 문장"),
+    });
+    // 마이그레이션 직후 상태: 컬럼 기본값 ''
+    await db.journal.updateMany({
+      where: { id: journal.id },
+      data: { contentText: "", updatedAt: new Date(journal.updatedAt) },
+    });
+    expect(
+      (await listJournals(user, `?q=${encodeURIComponent("찾을 수 없던")}`))
+        .body.items,
+    ).toHaveLength(0);
+
+    const first = await backfillContentText();
+    expect(first.updated).toBeGreaterThanOrEqual(1);
+
+    const found = await listJournals(
+      user,
+      `?q=${encodeURIComponent("찾을 수 없던")}`,
+    );
+    expect(found.body.items.map((i) => i.id)).toEqual([journal.id]);
+    expect(found.body.items[0].updatedAt).toBe(journal.updatedAt);
+
+    // 멱등: 다시 돌리면 바꿀 것이 없다.
+    expect((await backfillContentText()).updated).toBe(0);
   });
 });
 

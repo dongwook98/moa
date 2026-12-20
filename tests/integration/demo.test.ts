@@ -8,6 +8,8 @@ import { POST as createJournalRoute } from "@/app/api/journals/route";
 import { GET as listJournalsRoute } from "@/app/api/journals/route";
 import { GET as meRoute } from "@/app/api/me/route";
 import { GET as listReviewsRoute } from "@/app/api/reviews/route";
+import { toPlainText } from "@/features/journal/editor-document/plain-text";
+import { editorDocumentSchema } from "@/features/journal/editor-document/schema";
 import { db } from "@/lib/db";
 import type { Paginated } from "@/lib/pagination";
 import type { Analytics } from "@/server/services/analytics-aggregate";
@@ -142,6 +144,21 @@ describe("POST /api/demo/session", () => {
     expect(calendar.body.days.map((d) => d.date).sort()).toEqual(
       [...decemberDates].sort(),
     );
+  });
+
+  it("시드 기록도 본문 검색용 content_text를 함께 저장한다", async () => {
+    const user = await demoUser();
+    const rows = await db.journal.findMany({
+      where: { userId: user.id },
+      select: { content: true, contentText: true },
+    });
+    expect(rows.length).toBe(SEED.journals.length);
+    expect(rows.some((row) => row.contentText !== "")).toBe(true);
+    for (const row of rows) {
+      expect(row.contentText).toBe(
+        toPlainText(editorDocumentSchema.parse(row.content)),
+      );
+    }
   });
 
   it("이미 있는 테스트 계정은 다시 시드하지 않고 같은 계정으로 로그인한다", async () => {

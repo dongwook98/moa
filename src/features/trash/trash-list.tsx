@@ -28,7 +28,7 @@ import { Notice } from "@/components/ui/notice";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatStudyDate } from "@/features/journal/format";
-import { trashListQuerySchema } from "@/lib/validations/trash";
+import { parseTrashPage } from "@/lib/validations/trash";
 import { cn } from "@/lib/utils";
 import type { TrashItem } from "@/server/services/trash-service";
 
@@ -40,12 +40,6 @@ import {
   restoreFromTrash,
   trashKeys,
 } from "./queries";
-
-/** 페이지는 URL(?page=)이 원천이다. 잘못된 값은 1페이지로 본다. */
-export function parseTrashPage(value: string | null | undefined) {
-  const parsed = trashListQuerySchema.safeParse({ page: value ?? undefined });
-  return parsed.success ? parsed.data.page : 1;
-}
 
 function trashHref(page: number) {
   return page > 1 ? `/settings/trash?page=${page}` : "/settings/trash";

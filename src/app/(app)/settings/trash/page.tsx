@@ -5,12 +5,9 @@ import { Suspense } from "react";
 import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { trashKeys } from "@/features/trash/queries";
-import {
-  parseTrashPage,
-  TrashList,
-  TrashListSkeleton,
-} from "@/features/trash/trash-list";
+import { TrashList, TrashListSkeleton } from "@/features/trash/trash-list";
 import { requireUser } from "@/lib/auth/session";
+import { parseTrashPage } from "@/lib/validations/trash";
 import { getQueryClient } from "@/lib/query/get-query-client";
 import { listTrash } from "@/server/services/trash-service";
 

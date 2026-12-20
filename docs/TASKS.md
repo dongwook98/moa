@@ -340,6 +340,22 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 - 휴지통 기록이 목록·캘린더·복습·분석·대시보드에 나오지 않음
 - 30일이 지난 기록은 크론이 영구 삭제하고, 다른 사용자의 기록은 어떤 경로로도 건드리지 않음
 
+### TASK-028 Windows 로컬 개발 환경 정비
+
+이슈 #61.
+
+- [x] `tests/integration/global-setup.ts`: pnpm 대신 node로 prisma CLI 실행(Windows `ENOENT` 해결)
+- [x] `src/app/design-rules.test.ts`: 경로 구분자 `/` 정규화
+- [x] `.gitattributes`로 줄바꿈 LF 고정
+- [x] `.mcp.json`에 Playwright MCP(`@playwright/mcp@0.0.88`)
+- [x] `CLAUDE.md`·`TECH_SPEC` §11에 Windows 준비 절차
+
+완료 기준:
+
+- Windows에서 `pnpm verify`·`pnpm test:integration` 통과
+- Windows에서 Playwright로 화면 스크린샷을 찍을 수 있음
+- Linux CI 계속 통과
+
 ## MVP 완료 게이트
 
 - [ ] 가입부터 기록 작성까지 핵심 흐름 동작

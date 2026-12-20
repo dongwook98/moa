@@ -348,7 +348,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 
 | 환경 | DB | OAuth | 테스트 계정 |
 | --- | --- | --- | --- |
-| 로컬 | Docker Postgres | 선택(로컬 콜백 등록 시) | 시드 스크립트 |
+| 로컬 | Docker Postgres (Windows는 Docker Desktop + WSL2, 줄바꿈은 `.gitattributes` LF 고정) | 선택(로컬 콜백 등록 시) | 시드 스크립트 |
 | CI | GitHub Actions `services: postgres` | 사용 안 함 | 테스트 픽스처 |
 | 프리뷰 | PR별 Neon 브랜치(Vercel 통합) | 버튼 숨김 | 시드, 리셋 Cron 없음 |
 | 프로덕션 | Neon | Google·GitHub | 시드 + 매일 리셋 Cron |

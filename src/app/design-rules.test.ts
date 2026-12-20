@@ -150,7 +150,8 @@ describe("디자인 규칙", () => {
   it("src의 .tsx가 토큰 밖의 값을 쓰지 않는다", () => {
     const violations = tsxFiles().flatMap((path) =>
       findViolations(
-        relative(join(SRC, ".."), path),
+        // ALLOW는 `/` 경로로 적는다. Windows의 `\` 구분자를 맞춘다.
+        relative(join(SRC, ".."), path).replaceAll("\\", "/"),
         readFileSync(path, "utf8"),
       ),
     );

@@ -66,9 +66,9 @@ describe("trashDaysLeft", () => {
 
 describe("startOfDayInTimeZone", () => {
   it("KST 날짜의 시작은 전날 15:00 UTC", () => {
-    expect(
-      startOfDayInTimeZone("2026-12-11", APP_TIMEZONE).toISOString(),
-    ).toBe("2026-12-10T15:00:00.000Z");
+    expect(startOfDayInTimeZone("2026-12-11", APP_TIMEZONE).toISOString()).toBe(
+      "2026-12-10T15:00:00.000Z",
+    );
   });
 
   it("UTC는 그대로", () => {

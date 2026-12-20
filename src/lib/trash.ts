@@ -56,7 +56,10 @@ export function startOfDayInTimeZone(date: ISODate, timeZone: string): Date {
  * 이 시각보다 먼저 삭제한 기록이 정리 대상(남은 일수 < 0)이다:
  * 삭제 날짜 + 30일 < 오늘 ⇔ 삭제 날짜 < 오늘 − 30일.
  */
-export function trashPurgeBefore(timeZone: string, now: Date = new Date()): Date {
+export function trashPurgeBefore(
+  timeZone: string,
+  now: Date = new Date(),
+): Date {
   const cutoff = addDays(todayInTimeZone(timeZone, now), -TRASH_RETENTION_DAYS);
   return startOfDayInTimeZone(cutoff, timeZone);
 }

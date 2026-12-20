@@ -97,6 +97,11 @@ type JournalSummary = {
   updatedAt: ISODateTime;
 };
 
+// GET /api/journals 항목만 쓴다. 대시보드·복습 응답은 JournalSummary 그대로다.
+type JournalListItem = JournalSummary & {
+  snippet: string | null;   // q가 있고 본문에서 일치할 때만: 일치 부분 앞 20자·뒤 60자(줄바꿈·공백은 한 칸, 잘린 쪽은 …). 그 밖엔 null. 본문 전체는 보내지 않는다
+};
+
 type JournalDetail = JournalSummary & {
   content: EditorDocument;
   createdAt: ISODateTime;
@@ -156,13 +161,13 @@ Better Auth의 429 응답은 Route Handler(`src/app/api/auth/[...all]/route.ts`)
 | 쿼리 | 타입 | 설명 |
 | --- | --- | --- |
 | `page` | number | 기본 1 |
-| `q` | string | 제목 부분 일치(`ILIKE`, 대소문자 무시, `%`·`_`는 글자 그대로), 앞뒤 공백 제거 후 1~100자. 비면 검색하지 않음 |
+| `q` | string | 제목 **또는 본문** 부분 일치(`ILIKE`, 대소문자 무시, `%`·`_`는 글자 그대로), 앞뒤 공백 제거 후 1~100자. 비면 검색하지 않음. 휴지통 기록은 제외 |
 | `from`, `to` | ISODate | 학습일 범위(포함). 하루만: 같은 날짜. 한쪽만 줄 수 있음. `from > to`면 400 |
 | `categoryId` | UUID \| `"none"` | `"none"` = 미분류 |
 | `tagId` | UUID | |
 | `sort` | `"studyDate"` \| `"updatedAt"` | 기본 `studyDate` (내림차순) |
 
-응답 200: `Paginated<JournalSummary>`. 같은 학습일 안에서는 `createdAt` 내림차순.
+응답 200: `Paginated<JournalListItem>`. 같은 학습일 안에서는 `createdAt` 내림차순.
 
 ### `POST /api/journals`
 

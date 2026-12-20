@@ -356,6 +356,26 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 - Windows에서 Playwright로 화면 스크린샷을 찍을 수 있음
 - Linux CI 계속 통과
 
+### TASK-029 기록 본문 검색
+
+이슈 #63.
+
+- [x] `pg_trgm` 확장, `journals.content_text` 컬럼, `title`·`content_text` GIN trigram 인덱스 마이그레이션
+- [x] 에디터 문서 → 일반 텍스트 `toPlainText`, 스니펫 `makeSnippet`·강조 `splitByQuery` 순수 함수와 단위 테스트
+- [x] 생성·수정·테스트 계정 시드가 `content_text`를 함께 저장
+- [x] 백필 `pnpm db:backfill-content-text`(멱등, 수정 시각 유지)
+- [x] `GET /api/journals`의 `q`를 제목 또는 본문 부분 일치로, 목록 항목에 `snippet`
+- [x] 검색창 "제목·본문 검색", 카드 스니펫 최대 2줄과 검색어 강조(`selected` 토큰)
+- [x] 통합 테스트 (본문 2글자 검색, 수정 반영, 휴지통·타인 제외, `%`·`_`, 스니펫, 시드, 백필)
+- [x] `decisions.md`(D76)·`PRD`·`API`·`TECH_SPEC`·`SCREENS`·`DESIGN`·`CLAUDE.md` 반영
+- [ ] 프로덕션 배포 때 마이그레이션 뒤 백필 1회 실행 (TASK-016)
+
+완료 기준:
+
+- 본문에만 있는 한글 단어(2글자 포함)로 기록이 검색되고 제목 검색·필터·정렬·페이지가 그대로 동작함
+- 휴지통·타인 기록은 검색되지 않음
+- 본문에서 찾은 기록은 목록 카드에 일치 부분 미리보기와 검색어 강조가 보임
+
 ## MVP 완료 게이트
 
 - [ ] 가입부터 기록 작성까지 핵심 흐름 동작

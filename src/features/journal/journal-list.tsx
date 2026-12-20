@@ -125,7 +125,11 @@ function JournalResults({
         <ul className="flex flex-col gap-3">
           {data.items.map((journal) => (
             <li key={journal.id}>
-              <JournalCard journal={journal} />
+              <JournalCard
+                journal={journal}
+                snippet={journal.snippet}
+                query={params.q}
+              />
             </li>
           ))}
         </ul>

@@ -17,6 +17,7 @@
     "db:down": "docker compose down",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
+    "db:backfill-content-text": "tsx scripts/backfill-content-text.ts",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate"
   },

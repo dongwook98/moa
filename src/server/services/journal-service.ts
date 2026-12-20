@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { APP_TIMEZONE, isoDateToDbDate, todayInTimeZone } from "@/lib/dates";
 import { db } from "@/lib/db";
+import { makeSnippet } from "@/lib/search-snippet";
 import { paginated, type Paginated } from "@/lib/pagination";
 import type {
   JournalInput,
@@ -28,7 +29,7 @@ import {
   toJournalDetail,
   toJournalSummary,
   type JournalDetail,
-  type JournalSummary,
+  type JournalListItem,
 } from "./journal-view";
 
 type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
@@ -66,11 +67,15 @@ async function loadDetail(userId: string, journalId: string, tx?: Tx) {
 export async function listJournals(
   userId: string,
   query: JournalListQuery,
-): Promise<Paginated<JournalSummary>> {
+): Promise<Paginated<JournalListItem>> {
   const { rows, total } = await findJournalPage(userId, query);
   const now = today();
   return paginated(
-    rows.map((row) => toJournalSummary(row, now)),
+    rows.map(({ contentText, ...row }) => ({
+      ...toJournalSummary(row, now),
+      snippet:
+        query.q && contentText ? makeSnippet(contentText, query.q) : null,
+    })),
     query.page,
     total,
   );

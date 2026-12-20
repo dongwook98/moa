@@ -24,6 +24,9 @@ export type JournalSummary = {
   updatedAt: string;
 };
 
+/** GET /api/journals 항목. snippet은 q가 본문에서 일치할 때만 값이 있다(docs/API.md §4). */
+export type JournalListItem = JournalSummary & { snippet: string | null };
+
 export type ReviewSession = {
   id: string;
   reviewedAt: string;

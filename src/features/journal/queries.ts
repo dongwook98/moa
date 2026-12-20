@@ -9,7 +9,7 @@ import type {
 } from "@/lib/validations/journal";
 import type {
   JournalDetail,
-  JournalSummary,
+  JournalListItem,
 } from "@/server/services/journal-view";
 
 import { toSearchParams } from "./list-params";
@@ -22,7 +22,7 @@ export const journalKeys = {
 };
 
 export function fetchJournalList(params: JournalListQuery) {
-  return apiFetch<Paginated<JournalSummary>>(
+  return apiFetch<Paginated<JournalListItem>>(
     `/api/journals?${toSearchParams(params)}`,
   );
 }

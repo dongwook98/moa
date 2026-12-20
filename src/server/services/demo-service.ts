@@ -1,3 +1,4 @@
+import { toPlainText } from "@/features/journal/editor-document/plain-text";
 import type { CurrentUser } from "@/lib/auth";
 import {
   APP_TIMEZONE,
@@ -74,6 +75,7 @@ function toRows(seed: DemoSeed, now: Date): DemoRows {
           ? null
           : categoryIds.get(journal.categoryKey)!,
       content: journal.content,
+      contentText: toPlainText(journal.content),
       createdAt: writtenAt,
       updatedAt: writtenAt,
     });

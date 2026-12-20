@@ -143,6 +143,7 @@ Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스�
 | duration_minutes | INTEGER | 0 이상, nullable |
 | understanding_level | SMALLINT | 1~5, nullable. **작성 당시 이해도** |
 | content | JSONB | 에디터 문서 |
+| content_text | TEXT | NOT NULL, 기본 `''`. content에서 뽑은 검색용 일반 텍스트(블록 사이는 줄바꿈, 한 블록 안의 글자 조각은 구분자 없이 이음). 기록을 쓰는 모든 경로(생성·수정·시드)가 `toPlainText(content)`로 함께 저장하고, 기존 기록은 `pnpm db:backfill-content-text`로 채운다. 응답에 싣지 않는다 |
 | created_at | TIMESTAMPTZ | 생성 시각 |
 | updated_at | TIMESTAMPTZ | 수정 시각, 낙관적 잠금 기준 |
 | deleted_at | TIMESTAMPTZ | nullable. 휴지통으로 옮긴 시각. NULL이면 살아 있는 기록 |
@@ -223,6 +224,7 @@ Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스�
 - `journals(user_id, updated_at DESC)`
 - `journals(user_id, category_id, study_date DESC)`
 - `journals(user_id, deleted_at)` (휴지통 목록)
+- `journals(title gin_trgm_ops)` GIN, `journals(content_text gin_trgm_ops)` GIN (`pg_trgm` 확장, 제목·본문 부분 일치 검색)
 - `review_schedules(user_id, next_review_date)`
 - `review_schedules(journal_id)` UNIQUE
 - `review_sessions(journal_id, reviewed_at DESC)`
@@ -298,7 +300,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 ### 6.1 목록 탐색
 
 - 페이지 번호 방식, 페이지당 20개, `?page=` 반영. 필터·검색 변경 시 1페이지로 초기화한다.
-- 제목 검색은 `title ILIKE '%q%'`, 입력 300ms 디바운스 후 `?q=` 반영.
+- 검색은 `title ILIKE '%q%' OR content_text ILIKE '%q%'`(`%`·`_`·`\` 이스케이프), 입력 300ms 디바운스 후 `?q=` 반영. 검색창은 하나이고 정렬은 `sort` 그대로(관련도 순위 없음). `q`가 있을 때만 `content_text`를 읽어 서버가 일치 부분 앞 20자·뒤 60자를 `snippet`으로 만든다(D76).
 - 정렬: `study_date DESC`(기본), `updated_at DESC`.
 
 ### 6.2 수동 저장과 충돌 처리

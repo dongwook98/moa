@@ -241,6 +241,8 @@ function DeleteDialog({
         action: {
           label: "되돌리기",
           onClick: () => {
+            // useMutation이 아닌 직접 호출: 목록으로 이동해 이 컴포넌트가 사라진 뒤에도
+            // 토스트 액션이 동작해야 한다. 무효화는 휴지통 변경과 같다(API §12).
             restoreFromTrash(journal.id).then(
               () => {
                 toast("복원했어요");

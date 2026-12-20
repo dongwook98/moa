@@ -27,6 +27,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ReviewSheet } from "@/features/review/review-sheet";
 import { ScheduleDialog } from "@/features/review/schedule-dialog";
+import {
+  invalidateAfterTrashChange,
+  restoreFromTrash,
+} from "@/features/trash/queries";
 import type { JournalDetail as Journal } from "@/server/services/journal-view";
 
 import { DocumentView } from "./document-view";
@@ -37,12 +41,7 @@ import {
   UNDERSTANDING_LABELS,
 } from "./format";
 import { CategoryLabel, Chip, ReviewChip, TagList } from "./journal-parts";
-import {
-  deleteJournal,
-  fetchJournal,
-  invalidateAfterJournalChange,
-  journalKeys,
-} from "./queries";
+import { deleteJournal, fetchJournal, journalKeys } from "./queries";
 
 /** SCREENS §6 */
 export function JournalDetail({ id }: { id: string }) {
@@ -238,12 +237,28 @@ function DeleteDialog({
     mutationFn: () => deleteJournal(journal.id),
     onSuccess: () => {
       router.push("/journal");
-      toast("기록을 삭제했어요.");
+      toast("휴지통으로 옮겼어요", {
+        action: {
+          label: "되돌리기",
+          onClick: () => {
+            restoreFromTrash(journal.id).then(
+              () => {
+                toast("복원했어요");
+                void invalidateAfterTrashChange(queryClient);
+              },
+              () =>
+                toast.error(
+                  "복원하지 못했어요. 휴지통에서 다시 시도해 주세요.",
+                ),
+            );
+          },
+        },
+      });
       queryClient.removeQueries({
         queryKey: journalKeys.detail(journal.id),
         exact: true,
       });
-      void invalidateAfterJournalChange(queryClient);
+      void invalidateAfterTrashChange(queryClient);
     },
   });
 
@@ -258,7 +273,7 @@ function DeleteDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>기록을 삭제할까요?</AlertDialogTitle>
           <AlertDialogDescription>
-            이 기록과 복습 이력이 모두 삭제돼요. 되돌릴 수 없어요.
+            휴지통으로 옮겨요. 30일이 지나면 영구 삭제돼요.
           </AlertDialogDescription>
         </AlertDialogHeader>
         {mutation.isError ? (

@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
+import { categoryQueries } from "@/features/category/queries";
 import { cn } from "@/lib/utils";
 import type { JournalListQuery } from "@/lib/validations/journal";
 import type { JournalSummary } from "@/server/services/journal-view";
@@ -23,6 +24,7 @@ import { useListParams } from "./use-list-params";
 export function JournalList() {
   const { params, navigate, setFilters } = useListParams();
   const query = useJournalListQuery(params);
+  const { data: categories } = useQuery(categoryQueries.list());
   const onClear = () => navigate(clearFilters(params));
   const items = query.data?.items ?? [];
   // 기록이 하나도 없으면 필터 대신 첫 기록 쓰기만 보여 준다.
@@ -37,7 +39,7 @@ export function JournalList() {
             params={params}
             setFilters={setFilters}
             onClear={onClear}
-            {...filterNames(params, items)}
+            {...filterNames(params, items, categories)}
           />
         </>
       )}
@@ -56,13 +58,18 @@ function useJournalListQuery(params: JournalListQuery) {
 }
 
 /**
- * 칩에 보일 분야·태그 이름. 분야·태그 목록 API(TASK-006)가 붙기 전까지는
- * 걸러진 결과에서 찾는다. 결과가 없으면 칩은 일반 문구를 쓴다.
+ * 칩에 보일 분야·태그 이름. 분야는 분야 목록에서, 태그는 걸러진 결과에서 찾는다.
+ * 찾지 못하면 칩은 일반 문구를 쓴다.
  */
-function filterNames(params: JournalListQuery, items: JournalSummary[]) {
+function filterNames(
+  params: JournalListQuery,
+  items: JournalSummary[],
+  categories: { id: string; name: string }[] | undefined,
+) {
   return {
-    categoryName: items.find((item) => item.category?.id === params.categoryId)
-      ?.category?.name,
+    categoryName: categories?.find(
+      (category) => category.id === params.categoryId,
+    )?.name,
     tagName: items
       .flatMap((item) => item.tags)
       .find((tag) => tag.id === params.tagId)?.name,

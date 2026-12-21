@@ -11,6 +11,8 @@ export default async function globalSetup(config: FullConfig) {
   execFileSync("pnpm", ["exec", "prisma", "migrate", "deploy"], {
     env: { ...process.env, DATABASE_URL: databaseUrl },
     stdio: "inherit",
+    // Windows의 pnpm은 pnpm.cmd라서 셸을 거쳐야 찾는다.
+    shell: process.platform === "win32",
   });
 
   const client = new Client({ connectionString: databaseUrl });

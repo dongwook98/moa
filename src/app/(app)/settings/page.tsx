@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
+import { categoryKeys } from "@/features/category/queries";
 import { meKeys } from "@/features/settings/queries";
 import {
   SettingsSkeleton,
@@ -11,6 +12,7 @@ import {
 } from "@/features/settings/settings-view";
 import { requireUser } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/query/get-query-client";
+import { listCategories } from "@/server/services/category-service";
 import { getLinkedProviders, getMe } from "@/server/services/me-service";
 
 export const metadata: Metadata = { title: "설정" };
@@ -36,6 +38,10 @@ async function PrefetchedSettings() {
     queryClient.prefetchQuery({
       queryKey: meKeys.all,
       queryFn: () => getMe(user.id),
+    }),
+    queryClient.prefetchQuery({
+      queryKey: categoryKeys.all,
+      queryFn: () => listCategories(user.id),
     }),
   ]);
   return (

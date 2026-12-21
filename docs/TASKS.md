@@ -254,13 +254,16 @@
 
 ### TASK-016 배포 및 운영
 
+이슈 #16. 결정 D81. 대시보드 작업(Vercel·Neon·Resend·OAuth)은 TECH_SPEC §11.1 순서로 한다.
+
+- [x] 빌드에서 마이그레이션, 프리뷰 테스트 계정 시드, Better Auth 주소를 Vercel 변수로 (`pnpm vercel-build`)
 - [ ] Vercel 프로젝트 및 Neon 연동
 - [ ] 프리뷰 배포별 Neon 브랜치 + 테스트 계정 시드, 프리뷰 OAuth 버튼 숨김
 - [ ] 환경 변수 설정
-- [ ] 개인 도메인 연결, Resend 발신 도메인 인증(SPF/DKIM)
+- [ ] 개인 도메인 연결, Resend 발신 도메인 인증(SPF/DKIM) — 도메인 없음, 첫 배포는 `*.vercel.app`
 - [ ] OAuth 앱 프로덕션 콜백 등록
-- [ ] 오류 로깅 (Vercel 로그, 개인 데이터 미기록 확인)
-- [ ] 개인정보 및 계정 삭제 안내
+- [x] 오류 로깅 (Vercel 로그, 개인 데이터 미기록 확인 — 앱 로그는 오류 이름만, Prisma `errorFormat: "minimal"`)
+- [x] 개인정보 및 계정 삭제 안내 (`/privacy`에 휴지통 30일 보관 추가)
 - [x] 마스코트 에셋 8종 준비 (`DESIGN.md` §6.4 규격)
 - [ ] 실제 사용자 5~10명 테스트
 

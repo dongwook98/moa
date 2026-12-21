@@ -10,7 +10,11 @@ function createPrismaClient() {
   if (!connectionString) {
     throw new Error("DATABASE_URL is not set");
   }
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  return new PrismaClient({
+    adapter: new PrismaPg({ connectionString }),
+    // 잘못된 쿼리 오류에 인자(기록 본문 등)를 펼쳐 쓰지 않게 해 로그에 개인 데이터가 남지 않게 한다.
+    errorFormat: "minimal",
+  });
 }
 
 export const db = globalForPrisma.prisma ?? createPrismaClient();

@@ -7,6 +7,7 @@ import { sendEmail } from "@/lib/email";
 import { resetPasswordEmail, verifyEmailEmail } from "@/lib/email/templates";
 
 import { demoAccount } from "./demo-plugin";
+import { authUrls } from "./urls";
 
 // 키가 설정된 OAuth 공급자만 켠다. 로컬·CI는 키 없이 이메일 로그인만 쓴다.
 function socialProviders() {
@@ -32,7 +33,18 @@ function socialProviders() {
   return providers;
 }
 
+// 프리뷰처럼 주소가 배포마다 바뀌는 환경은 Vercel 변수에서 주소를 정한다(D81).
+const { baseURL, trustedOrigins } = authUrls({
+  BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
+  VERCEL_ENV: process.env.VERCEL_ENV,
+  VERCEL_URL: process.env.VERCEL_URL,
+  VERCEL_BRANCH_URL: process.env.VERCEL_BRANCH_URL,
+  VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
+});
+
 export const auth = betterAuth({
+  baseURL,
+  trustedOrigins,
   database: prismaAdapter(db, { provider: "postgresql", transaction: true }),
   advanced: {
     database: { generateId: "uuid" },

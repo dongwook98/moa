@@ -352,7 +352,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 - 비밀번호는 Better Auth의 해싱을 사용하며 직접 다루지 않는다.
 - 에디터 본문 렌더링 시 XSS를 방지한다. 저장·조회 시 허용 블록을 검증하고, 읽기 화면은 HTML 문자열 없이 검증한 블록을 React 요소로 그린다. 링크는 http(s)·mailto만 허용한다(D50).
 - 비공개 페이지는 검색엔진 색인을 차단한다.
-- 로그에 학습 일기 본문 등 개인 데이터를 남기지 않는다. 오류 로깅은 MVP에서 Vercel 로그를 사용한다.
+- 로그에 학습 일기 본문 등 개인 데이터를 남기지 않는다. 오류 로깅은 MVP에서 Vercel 로그를 사용한다. 앱이 직접 남기는 오류 로그(`server/http/handler`, 크론, 테스트 계정 로그인)는 오류 이름·상태 코드만 쓰고, Prisma는 `errorFormat: "minimal"`로 쿼리 인자를 오류 메시지에 펼치지 않는다.
 - 파일 업로드는 MVP 이후 추가하며, 타입·크기·권한 검증을 포함한다.
 
 ## 11. 환경
@@ -363,6 +363,32 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 | CI | GitHub Actions `services: postgres` | 사용 안 함 | 테스트 픽스처 |
 | 프리뷰 | PR별 Neon 브랜치(Vercel 통합) | 버튼 숨김 | 시드, 리셋 Cron 없음 |
 | 프로덕션 | Neon | Google·GitHub | 시드 + 매일 리셋 Cron |
+
+### 11.1 배포 (D81)
+
+`main` 머지가 프로덕션, PR이 프리뷰 배포다. Vercel 빌드 명령은 `pnpm vercel-build`(`vercel.json`)이고 환경마다 아래를 차례로 돈다(`src/lib/deploy/build-steps.ts`).
+
+| 환경 | 빌드 단계 |
+| --- | --- |
+| 프로덕션 | `prisma migrate deploy` → `next build` |
+| 프리뷰 | `prisma migrate deploy` → `prisma db seed`(테스트 계정) → `next build` |
+| 그 밖(로컬·CI) | `next build` |
+
+마이그레이션은 Neon 통합이 넣는 `DATABASE_URL_UNPOOLED`(풀러를 거치지 않는 연결)로, 앱은 `DATABASE_URL`(풀러)로 붙는다. Better Auth 주소는 `BETTER_AUTH_URL`이 있으면 그 값, 없으면 프로덕션은 `VERCEL_PROJECT_PRODUCTION_URL`, 프리뷰는 `VERCEL_BRANCH_URL`(없으면 `VERCEL_URL`)로 정하고 배포별 주소도 trusted origin에 넣는다(`src/lib/auth/urls.ts`).
+
+환경 변수 (Vercel 프로젝트 설정)
+
+| 변수 | 프로덕션 | 프리뷰 | 비고 |
+| --- | --- | --- | --- |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Neon 통합 | Neon 통합(PR별 브랜치) | 직접 넣지 않는다 |
+| `BETTER_AUTH_SECRET` | ✓ | ✓ | 환경마다 다른 값 (`openssl rand -base64 32`) |
+| `BETTER_AUTH_URL` | 개인 도메인을 붙일 때만 | 넣지 않음 | 없으면 Vercel 주소 |
+| `RESEND_API_KEY`, `EMAIL_FROM` | ✓ | ✓ | production 모드에서 키가 없으면 가입·재설정 메일이 실패한다 |
+| `CRON_SECRET` | ✓ | – | Cron은 프로덕션에서만 돈다 |
+| `NEXT_PUBLIC_OAUTH_ENABLED` | OAuth 키를 넣으면 `true` | `false` | D25 |
+| `GOOGLE_*`, `GITHUB_*` | OAuth를 켤 때 | – | 콜백: `https://<프로덕션 주소>/api/auth/callback/google`·`/github` |
+
+Resend는 발신 도메인을 인증하기 전에는 계정 소유자 이메일로만 보낼 수 있다(`EMAIL_FROM`은 `onboarding@resend.dev`). 개인 도메인이 생기면 SPF/DKIM 인증 후 `EMAIL_FROM`을 그 도메인으로 바꾼다. 본문 검색 백필(`pnpm db:backfill-content-text`)은 `content_text` 도입 전 기록이 있는 DB에만 필요하므로 새 프로덕션 DB에는 돌리지 않는다.
 
 ## 12. 테스트 전략
 

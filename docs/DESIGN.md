@@ -57,10 +57,11 @@ moa는 단순한 학습 관리 도구가 아니라, 매일 찾아와 자신의 �
 | `text-muted` | `#746A5F` | 보조 텍스트, 캡션 | surface-soft 4.61 / canvas 4.99 |
 | `text-subtle` | `#92877A` | 플레이스홀더, 비활성 (읽기를 기대하지 않는 곳만) | canvas 3.32 |
 | `brand` | `#829273` | 브랜드 녹색 면, 아이콘, 진행 막대 | 텍스트 사용 금지 |
-| `action` | `#6B795E` | 기본 버튼 배경, 링크 | 흰 글자 4.64 |
+| `action` | `#6B795E` | 기본 버튼 배경, 활성 아이콘 | 흰 글자 4.64 |
 | `action-hover` | `#5F6B53` | 기본 버튼 hover·pressed | 흰 글자 5.65 |
 | `action-fg` | `#FFFFFF` | 기본 버튼 글자 | — |
-| `selected` | `#E3E8DA` | 선택된 메뉴·칩 배경 | text 8.22 |
+| `link` | `#5F6B53` | 텍스트 링크 (`action`은 canvas 4.38로 AA 미달, D63) | canvas 5.33 / surface-soft 4.93 |
+| `selected` | `#E3E8DA` | 선택된 메뉴·칩 배경, 검색어 강조(`<mark>`) | text 8.22 |
 | `focus-ring` | `#6B795E` | 키보드 포커스 링 (2px) | — |
 
 ### 2.3 UI 토큰 — 다크
@@ -80,6 +81,7 @@ moa는 단순한 학습 관리 도구가 아니라, 매일 찾아와 자신의 �
 | `action` | `#A2AE8E` | 버튼 글자 `#1C1814` 7.55 |
 | `action-hover` | `#B4BFA1` | 버튼 글자 `#1C1814` 9.17 |
 | `action-fg` | `#1C1814` | — |
+| `link` | `#A2AE8E` | canvas 7.55 / surface-soft 6.22 |
 | `selected` | `#343B2D` | text 9.57 |
 | `focus-ring` | `#B4BFA1` | — |
 
@@ -120,15 +122,21 @@ moa는 단순한 학습 관리 도구가 아니라, 매일 찾아와 자신의 �
 
 폰트는 **Pretendard**(가변 폰트, 한글 서브셋)를 사용한다. 코드 블록은 시스템 모노스페이스를 쓴다.
 
-| 스타일 | 크기 | 굵기 | 줄 간격 |
-| --- | --- | --- | --- |
-| Hero | 36px | 700 | 1.3 |
-| Page Title | 28px | 700 | 1.35 |
-| Section Title | 21px | 600 | 1.4 |
-| Card Title | 17px | 600 | 1.45 |
-| Body | 15px | 400 | 1.6 |
-| Caption | 13px | 400 | 1.5 |
-| Editor Body | 16px | 400 | 1.8 |
+| 스타일 | 토큰 | 크기 | 굵기 | 줄 간격 |
+| --- | --- | --- | --- | --- |
+| Hero | `text-hero` | 36px (모바일 28px) | 700 | 1.3 |
+| Page Title | `text-title` | 28px (모바일 24px) | 700 | 1.35 |
+| Section Title | `text-section` | 21px | 600 | 1.4 |
+| Card Title | `text-card-title` | 17px | 600 | 1.45 |
+| Body | `text-body` | 15px | 400 | 1.6 |
+| Caption | `text-caption` | 13px | 400 | 1.5 |
+| Micro | `text-micro` | 12px | 400 | 1.5 |
+| Editor Body | `text-editor` | 16px | 400 | 1.8 |
+
+- 글자 크기·줄 간격은 이 토큰만 쓴다. `text-[Npx]`, `leading-[…]`, Tailwind 기본 크기(`text-sm` 등)는 `src/app/design-rules.test.ts`가 막는다. 굵기는 표의 기본값이고 자리에 따라 바꿔도 된다.
+- Hero·Page Title은 토큰 안에서 `sm`(640px)부터 데스크톱 크기로 바뀐다. 따로 `sm:` 크기를 붙이지 않는다.
+- Micro는 차트 축, 요일 표시, 숫자 배지, 모바일 탭 이름, 목록의 보조 메타처럼 읽기를 돕는 자리에만 쓴다. 본문·레이블·버튼에는 쓰지 않는다.
+- Card Title 토큰 이름이 `text-card`가 아닌 것은 shadcn의 `--color-card`와 겹쳐 글자 색으로 해석되기 때문이다.
 
 - 제목을 크게 키우기보다 제목과 본문 사이에 충분한 여백을 둔다.
 - 학습 기록 에디터 본문은 16px, 줄 간격 1.8. 읽기 폭은 최대 약 680px로 제한한다.
@@ -139,14 +147,16 @@ moa는 단순한 학습 관리 도구가 아니라, 매일 찾아와 자신의 �
 
 말랑한 클레이 캐릭터의 형태를 UI에도 반영한다. 각진 카드와 얇은 테두리 대신, 큰 라운드와 은은한 배경색 차이로 영역을 구분한다.
 
-| 요소 | 값 |
-| --- | --- |
-| Small Radius (입력 내부 요소, 체크박스) | 10px |
-| Button Radius | 14px |
-| Card Radius | 20px |
-| Large Panel | 24px |
-| Modal | 24px |
-| Badge·Chip | 999px |
+| 요소 | 토큰 | 값 |
+| --- | --- | --- |
+| Tiny (16px 이하 표시 요소: 읽기 화면 체크박스, 차트 막대, 스켈레톤 글줄) | `rounded-xs` | 4px |
+| Small Radius (입력 내부 요소, 체크박스, 세그먼트 항목) | `rounded-sm` | 10px |
+| Button Radius (버튼, 입력, 내비게이션 항목) | `rounded-lg` | 14px |
+| Card Radius | `rounded-xl` | 20px |
+| Large Panel·Modal·빈 상태 | `rounded-2xl` | 24px |
+| Badge·Chip | `rounded-full` | 999px |
+
+- 표 밖의 라운드(`rounded-md`, `rounded-[…]`, 단위 없는 `rounded`)는 쓰지 않는다. `--radius-md`는 BlockNote 에디터 UI가 쓰므로 `globals.css`에 남겨 두지만 `src`에서는 테스트가 막는다.
 
 ### 그림자
 
@@ -157,6 +167,9 @@ moa는 단순한 학습 관리 도구가 아니라, 매일 찾아와 자신의 �
 ### 간격
 
 4px 기반 스케일(4, 8, 12, 16, 20, 24, 32, 40, 48)을 쓴다. 카드 내부 여백은 데스크톱 24px, 모바일 20px.
+
+- 여백·간격(`p`, `m`, `gap`, `space`)은 정수 단계(4px 배수)만 쓴다. `gap-1.5`(6px) 같은 반 단계와 `mt-[23px]` 같은 직접 입력은 테스트가 막는다. safe-area를 더하는 `env()` 값만 직접 입력을 허용한다.
+- 아이콘과 글자 사이처럼 반 단계가 꼭 필요한 곳은 `design-rules.test.ts`의 `ALLOW`에 파일·클래스·이유를 적는다.
 
 ### 카드 예시: 오늘의 배움
 
@@ -171,6 +184,23 @@ moa는 단순한 학습 관리 도구가 아니라, 매일 찾아와 자신의 �
 ## 5. 컴포넌트
 
 shadcn/ui 컴포넌트를 기반으로 토큰과 라운드 값을 적용한다.
+
+### 공용 컴포넌트
+
+같은 className 묶음을 화면마다 복사하지 않고 아래 컴포넌트를 쓴다.
+
+| 컴포넌트 | 경로 | 모양 | 쓰는 곳 |
+| --- | --- | --- | --- |
+| `<PageContainer width>` | `components/layout` | 폭(§8), 좌우 20px, 상하 32px → `sm` 40px | `(app)` 페이지의 `<main>` |
+| `<PageHeader title beside actions>` | `components/layout` | Page Title + 옆 요소 + 오른쪽 행동 | `(app)` 페이지 제목 줄. 제목이 본문의 일부인 기록 상세(뒤로·수정 줄 아래 제목)와 에디터(숨긴 h1)는 쓰지 않는다 |
+| `<Card as>` · `cardStyles` | `components/ui/card` | `paper` 배경, radius 20, card 그림자, 여백 20 → `sm` 24 | 정보 카드. 링크 전체가 카드면 `cardStyles` |
+| `<Notice as>` | `components/ui/notice` | `surface-soft` 배경, radius 20, 여백 24 | 불러오기 실패, 안내 문구 |
+| `<EmptyState mascot title description action>` | `components/ui/empty-state` | `surface-soft` 배경, radius 24, 가운데 정렬 | 빈 상태. `mascot`에는 `<Mascot>` 요소를 넘긴다(§6.1) |
+| `<Skeleton>` | `components/ui/skeleton` | `surface-soft` 배경, `animate-pulse`, radius 14 | 로딩 자리 |
+| `<Pagination page totalPages pageHref>` | `components/ui/pagination` | 데스크톱 페이지 번호, 모바일 [이전] 1/5 [다음]. 1쪽뿐이면 숨김 | 기록 목록, 휴지통 |
+
+- 숫자 카드나 분석 요약 문구처럼 여백이 작은 블록은 `<Card>`·`cardStyles`·`<Notice>`에 `className`으로 여백만 덮어쓴다. 배경·라운드는 덮어쓰지 않는다.
+- 클래스 병합은 `@/lib/utils`의 `cn`을 쓴다. 글자·폭 토큰을 알려 둔 설정이라 `cn("text-body text-text-muted")`에서 글자 크기가 지워지지 않는다.
 
 ### 버튼
 
@@ -216,7 +246,7 @@ shadcn/ui 컴포넌트를 기반으로 토큰과 라운드 값을 적용한다.
 | 상황 | 표정·포즈 | 위치 |
 | --- | --- | --- |
 | 대시보드 인사 | 기본 / 공부하기 | 상단 안내 카드 |
-| 로그인·가입·소개 | 기본 (책 안은 정면) | 히어로 |
+| 로그인·가입·비밀번호 재설정·소개 | 기본 (책 안은 정면) | 히어로 |
 | 빈 상태: 기록 없음 | 공부하기 | 기록 목록, 대시보드 |
 | 빈 상태: 오늘 복습 없음 | 휴식하기 | 복습 페이지 |
 | 첫 기록 저장, 복습 완료 | 축하하기 / 행복 | 작은 축하 모달 또는 인라인 |
@@ -242,8 +272,9 @@ shadcn/ui 컴포넌트를 기반으로 토큰과 라운드 값을 적용한다.
 | --- | --- |
 | 원본 | 1024×1024 투명 PNG, 같은 조명·질감, 바닥 그림자 없음 |
 | 가장자리 | 라이트·다크 배경 모두에서 번짐·색 테두리 없을 것 |
-| 배포 | WebP 256px, 512px (`next/image`), 장당 수십 KB 목표 |
+| 배포 | WebP 512px 1장(`next/image`가 표시 크기별로 변환), 장당 수십 KB 목표 |
 | 경로 | `public/mascot/{expression}.webp` |
+| 원본 보관 | `assets/mascot/{name}.png` — 용량이 커서 git에 넣지 않고 로컬에만 둔다(`.gitignore`). 8종 외 포즈(`side`, `back`, `thinking`, `sleeping`, `effort`, `laptop`, `reading-big-book`, `walking`)도 함께 둔다. 로고·앱 아이콘 원본은 `assets/brand/` |
 | 그림자 | 이미지에 굽지 않고 CSS로 표현 |
 
 필요 에셋 8종: `default`, `studying`, `resting`, `celebrating`, `happy`, `proud`, `surprised`, `idea`
@@ -251,7 +282,7 @@ shadcn/ui 컴포넌트를 기반으로 토큰과 라운드 값을 적용한다.
 ### 6.5 구현
 
 - `<Mascot expression="celebrating" size="md" />` 컴포넌트로만 사용한다.
-- 해당 표정 에셋이 아직 없으면 `default`로 대체한다. MVP 개발은 현재 보유한 기본 에셋(책 안은 모아)으로 시작하고 출시 전까지 8종을 채운다.
+- 8종 에셋이 모두 있으므로 `expression`이 곧 파일 이름이다. 표정을 추가하면 `MascotExpression` 타입과 WebP를 함께 추가한다.
 
 ## 7. 다크 모드
 
@@ -265,7 +296,18 @@ shadcn/ui 컴포넌트를 기반으로 토큰과 라운드 값을 적용한다.
 ### 데스크톱 (≥ 1024px)
 
 - 왼쪽 사이드바: 로고, "새 기록" 버튼, Dashboard / Journal / Calendar / Review / Analytics / Settings, 하단 테마 전환.
-- 본문 최대 폭 1120px, 에디터 읽기 폭 최대 680px.
+- 본문 최대 폭은 화면 종류에 따라 3단계다. 에디터·기록 본문의 읽기 폭은 680px로 제한한다.
+
+### 페이지 폭
+
+| 단계 | 토큰 | 폭 | 화면 |
+| --- | --- | --- | --- |
+| narrow | `max-w-narrow` | 680px | 읽기 전용 한 열(에디터·기록 본문의 읽기 폭, 복습 시트 본문) |
+| default | `max-w-default` | 768px | 목록·상세·설정·분석·복습 |
+| wide | `max-w-wide` | 1024px | 여러 열: 대시보드, 캘린더, 에디터(본문 + 세부 정보 패널) |
+
+- 페이지는 `<PageContainer width>`로 폭을 고른다. `max-w-3xl`·`max-w-5xl`·`max-w-[680px]`을 직접 쓰지 않는다.
+- 1280px 화면에서 사이드바(248px)를 빼면 본문 영역이 1032px이라 wide 1024px이 사실상 최대 폭이다.
 
 ### 태블릿 (640~1023px)
 

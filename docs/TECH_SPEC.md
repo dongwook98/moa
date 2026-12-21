@@ -48,7 +48,7 @@ src/
       calendar/
       review/
       analytics/
-      settings/
+      settings/           # settings/trash: 휴지통
     api/
       auth/[...all]/      # Better Auth 핸들러
       journals/
@@ -57,7 +57,9 @@ src/
       reviews/
       analytics/
       account/
+      trash/
       cron/demo-reset/
+      cron/trash-purge/
   components/
     ui/
     layout/
@@ -81,8 +83,10 @@ src/
     dates/               # timeZone 인자 기반 날짜 유틸
     utils/
   server/
+    http/                # withAuth, 검증, 오류 변환, cron 인증
     services/
     repositories/
+    loaders/             # 서버 컴포넌트용 불러오기(없으면 404)
   types/
 prisma/
   schema.prisma
@@ -91,7 +95,7 @@ tests/
 docker-compose.yml
 ```
 
-기능별 코드는 가능한 한 `features` 아래에 응집한다. 모든 컴포넌트를 전역 공용 컴포넌트로 만들지 않는다.
+기능별 코드는 가능한 한 `features` 아래에 응집한다. 모든 컴포넌트를 전역 공용 컴포넌트로 만들지 않는다. 서버 전용 코드는 `features`에 두지 않고 `server` 아래에 둔다. 파일별 역할은 `CONVENTIONS.md` §1.1·§2.1.
 
 ## 3. 데이터 모델
 
@@ -114,7 +118,7 @@ erDiagram
 
 #### users
 
-Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스키마 안에 둔다. 세션·OAuth 계정·인증 토큰 테이블(`session`, `account`, `verification`)도 Better Auth 스키마를 따른다.
+Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스키마 안에 둔다. 세션·OAuth 계정·인증 토큰·rate limit 테이블(`sessions`, `accounts`, `verifications`, `rate_limits`)도 Better Auth 스키마를 따르며, 컬럼은 snake_case로 매핑한다(`prisma/schema.prisma`). `rate_limits`는 D41.
 
 | 컬럼 | 타입 | 설명 |
 | --- | --- | --- |
@@ -122,8 +126,10 @@ Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스�
 | email | TEXT | 이메일, UNIQUE |
 | email_verified | BOOLEAN | 이메일 인증 여부 (MVP에서는 사용을 막지 않음) |
 | name | TEXT | 표시 이름 |
+| image | TEXT | 프로필 이미지 URL (OAuth 공급자 제공, nullable) |
 | is_demo | BOOLEAN | 테스트 계정 여부, 기본 `false` |
 | created_at | TIMESTAMPTZ | 생성 시각 |
+| updated_at | TIMESTAMPTZ | 수정 시각 |
 
 사용자별 시간대 컬럼(`timezone`)은 사용자별 시간대 설정(P1) 도입 시 추가한다.
 
@@ -139,10 +145,12 @@ Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스�
 | duration_minutes | INTEGER | 0 이상, nullable |
 | understanding_level | SMALLINT | 1~5, nullable. **작성 당시 이해도** |
 | content | JSONB | 에디터 문서 |
+| content_text | TEXT | NOT NULL, 기본 `''`. content에서 뽑은 검색용 일반 텍스트(블록 사이는 줄바꿈, 한 블록 안의 글자 조각은 구분자 없이 이음). 기록을 쓰는 모든 경로(생성·수정·시드)가 `toPlainText(content)`로 함께 저장하고, 기존 기록은 `pnpm db:backfill-content-text`로 채운다. 응답에 싣지 않는다 |
 | created_at | TIMESTAMPTZ | 생성 시각 |
 | updated_at | TIMESTAMPTZ | 수정 시각, 낙관적 잠금 기준 |
+| deleted_at | TIMESTAMPTZ | nullable. 휴지통으로 옮긴 시각. NULL이면 살아 있는 기록 |
 
-기록 삭제는 하드 삭제다. `deleted_at`은 두지 않는다.
+기록 삭제는 소프트 삭제(휴지통)다(D75). 기록을 읽거나 고치는 모든 쿼리는 `deleted_at IS NULL` 조건을 넣는다(목록·상세·캘린더·복습·분석·대시보드·태그 교체·낙관적 잠금 수정·첫 기록/첫 복습 판정). 복습 일정·세션처럼 기록을 관계로 거치는 쿼리는 `journal: { deletedAt: null }` 조건을 쓴다.
 
 #### categories
 
@@ -199,13 +207,16 @@ Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스�
 - 학습 날짜는 `DATE`, 생성·수정 시각은 UTC `TIMESTAMPTZ`로 구분한다.
 - 모든 사용자 소유 데이터에 `user_id`를 둔다.
 - `understanding_level`은 1~5 또는 NULL.
-- **현재 이해도** = 가장 최근 `review_sessions.understanding_level`, 복습 이력이 없으면 `journals.understanding_level`. 조회 시 계산한다.
+- **현재 이해도** = 이해도를 남긴 가장 최근 `review_sessions.understanding_level`, 없으면 `journals.understanding_level`(D46). 조회 시 계산한다.
 - **이름 중복:** 분야·태그명은 사용자별로 `lower(trim(name))` 기준 UNIQUE. 저장 시 앞뒤 공백을 제거한다.
 - **삭제 정책:**
-  - 기록 삭제 → `journal_tags`, `review_schedules`, `review_sessions` CASCADE 삭제
+  - 기록 삭제 → `deleted_at`만 채워 휴지통으로 옮긴다. 연결 데이터(`journal_tags`, `review_schedules`, `review_sessions`)는 그대로 둔다
+  - 휴지통 기록의 영구 삭제(개별·비우기·크론) → `journal_tags`, `review_schedules`, `review_sessions` CASCADE 삭제. 영구 삭제는 repository의 `purgeJournals` 한 함수만 거친다(이미지 첨부 시 파일 삭제를 여기에 붙인다)
+  - 휴지통 보관은 30일, 기준은 삭제일의 KST 날짜다. 남은 일수 = 30 − (오늘 − 삭제일). 매일 04:00(KST) 크론이 삭제일 + 30일 < 오늘인 기록을 모든 사용자에 걸쳐 영구 삭제한다. 크론은 사용자 컨텍스트가 없어 `userId` 없이 동작하는 유일한 repository 함수다
+  - 휴지통 기록은 복원할 수 있고, 복원하면 태그·분야·복습 일정·이력이 그대로 돌아온다
   - 분야 삭제 → 해당 기록의 `category_id`를 NULL("미분류")로 변경
   - 태그 삭제 → `journal_tags`만 CASCADE 삭제
-  - 계정 삭제 → 사용자의 모든 데이터(기록, 분야, 태그, 복습 일정·이력, 세션, OAuth 연결) 즉시 CASCADE 삭제
+  - 계정 삭제 → 사용자의 모든 데이터(휴지통 기록 포함 기록, 분야, 태그, 복습 일정·이력, 세션, OAuth 연결) 즉시 CASCADE 삭제
 - **복습 완료**는 한 트랜잭션에서 `review_sessions` INSERT와 `review_schedules` 갱신(다음 날짜) 또는 삭제(복습 종료)를 수행한다.
 - **복습 기본값:** 새 기록은 복습 일정이 기본 활성이다. 기본 프리셋은 이해도 1~2 → 3일 후, 3 또는 미입력 → 3일 후, 4~5 → 2주 후로 시작하며 구현 시 조정할 수 있다. 프리셋은 내일 / 3일 후 / 1주 후 / 2주 후 / 1달 후 + 직접 선택.
 
@@ -214,6 +225,8 @@ Better Auth가 Prisma 어댑터로 관리하는 사용자 테이블을 앱 스�
 - `journals(user_id, study_date DESC)`
 - `journals(user_id, updated_at DESC)`
 - `journals(user_id, category_id, study_date DESC)`
+- `journals(user_id, deleted_at)` (휴지통 목록)
+- `journals(title gin_trgm_ops)` GIN, `journals(content_text gin_trgm_ops)` GIN (`pg_trgm` 확장, 제목·본문 부분 일치 검색)
 - `review_schedules(user_id, next_review_date)`
 - `review_schedules(journal_id)` UNIQUE
 - `review_sessions(journal_id, reviewed_at DESC)`
@@ -255,6 +268,8 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 - 어댑터 계층(`features/journal/editor-document`)이 BlockNote 블록 ↔ 저장 문서 변환, 버전 확인, 허용 블록 검증을 담당한다.
 - 서버는 저장 전 Zod로 문서 구조와 허용 블록 타입을 검증한다.
 - `version`을 두고 추후 문서 마이그레이션이 가능하도록 한다.
+- 저장 문서에는 블록별로 쓰는 props(`level` 1~3, `checked`, `start`, `language`)만 남긴다. 글자색·배경색·정렬은 저장하지 않는다(D51). 블록 중첩은 8단계까지.
+- 읽기 화면은 같은 스키마로 다시 검증하고, 잘못된 문서는 안내 문구로 대체한다(D54).
 
 ## 5. 렌더링 아키텍처
 
@@ -262,7 +277,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 
 | 페이지 | 권장 방식 | 근거 |
 | --- | --- | --- |
-| 소개 `/` | SSG | 정적 콘텐츠와 SEO |
+| 소개 `/`, 약관 `/privacy`·`/terms` | SSG | 정적 콘텐츠와 SEO. 로그인 상태에 따른 버튼만 클라이언트에서 바꾼다(D78) |
 | 대시보드 | 서버 prefetch + 하이드레이션 + CSR | 사용자별 초기 데이터와 상호작용 |
 | 기록 목록 | 서버 prefetch + 하이드레이션 + CSR | URL 기반 필터·검색·페이지 |
 | 기록 작성·수정 | CSR 중심 | 에디터의 복잡한 상호작용 |
@@ -287,14 +302,14 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 ### 6.1 목록 탐색
 
 - 페이지 번호 방식, 페이지당 20개, `?page=` 반영. 필터·검색 변경 시 1페이지로 초기화한다.
-- 제목 검색은 `title ILIKE '%q%'`, 입력 300ms 디바운스 후 `?q=` 반영.
+- 검색은 `title ILIKE '%q%' OR content_text ILIKE '%q%'`(`%`·`_`·`\` 이스케이프), 입력 300ms 디바운스 후 `?q=` 반영. 검색창은 하나이고 정렬은 `sort` 그대로(관련도 순위 없음). `q`가 있을 때만 `content_text`를 읽어 서버가 일치 부분 앞 20자·뒤 60자를 `snippet`으로 만든다(D76).
 - 정렬: `study_date DESC`(기본), `updated_at DESC`.
 
 ### 6.2 수동 저장과 충돌 처리
 
 - 저장 중 버튼을 비활성화해 중복 제출을 막는다.
-- 저장 실패 시 에디터 내용을 유지하고 오류 토스트와 재시도 버튼을 보여준다.
-- 미저장 변경이 있으면 `beforeunload`와 앱 내 이동에서 확인 다이얼로그를 띄운다.
+- 저장 실패 시 에디터 내용을 유지하고 상단 배너와 저장 상태 표시에 재시도 버튼을 보여준다(토스트를 쓰지 않음). 재시도는 지금 폼 내용으로 다시 저장한다.
+- 미저장 변경이 있으면 `beforeunload`와 앱 내 링크 이동에서 확인 다이얼로그를 띄운다. 브라우저 뒤로가기는 막지 않는다(D48).
 - 수정 요청은 불러온 시점의 `updated_at`을 함께 보낸다. `UPDATE ... WHERE id = ? AND user_id = ? AND updated_at = ?`가 0행이면 409를 반환하고 "다른 곳에서 수정됨"을 안내한다.
 
 ## 7. 날짜·시간대
@@ -306,13 +321,13 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 ## 8. 분석 정의
 
 - 모든 집계 기준 날짜는 `study_date`다.
-- **기간 프리셋:** 이번 주(월요일 시작), 이번 달, 최근 30일, 직접 선택.
+- **기간 프리셋:** 이번 주(월~일), 이번 달(1일~말일), 최근 30일(오늘 포함), 직접 선택(최대 366일). 아직 오지 않은 날은 0으로 보인다.
 - **학습 시간:** `duration_minutes` 합계. NULL은 제외한다.
 - **학습 일수:** 기록이 1개 이상 있는 서로 다른 `study_date` 수. 시간 미입력 기록도 포함한다.
 - **기록 수:** 기간 내 `study_date` 기준 기록 개수.
 - **분야별:** 학습 시간 비중과 기록 수. 분야 없는 기록은 "미분류"로 집계한다.
 - **일별 추이:** 기간 내 모든 날짜를 포함하고 기록 없는 날은 0으로 채운다.
-- **지난 기간 대비:** 같은 길이의 직전 기간을 같은 집계 함수로 계산한다. 이전 값이 0이면 비율 대신 "-"를 표시한다. 이전 기간이 전부 가입 전이면 비교 줄을 숨긴다.
+- **지난 기간 대비:** 같은 길이의 직전 기간을 같은 집계 함수로 계산한다(이번 달만 지난 달력월, D52). 이전 값이 0이면 비율 대신 "-"를 표시한다. 이전 기간이 전부 가입 전이면 비교 줄을 숨긴다.
 
 ## 9. 인증·계정
 
@@ -326,28 +341,54 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 ### 9.1 테스트 계정
 
 - `users.is_demo = true`인 공용 계정. 로그인 화면의 "테스트 계정으로 체험" 버튼으로 즉시 로그인한다.
-- 서버에서 비밀번호 변경, 이메일 변경, 계정 삭제를 차단한다.
+- 서버에서 비밀번호 변경, 이메일 변경, 계정 삭제를 차단한다. 공용 계정이라 세션 종료·OAuth 연결도 막는다(D59, 경로는 `API.md` §3).
 - 시드: 최근 4~6주치 기록, 분야 3~4개, 태그, 복습 예정·지연·완료가 섞인 데이터.
-- 프로덕션은 Vercel Cron이 매일 테스트 계정 데이터를 삭제하고 시드를 다시 넣는다. Cron 엔드포인트는 `CRON_SECRET`으로 보호한다.
+- 프로덕션은 Vercel Cron이 매일 04:00 KST에 테스트 계정 데이터를 삭제하고 시드를 다시 넣는다. Cron 엔드포인트는 `CRON_SECRET`으로 보호한다. 세션은 남긴다(D61). 시드는 리셋 시점의 오늘 기준 상대 날짜다(`server/services/demo-seed.ts`).
 - 테스트 계정 데이터는 제품 지표에서 제외한다.
 
 ## 10. 보안 및 개인정보
 
 - 모든 조회·수정·삭제에서 사용자 소유권을 검증한다. 다른 사용자의 리소스 접근은 404로 응답한다.
 - 비밀번호는 Better Auth의 해싱을 사용하며 직접 다루지 않는다.
-- 에디터 본문 렌더링 시 XSS를 방지한다(허용 블록 검증, 서버 HTML 변환 결과 sanitize).
+- 에디터 본문 렌더링 시 XSS를 방지한다. 저장·조회 시 허용 블록을 검증하고, 읽기 화면은 HTML 문자열 없이 검증한 블록을 React 요소로 그린다. 링크는 http(s)·mailto만 허용한다(D50).
 - 비공개 페이지는 검색엔진 색인을 차단한다.
-- 로그에 학습 일기 본문 등 개인 데이터를 남기지 않는다. 오류 로깅은 MVP에서 Vercel 로그를 사용한다.
+- 로그에 학습 일기 본문 등 개인 데이터를 남기지 않는다. 오류 로깅은 MVP에서 Vercel 로그를 사용한다. 앱이 직접 남기는 오류 로그(`server/http/handler`, 크론, 테스트 계정 로그인)는 오류 이름·상태 코드만 쓰고, Prisma는 `errorFormat: "minimal"`로 쿼리 인자를 오류 메시지에 펼치지 않는다.
 - 파일 업로드는 MVP 이후 추가하며, 타입·크기·권한 검증을 포함한다.
 
 ## 11. 환경
 
 | 환경 | DB | OAuth | 테스트 계정 |
 | --- | --- | --- | --- |
-| 로컬 | Docker Postgres | 선택(로컬 콜백 등록 시) | 시드 스크립트 |
+| 로컬 | Docker Postgres (Windows는 Docker Desktop + WSL2, 줄바꿈은 `.gitattributes` LF 고정) | 선택(로컬 콜백 등록 시) | 시드 스크립트 |
 | CI | GitHub Actions `services: postgres` | 사용 안 함 | 테스트 픽스처 |
 | 프리뷰 | PR별 Neon 브랜치(Vercel 통합) | 버튼 숨김 | 시드, 리셋 Cron 없음 |
 | 프로덕션 | Neon | Google·GitHub | 시드 + 매일 리셋 Cron |
+
+### 11.1 배포 (D81)
+
+`main` 머지가 프로덕션, PR이 프리뷰 배포다. Vercel 빌드 명령은 `pnpm vercel-build`(`vercel.json`)이고 환경마다 아래를 차례로 돈다(`src/lib/deploy/build-steps.ts`).
+
+| 환경 | 빌드 단계 |
+| --- | --- |
+| 프로덕션 | `prisma migrate deploy` → `next build` |
+| 프리뷰 | `prisma migrate deploy` → `prisma db seed`(테스트 계정) → `next build` |
+| 그 밖(로컬·CI) | `next build` |
+
+마이그레이션은 Neon 통합이 넣는 `DATABASE_URL_UNPOOLED`(풀러를 거치지 않는 연결)로, 앱은 `DATABASE_URL`(풀러)로 붙는다. Better Auth 주소는 `BETTER_AUTH_URL`이 있으면 그 값, 없으면 프로덕션은 `VERCEL_PROJECT_PRODUCTION_URL`, 프리뷰는 `VERCEL_BRANCH_URL`(없으면 `VERCEL_URL`)로 정하고 배포별 주소도 trusted origin에 넣는다(`src/lib/auth/urls.ts`).
+
+환경 변수 (Vercel 프로젝트 설정)
+
+| 변수 | 프로덕션 | 프리뷰 | 비고 |
+| --- | --- | --- | --- |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Neon 통합 | Neon 통합(PR별 브랜치) | 직접 넣지 않는다 |
+| `BETTER_AUTH_SECRET` | ✓ | ✓ | 환경마다 다른 값 (`openssl rand -base64 32`) |
+| `BETTER_AUTH_URL` | 개인 도메인을 붙일 때만 | 넣지 않음 | 없으면 Vercel 주소 |
+| `RESEND_API_KEY`, `EMAIL_FROM` | ✓ | ✓ | production 모드에서 키가 없으면 가입·재설정 메일이 실패한다 |
+| `CRON_SECRET` | ✓ | – | Cron은 프로덕션에서만 돈다 |
+| `NEXT_PUBLIC_OAUTH_ENABLED` | OAuth 키를 넣으면 `true` | `false` | D25 |
+| `GOOGLE_*`, `GITHUB_*` | OAuth를 켤 때 | – | 콜백: `https://<프로덕션 주소>/api/auth/callback/google`·`/github` |
+
+Resend는 발신 도메인을 인증하기 전에는 계정 소유자 이메일로만 보낼 수 있다(`EMAIL_FROM`은 `onboarding@resend.dev`). 개인 도메인이 생기면 SPF/DKIM 인증 후 `EMAIL_FROM`을 그 도메인으로 바꾼다. 본문 검색 백필(`pnpm db:backfill-content-text`)은 `content_text` 도입 전 기록이 있는 DB에만 필요하므로 새 프로덕션 DB에는 돌리지 않는다.
 
 ## 12. 테스트 전략
 
@@ -357,6 +398,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 - 학습 시간 집계
 - 복습 기본 프리셋 계산 (이해도 → 기본 간격)
 - 지난 기간 범위 계산 및 비교 값(0 나누기 포함)
+- 휴지통 남은 일수·정리 기준 시각(KST 자정 전후, 월 경계)
 - 입력 스키마 검증
 - 에디터 문서 직렬화/역직렬화 및 허용 블록 검증
 
@@ -366,6 +408,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 - 낙관적 잠금 충돌(409)
 - 복습 완료 시 일정 및 이력 갱신 트랜잭션, 복습 종료 시 일정 삭제
 - 기록·분야·태그·계정 삭제 시 연관 데이터 처리
+- 휴지통: 이동 후 목록·상세·캘린더·복습·분석·대시보드에서 제외, 복원 시 연관 데이터 유지, 휴지통 기록의 수정·복습 변경 404, 영구 삭제 CASCADE, 비우기는 내 것만, 크론은 기한(KST 날짜) 지난 기록만, 계정 삭제·테스트 계정 초기화 시 휴지통 기록 삭제
 - 분야·태그 대소문자·공백 중복 방지
 - 테스트 계정 보호 동작
 - 통계 집계 결과 검증

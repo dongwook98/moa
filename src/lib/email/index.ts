@@ -44,7 +44,9 @@ export async function sendEmail(message: EmailMessage): Promise<void> {
   } catch (error) {
     // SMTP 응답에는 수신 주소가 들어갈 수 있어 오류 코드만 남긴다.
     const code =
-      error instanceof Error && "code" in error ? String(error.code) : "UNKNOWN";
+      error instanceof Error && "code" in error
+        ? String(error.code)
+        : "UNKNOWN";
     throw new Error(`SMTP send failed: ${code}`);
   }
 }

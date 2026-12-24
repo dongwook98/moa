@@ -49,9 +49,7 @@ describe("sendEmail", () => {
 
       await sendEmail(message);
 
-      expect(info).toHaveBeenCalledWith(
-        expect.stringContaining(message.text),
-      );
+      expect(info).toHaveBeenCalledWith(expect.stringContaining(message.text));
       expect(createTransport).not.toHaveBeenCalled();
     });
 

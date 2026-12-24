@@ -16,7 +16,7 @@ gh issue view $ARGUMENTS --repo dongwook98/moa --json number,title,body,mileston
 
 - 닫힌 이슈면 멈추고 알린다.
 - 제목의 `[TASK-NNN]`에서 작업 번호를, 본문에서 왜·범위·완료 기준·참고를 얻는다.
-- "참고"에 필요한 키·계정(Docker, OAuth, Resend 등)이 있으면 여기서 묻지 않는다. 5단계 계획의 "열린 질문"에 넣고, 없어도 진행 가능한 부분을 구분해 적는다.
+- "참고"에 필요한 키·계정(Docker, OAuth, Gmail 앱 비밀번호 등)이 있으면 여기서 묻지 않는다. 5단계 계획의 "열린 질문"에 넣고, 없어도 진행 가능한 부분을 구분해 적는다.
 
 ## 2. 선행 작업 확인
 

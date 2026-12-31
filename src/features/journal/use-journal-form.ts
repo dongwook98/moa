@@ -50,6 +50,7 @@ export function useJournalForm({
   snapshot,
   doc,
   reviewDate,
+  onInvalid,
 }: {
   /** 있으면 수정, 없으면 새 기록 */
   journal?: JournalDetail;
@@ -58,6 +59,8 @@ export function useJournalForm({
   doc: EditorDocument | null;
   /** 새 기록의 다음 복습일. 일정을 만들지 않으면 null */
   reviewDate: ISODate | null;
+  /** 저장이 필드 오류로 막혔을 때(클라이언트·서버 검증) */
+  onInvalid?: (errors: JournalFieldErrors) => void;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -75,11 +78,16 @@ export function useJournalForm({
   const dirty = hasUnsavedChanges(savedSnapshot, snapshot);
   const guard = useUnsavedChangesGuard(dirty);
 
+  function showErrors(next: JournalFieldErrors) {
+    setErrors(next);
+    onInvalid?.(next);
+  }
+
   function handleError(error: unknown) {
     setSaved(false);
     if (error instanceof ApiClientError) {
       if (error.code === "VALIDATION_FAILED") {
-        setErrors(
+        showErrors(
           toFieldErrors(
             Object.entries(error.fields).map(([path, message]) => ({
               path: path.split("."),
@@ -141,7 +149,7 @@ export function useJournalForm({
         expectedUpdatedAt,
       });
       if (!result.success) {
-        setErrors(toFieldErrors(result.error.issues));
+        showErrors(toFieldErrors(result.error.issues));
         return;
       }
       setErrors({});
@@ -158,7 +166,7 @@ export function useJournalForm({
     };
     const result = journalInputSchema.safeParse(input);
     if (!result.success) {
-      setErrors(toFieldErrors(result.error.issues));
+      showErrors(toFieldErrors(result.error.issues));
       return;
     }
     setErrors({});

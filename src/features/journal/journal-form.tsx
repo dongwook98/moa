@@ -81,7 +81,7 @@ const QUICK_DURATIONS = [30, 60, 90, 120];
 const MAX_TAGS = 10;
 // 글줄 높이는 그대로 두고 누르는 영역만 44px로 넓힌다.
 const ALERT_ACTION_CLASS =
-  "relative font-semibold underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']";
+  "relative inline-block font-semibold underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']";
 
 type ReviewChoice = ReviewPreset | "custom" | "none";
 type FieldErrors = Record<string, string>;

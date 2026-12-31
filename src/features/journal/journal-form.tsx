@@ -302,7 +302,7 @@ function SaveBar({
   onRetry: () => void;
 }) {
   return (
-    <div className="sticky top-0 z-10 -mx-5 flex items-center justify-between gap-3 bg-canvas/95 px-5 py-3 backdrop-blur">
+    <div className="sticky top-[var(--demo-banner-height,0px)] z-10 -mx-5 flex items-center justify-between gap-3 bg-canvas/95 px-5 py-3 backdrop-blur">
       <Link
         href={backHref}
         className={buttonVariants({ variant: "ghost", className: "-ml-3" })}

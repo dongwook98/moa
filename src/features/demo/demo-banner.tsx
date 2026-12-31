@@ -2,15 +2,41 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth/client";
 
-/** 테스트 계정 상단 고정 배너(docs/decisions.md D38, SCREENS.md §0). */
+const HEIGHT_VAR = "--demo-banner-height";
+
+/**
+ * 테스트 계정 상단 고정 배너(docs/decisions.md D38, SCREENS.md §0).
+ * 화면 위에 고정하는 다른 요소가 배너 아래에 붙도록 실제 높이를 `--demo-banner-height`로 알린다.
+ * 배너가 없으면 변수도 없으므로 쓰는 쪽은 `var(--demo-banner-height, 0px)`로 읽는다.
+ */
 export function DemoBanner() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
+  const bannerRef = useRef<HTMLDivElement>(null);
+
+  // 폭과 글자 크기에 따라 줄바꿈돼 높이가 달라지므로 고정값 대신 잰다.
+  useLayoutEffect(() => {
+    const banner = bannerRef.current;
+    if (!banner) return;
+    const root = document.documentElement;
+    const update = () =>
+      root.style.setProperty(
+        HEIGHT_VAR,
+        `${banner.getBoundingClientRect().height}px`,
+      );
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(banner);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty(HEIGHT_VAR);
+    };
+  }, []);
 
   // 가입은 테스트 계정 세션을 끝낸 뒤 진행한다. 테스트 계정 캐시가 새 계정 화면에 남지 않게 비운다.
   async function goToSignUp() {
@@ -23,6 +49,7 @@ export function DemoBanner() {
 
   return (
     <div
+      ref={bannerRef}
       role="status"
       className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-2 bg-selected px-4 pt-2 text-center sm:pt-0 text-caption text-text"
     >

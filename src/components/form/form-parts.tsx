@@ -41,6 +41,12 @@ export function Field({ label, error, hint, ...inputProps }: FieldProps) {
   );
 }
 
+/** 필드 아래 오류 한 줄. 레이블·입력을 직접 배치하는 필드에서 쓴다. */
+export function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return <p className="text-caption text-danger">{message}</p>;
+}
+
 /** 필드가 아닌 폼 전체 오류. 폼 상단에 한 줄로 보여준다(SCREENS.md §2). */
 export function FormAlert({
   children,

@@ -1,8 +1,9 @@
 "use client";
 
+import { FieldError } from "@/components/form/form-parts";
+import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Input } from "@/components/ui/input";
 import type { ISODate } from "@/lib/dates";
-import { cn } from "@/lib/utils";
 
 import {
   formatStudyDate,
@@ -36,6 +37,7 @@ export function ReviewDatePicker({
   onCustomDateChange,
   today,
   endLabel,
+  endDescription = "더 복습하지 않아요",
   error,
 }: {
   legend: string;
@@ -45,6 +47,8 @@ export function ReviewDatePicker({
   onCustomDateChange: (date: ISODate) => void;
   today: ISODate;
   endLabel?: string;
+  /** endLabel을 골랐을 때의 안내 */
+  endDescription?: string;
   error?: string;
 }) {
   const date = resolveReviewDate(choice, customDate, today);
@@ -89,35 +93,9 @@ export function ReviewDatePicker({
         />
       ) : null}
       <p className="text-caption text-text-muted">
-        {date ? `${formatStudyDate(date)}에 다시 볼게요` : "더 복습하지 않아요"}
+        {date ? `${formatStudyDate(date)}에 다시 볼게요` : endDescription}
       </p>
-      {error ? <p className="text-caption text-danger">{error}</p> : null}
+      <FieldError message={error} />
     </fieldset>
-  );
-}
-
-function ChoiceChip({
-  selected,
-  onClick,
-  children,
-}: {
-  selected: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={cn(
-        "inline-flex h-9 items-center rounded-full px-3 text-caption touch-target transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        selected
-          ? "bg-selected font-semibold text-text"
-          : "bg-surface-soft text-text-muted hover:text-text",
-      )}
-    >
-      {children}
-    </button>
   );
 }

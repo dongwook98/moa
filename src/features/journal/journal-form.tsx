@@ -22,6 +22,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CategorySelect } from "@/features/category/category-select";
 import { TagCombobox } from "@/features/tag/tag-combobox";
 import { ApiClientError } from "@/lib/api/client";
+import {
+  isSessionExpired,
+  SESSION_EXPIRED_MESSAGE,
+} from "@/lib/api/session-expired";
 import { APP_TIMEZONE, todayInTimeZone, type ISODate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import {
@@ -75,6 +79,9 @@ const JournalEditor = dynamic(
 
 const QUICK_DURATIONS = [30, 60, 90, 120];
 const MAX_TAGS = 10;
+// 글줄 높이는 그대로 두고 누르는 영역만 44px로 넓힌다.
+const ALERT_ACTION_CLASS =
+  "relative font-semibold underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']";
 
 type ReviewChoice = ReviewPreset | "custom" | "none";
 type FieldErrors = Record<string, string>;
@@ -207,7 +214,7 @@ export function JournalForm({
         return;
       }
     }
-    setSaveError("failed");
+    setSaveError(isSessionExpired(error) ? "expired" : "failed");
   }
 
   const createMutation = useMutation({
@@ -375,15 +382,27 @@ export function JournalForm({
       </div>
 
       {formError ? <FormAlert>{formError}</FormAlert> : null}
-      {saveError === "failed" ? (
+      {saveError === "failed" || saveError === "expired" ? (
         <FormAlert>
-          저장하지 못했어요. 내용은 그대로 있어요 ·{" "}
-          <button
-            type="button"
-            onClick={retry}
-            // 글줄 높이는 그대로 두고 누르는 영역만 44px로 넓힌다.
-            className="relative font-semibold underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
-          >
+          {saveError === "expired" ? (
+            <>
+              {SESSION_EXPIRED_MESSAGE} 내용은 그대로 있어요 ·{" "}
+              {/* 이 탭의 내용을 지키려고 새 탭에서 로그인하고 돌아와 다시 시도하게 한다. */}
+              <a
+                href="/login"
+                target="_blank"
+                rel="noopener"
+                className={ALERT_ACTION_CLASS}
+              >
+                다시 로그인
+                <span className="sr-only"> (새 탭)</span>
+              </a>{" "}
+              ·{" "}
+            </>
+          ) : (
+            <>저장하지 못했어요. 내용은 그대로 있어요 · </>
+          )}
+          <button type="button" onClick={retry} className={ALERT_ACTION_CLASS}>
             다시 시도
           </button>
         </FormAlert>

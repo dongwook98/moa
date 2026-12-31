@@ -23,9 +23,12 @@ import {
   invalidateAfterCategoryChange,
 } from "@/features/category/queries";
 import { CATEGORY_DOT } from "@/features/journal/journal-parts";
+import { mutationErrorMessage } from "@/lib/api/session-expired";
 import type { CategoryListItem } from "@/server/services/category-view";
 
 import { Section } from "./section";
+
+const DELETE_FAILED_MESSAGE = "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 /** 분야 관리(SCREENS §10-3). 목록 + [분야 추가], 항목마다 [수정] [삭제]. */
 export function CategorySection() {
@@ -118,17 +121,18 @@ function DeleteCategoryDialog({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const mutation = useMutation({
     mutationFn: (id: string) => deleteCategory(id),
-    onMutate: () => setFailed(false),
+    onMutate: () => setError(null),
     onSuccess: () => {
       void invalidateAfterCategoryChange(queryClient, { deleted: true });
       toast("분야를 삭제했어요.");
       onClose();
     },
-    onError: () => setFailed(true),
+    onError: (cause) =>
+      setError(mutationErrorMessage(cause, DELETE_FAILED_MESSAGE)),
   });
 
   return (
@@ -137,7 +141,7 @@ function DeleteCategoryDialog({
       onOpenChange={(open) => {
         if (mutation.isPending) return;
         if (!open) {
-          setFailed(false);
+          setError(null);
           onClose();
         }
       }}
@@ -151,9 +155,9 @@ function DeleteCategoryDialog({
               : null}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {failed ? (
+        {error ? (
           <p role="alert" className="text-caption text-danger">
-            삭제하지 못했어요. 잠시 후 다시 시도해 주세요.
+            {error}
           </p>
         ) : null}
         <AlertDialogFooter>

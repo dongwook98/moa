@@ -20,6 +20,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:backfill-content-text": "tsx scripts/backfill-content-text.ts",
+    "db:test:prune": "tsx scripts/prune-test-db.ts",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate"
   },

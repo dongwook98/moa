@@ -239,7 +239,7 @@
 - [x] 모바일 하단 탭 바 (홈 / 기록 / + / 복습 / 분석), 기록 탭의 목록·캘린더 전환 — 전환 UI는 TASK-008
 - [x] 라이트·다크 모드 전 화면 대비 확인 — 토큰 대비 테스트 `src/app/design-tokens.test.ts`, 텍스트 링크용 `link` 토큰(D63)
 - [x] `prefers-reduced-motion` 대응 — `globals.css` 전역 미디어 쿼리(TASK-001), Recharts 3 `isAnimationActive: 'auto'`
-- [ ] 에디터 모바일 사용성 — 탭 바 숨김(D64)·상단 [저장] 고정·`interactiveWidget: resizes-content` 완료. "세부 정보" 요약 줄 + 하단 시트(SCREENS §5)는 TASK-017(#32)로 분리
+- [x] 에디터 모바일 사용성 — 탭 바 숨김(D64)·상단 [저장] 고정·`interactiveWidget: resizes-content` 완료. "세부 정보" 요약 줄 + 하단 시트(SCREENS §5)는 TASK-017(#32)에서 완료
 - [x] 키보드 포커스 및 레이블 — 2px 포커스 링, 본문 바로가기, 44px `touch-target`
 - [x] 차트 대체 텍스트/요약
 
@@ -271,9 +271,9 @@
 
 TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 
-- [ ] 모바일에서 메타 필드를 "세부 정보" 요약 줄(날짜 · 분야 · 시간 · 이해도)로 접기
-- [ ] 요약 줄을 탭하면 하단 시트에서 편집
-- [ ] 시트가 닫혀 있을 때 메타 필드 검증 오류 처리
+- [x] 모바일에서 메타 필드를 "세부 정보" 요약 줄(날짜 · 분야 · 시간 · 이해도)로 접기
+- [x] 요약 줄을 탭하면 하단 시트에서 편집
+- [x] 시트가 닫혀 있을 때 메타 필드 검증 오류 처리
 
 완료 기준:
 
@@ -442,6 +442,21 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 - `JournalForm` 본문의 `useState` 20개 → 11개, 저장 로직은 훅
 - 복습 날짜 선택 UI 구현이 `ReviewDatePicker` 하나
 - 기록 작성·수정 화면이 전후로 같음 (모바일·데스크톱 × 라이트·다크 스크린샷 비교)
+
+### TASK-025 워크트리별 통합 테스트 DB
+
+이슈 #51. 결정 D87.
+
+- [x] `TEST_DATABASE_URL`이 없으면 DB 이름을 워크트리 경로로 정함(`moa_test_<해시 8자>`)
+- [x] 글로벌 셋업이 DB가 없으면 만들고 마이그레이션
+- [x] 없어진 워크트리의 DB를 지우는 `pnpm db:test:prune`
+- [x] `CLAUDE.md`·`TECH_SPEC` §12·`decisions.md`(D87)
+
+완료 기준:
+
+- 워크트리 2개에서 `pnpm test:integration`을 동시에 실행해도 둘 다 통과
+- `TEST_DATABASE_URL`을 지정하면 그 DB를 사용(CI 설정 변경 없음)
+- 새 워크트리의 첫 실행에서 DB 생성·마이그레이션
 
 ### TASK-026 소개(랜딩) 화면
 

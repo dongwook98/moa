@@ -7,7 +7,6 @@ import { useId, useRef, useState, type FormEvent } from "react";
 
 import { FieldError, FormAlert } from "@/components/form/form-parts";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,6 +18,7 @@ import {
 } from "@/features/review/review-date-picker";
 import { SESSION_EXPIRED_MESSAGE } from "@/lib/api/session-expired";
 import { APP_TIMEZONE, todayInTimeZone, type ISODate } from "@/lib/dates";
+import { isMobileViewport } from "@/lib/hooks/use-is-mobile";
 import { cn } from "@/lib/utils";
 import type { JournalDetail } from "@/server/services/journal-view";
 
@@ -33,6 +33,8 @@ import {
 import type { JournalEditor as JournalEditorInstance } from "./editor/editor-schema";
 import { defaultReviewPreset, UNDERSTANDING_LABELS } from "./format";
 import type { FormSnapshot } from "./form-snapshot";
+import { MetaPanel } from "./meta-panel";
+import { hasMetaErrors, shouldOpenMetaSheet } from "./meta-summary";
 import {
   ConflictDialog,
   LeaveConfirmDialog,
@@ -92,11 +94,13 @@ export function JournalForm({
   const [categoryId, setCategoryId] = useState<string | null>(
     journal?.category?.id ?? null,
   );
-  const initialTags = journal?.tags.map((tag) => tag.name) ?? [];
-  const [tagNames, setTagNames] = useState(initialTags);
+  const [tagNames, setTagNames] = useState(
+    journal?.tags.map((tag) => tag.name) ?? [],
+  );
   // 사용자가 직접 고르기 전에는 이해도에 따라 기본 프리셋을 따라간다.
   const [reviewChoice, setReviewChoice] = useState<ReviewChoice | null>(null);
   const [customReviewDate, setCustomReviewDate] = useState(today);
+  const [metaOpen, setMetaOpen] = useState(false);
 
   const review = reviewChoice ?? defaultReviewPreset(level);
   const reviewDate = resolveReviewDate(review, customReviewDate, today);
@@ -110,7 +114,16 @@ export function JournalForm({
     tagNames,
     body: documentKey(doc),
   };
-  const form = useJournalForm({ journal, snapshot, doc, reviewDate });
+  const form = useJournalForm({
+    journal,
+    snapshot,
+    doc,
+    reviewDate,
+    // 모바일에서 시트에 가려진 필드에 오류가 있으면 시트를 연다.
+    onInvalid: (next) => {
+      if (isMobileViewport() && shouldOpenMetaSheet(next)) setMetaOpen(true);
+    },
+  });
   const { errors, guard, conflict } = form;
 
   function submit(event: FormEvent) {
@@ -183,10 +196,15 @@ export function JournalForm({
           <FieldError message={errors.title} />
         </div>
 
-        <Card
-          as="aside"
-          aria-label="세부 정보"
-          className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
+        <MetaPanel
+          studyDate={studyDate}
+          categoryId={categoryId}
+          currentCategory={journal?.category}
+          durationMinutes={durationMinutes}
+          understandingLevel={level}
+          hasError={hasMetaErrors(errors)}
+          open={metaOpen}
+          onOpenChange={setMetaOpen}
         >
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${ids}-date`}>학습일</Label>
@@ -220,7 +238,8 @@ export function JournalForm({
           />
 
           <TagField
-            initialTags={initialTags}
+            // 화면 폭이 바뀌어 다시 마운트돼도 지금 태그에서 이어 간다.
+            initialTags={tagNames}
             onChange={setTagNames}
             error={errors.tagNames}
             onLimitExceeded={(message) =>
@@ -241,7 +260,7 @@ export function JournalForm({
               error={errors.review}
             />
           )}
-        </Card>
+        </MetaPanel>
 
         <div className="flex max-w-narrow flex-col gap-2 lg:col-start-1 lg:row-start-2">
           <Label id={`${ids}-body`} onClick={() => editorRef.current?.focus()}>

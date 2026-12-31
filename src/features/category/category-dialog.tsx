@@ -96,8 +96,10 @@ function CategoryForm({
   const mutation = useMutation({
     mutationFn: (input: { name: string; color: CategoryColor }) =>
       category ? updateCategory(category.id, input) : createCategory(input),
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
       if (!category) {
+        // 첫 목록을 불러오는 중이면 무효화해도 그 조회를 그대로 써서 새 분야가 빠진다. 먼저 취소한다.
+        await queryClient.cancelQueries({ queryKey: categoryKeys.all });
         // 새 분야를 바로 고를 수 있도록 목록 캐시에 먼저 넣고, 이어서 서버 값으로 맞춘다.
         queryClient.setQueryData<CategoryListItem[]>(categoryKeys.all, (old) =>
           old ? [...old, { ...saved, journalCount: 0 }] : old,

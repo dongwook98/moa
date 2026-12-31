@@ -39,8 +39,9 @@ pnpm verify         # lint + typecheck + format:check + test (CI와 같음)
 pnpm db:up          # Docker Postgres 시작 (호스트 포트 5433, moa·moa_test DB)
 pnpm db:migrate     # prisma migrate dev
 pnpm db:seed        # 테스트 계정을 오늘 기준 시드 상태로 리셋
-pnpm test:integration  # 통합 테스트 (Docker Postgres moa_test)
-pnpm test:e2e       # Playwright E2E (next dev :3100 + moa_test, 통합 테스트와 동시에 돌리지 않는다)
+pnpm test:integration  # 통합 테스트 (워크트리별 DB moa_test_<해시>를 자동 생성, 워크트리끼리 동시 실행 가능)
+pnpm db:test:prune  # 없어진 워크트리의 통합 테스트 DB 삭제
+pnpm test:e2e       # Playwright E2E (next dev :3100 + moa_test, 다른 워크트리의 E2E와 동시에 돌리지 않는다)
 ```
 
 처음 설정: `cp .env.example .env` 후 `BETTER_AUTH_SECRET`을 채운다. Gmail SMTP 키(`SMTP_USER`·`SMTP_PASSWORD`)가 없으면 개발 중 메일 링크는 서버 콘솔에 찍힌다. E2E는 처음 한 번 `pnpm exec playwright install chromium`이 필요하다.

@@ -1,4 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api/client";
 import type { Paginated } from "@/lib/pagination";
@@ -30,6 +30,19 @@ export function fetchJournalList(params: JournalListQuery) {
 export function fetchJournal(id: string) {
   return apiFetch<JournalDetail>(`/api/journals/${id}`);
 }
+
+export const journalQueries = {
+  list: (params: JournalListQuery) =>
+    queryOptions({
+      queryKey: journalKeys.list(params),
+      queryFn: () => fetchJournalList(params),
+    }),
+  detail: (id: string) =>
+    queryOptions({
+      queryKey: journalKeys.detail(id),
+      queryFn: () => fetchJournal(id),
+    }),
+};
 
 export function createJournal(input: JournalInput) {
   return apiFetch<{ journal: JournalDetail; isFirstJournal: boolean }>(

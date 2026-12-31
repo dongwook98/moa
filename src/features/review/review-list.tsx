@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -11,6 +11,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
+import { ParamLink } from "@/components/ui/param-link";
+import { QueryBoundary } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { APP_TIMEZONE, todayInTimeZone } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -30,7 +32,7 @@ import {
 } from "../journal/journal-parts";
 import { groupUpcomingByWeek } from "./format";
 import { parseReviewParams } from "./params";
-import { fetchReviews, reviewKeys, type ReviewListData } from "./queries";
+import { reviewQueries, type ReviewListData } from "./queries";
 import { ReviewSheet } from "./review-sheet";
 
 const TABS: { tab: ReviewTab; label: string }[] = [
@@ -56,14 +58,6 @@ function reviewHref(tab: ReviewTab, page = 1) {
   return query ? `/review?${query}` : "/review";
 }
 
-function useReviewList<T extends ReviewTab>(tab: T, page: number) {
-  return useQuery({
-    queryKey: reviewKeys.list(tab, page),
-    queryFn: () => fetchReviews(tab, page),
-    placeholderData: keepPreviousData,
-  });
-}
-
 /** SCREENS §8 복습: 오늘 / 예정 / 완료 탭 */
 export function ReviewList() {
   const { tab, page } = useReviewParams();
@@ -73,7 +67,7 @@ export function ReviewList() {
         <ul className="flex gap-1 rounded-lg bg-surface-soft p-1">
           {TABS.map((item) => (
             <li key={item.tab} className="flex-1">
-              <Link
+              <ParamLink
                 href={reviewHref(item.tab)}
                 aria-current={item.tab === tab ? "page" : undefined}
                 className={cn(
@@ -83,33 +77,32 @@ export function ReviewList() {
                 )}
               >
                 {item.label}
-              </Link>
+              </ParamLink>
             </li>
           ))}
         </ul>
       </nav>
-      {tab === "today" ? (
-        <TodayTab />
-      ) : tab === "upcoming" ? (
-        <UpcomingTab page={page} />
-      ) : (
-        <DoneTab page={page} />
-      )}
+      <QueryBoundary key={`${tab}-${page}`} fallback={<ListSkeleton />}>
+        {tab === "today" ? (
+          <TodayTab />
+        ) : tab === "upcoming" ? (
+          <UpcomingTab page={page} />
+        ) : (
+          <DoneTab page={page} />
+        )}
+      </QueryBoundary>
     </div>
   );
 }
 
 function TodayTab() {
-  const { data, isPending, isError, refetch } = useReviewList("today", 1);
+  const { data } = useSuspenseQuery(reviewQueries.list("today", 1));
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   // 시트를 여는 순간의 목록으로 [다음 기록 복습] 순서를 정한다.
   const [queue, setQueue] = useState<string[]>([]);
 
-  if (isPending) return <ListSkeleton />;
-  if (isError) return <LoadError onRetry={() => refetch()} />;
-
   function start(id: string) {
-    setQueue(data?.items.map((item) => item.id) ?? []);
+    setQueue(data.items.map((item) => item.id));
     setReviewingId(id);
   }
 
@@ -175,12 +168,12 @@ function TodayEmpty({
       }
       action={
         nextUpcomingDate ? (
-          <Link
+          <ParamLink
             href={reviewHref("upcoming")}
             className={buttonVariants({ variant: "secondary" })}
           >
             예정 보기
-          </Link>
+          </ParamLink>
         ) : (
           <Link href="/journal/new" className={buttonVariants()}>
             새 기록 쓰기
@@ -192,24 +185,16 @@ function TodayEmpty({
 }
 
 function UpcomingTab({ page }: { page: number }) {
-  const { data, isPending, isError, refetch, isPlaceholderData } =
-    useReviewList("upcoming", page);
+  const { data } = useSuspenseQuery(reviewQueries.list("upcoming", page));
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [today] = useState(() => todayInTimeZone(APP_TIMEZONE));
 
-  if (isPending) return <ListSkeleton />;
-  if (isError) return <LoadError onRetry={() => refetch()} />;
   if (data.total === 0) {
     return <EmptyText>예정된 복습이 없어요.</EmptyText>;
   }
 
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-6 transition-opacity",
-        isPlaceholderData && "opacity-60",
-      )}
-    >
+    <div className="flex flex-col gap-6">
       {groupUpcomingByWeek(data.items, today).map((group) => (
         <section key={group.label} className="flex flex-col gap-3">
           <h2 className="text-body font-semibold text-text">{group.label}</h2>
@@ -242,22 +227,14 @@ function UpcomingTab({ page }: { page: number }) {
 }
 
 function DoneTab({ page }: { page: number }) {
-  const { data, isPending, isError, refetch, isPlaceholderData } =
-    useReviewList("done", page);
+  const { data } = useSuspenseQuery(reviewQueries.list("done", page));
 
-  if (isPending) return <ListSkeleton />;
-  if (isError) return <LoadError onRetry={() => refetch()} />;
   if (data.total === 0) {
     return <EmptyText>아직 복습한 기록이 없어요.</EmptyText>;
   }
 
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-6 transition-opacity",
-        isPlaceholderData && "opacity-60",
-      )}
-    >
+    <div className="flex flex-col gap-6">
       <ul className="flex flex-col gap-3">
         {data.items.map((item) => (
           <li key={item.session.id}>
@@ -374,13 +351,14 @@ function Pagination({
         <span className="sr-only sm:not-sr-only">{label}</span>
       </span>
     ) : (
-      <Link
+      <ParamLink
         href={reviewHref(tab, target)}
+        scrollToTop
         className={buttonVariants({ variant: "ghost" })}
       >
         {icon}
         <span className="sr-only sm:not-sr-only">{label}</span>
-      </Link>
+      </ParamLink>
     );
   return (
     <nav aria-label="페이지" className="flex items-center justify-center gap-1">
@@ -397,21 +375,6 @@ function EmptyText({ children }: { children: React.ReactNode }) {
   return (
     <Notice as="p" className="text-center text-text-muted">
       {children}
-    </Notice>
-  );
-}
-
-function LoadError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <Notice className="flex flex-col items-start gap-3">
-      <p className="text-text">복습 목록을 불러오지 못했어요.</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className={buttonVariants({ variant: "secondary" })}
-      >
-        다시 시도
-      </button>
     </Notice>
   );
 }

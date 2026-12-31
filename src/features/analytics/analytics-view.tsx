@@ -1,15 +1,18 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useState, type ReactNode } from "react";
 
 import { Mascot } from "@/components/mascot/mascot";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, cardStyles } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
+import { QueryBoundary } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDuration } from "@/features/journal/format";
+import { resolveRanges } from "@/lib/analytics-period";
+import { APP_TIMEZONE, todayInTimeZone } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { AnalyticsQuery } from "@/lib/validations/analytics";
 import type { Analytics } from "@/server/services/analytics-aggregate";
@@ -19,7 +22,7 @@ import { DailyChart } from "./daily-chart";
 import { changeOf, COMPARE_LABEL, formatRange, summarize } from "./format";
 import { PERIOD_GROUP_ID, PeriodPicker } from "./period-picker";
 import { parseAnalyticsParams, toSearchParams } from "./params";
-import { analyticsKeys, fetchAnalytics } from "./queries";
+import { analyticsQueries } from "./queries";
 
 /** URL이 기간 선택의 원천이다(SCREENS §9 "URL 반영"). */
 function useAnalyticsParams(): AnalyticsQuery {
@@ -30,16 +33,16 @@ function useAnalyticsParams(): AnalyticsQuery {
 /** SCREENS §9 분석 */
 export function AnalyticsView() {
   const params = useAnalyticsParams();
-  const router = useRouter();
   const pathname = usePathname();
-  const { data, isPending, isError, refetch, isPlaceholderData } = useQuery({
-    queryKey: analyticsKeys.detail(params),
-    queryFn: () => fetchAnalytics(params),
-    placeholderData: keepPreviousData,
-  });
+  const [today] = useState(() => todayInTimeZone(APP_TIMEZONE));
 
   function changePeriod(next: AnalyticsQuery) {
-    router.replace(`${pathname}?${toSearchParams(next)}`, { scroll: false });
+    // 서버 컴포넌트를 다시 그리지 않고 URL만 바꾼다. useSearchParams가 따라온다.
+    window.history.replaceState(
+      null,
+      "",
+      `${pathname}?${toSearchParams(next)}`,
+    );
   }
 
   return (
@@ -47,39 +50,28 @@ export function AnalyticsView() {
       <PeriodPicker
         key={params.preset === "custom" ? "custom" : "preset"}
         params={params}
-        range={data?.range}
+        range={resolveRanges(params, today).range}
         onChange={changePeriod}
       />
-      {isPending ? (
-        <AnalyticsBodySkeleton />
-      ) : isError ? (
-        <Notice className="flex flex-col items-start gap-3">
-          <p className="text-text">분석을 불러오지 못했어요.</p>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className={buttonVariants({ variant: "secondary" })}
-          >
-            다시 시도
-          </button>
-        </Notice>
+      <QueryBoundary
+        key={toSearchParams(params).toString()}
+        fallback={<AnalyticsBodySkeleton />}
+      >
+        <AnalyticsContent params={params} />
+      </QueryBoundary>
+    </div>
+  );
+}
+
+function AnalyticsContent({ params }: { params: AnalyticsQuery }) {
+  const { data } = useSuspenseQuery(analyticsQueries.detail(params));
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-caption text-text-muted">{formatRange(data.range)}</p>
+      {data.totals.count === 0 ? (
+        <EmptyPeriod />
       ) : (
-        <div
-          aria-busy={isPlaceholderData}
-          className={cn(
-            "flex flex-col gap-4 transition-opacity",
-            isPlaceholderData && "opacity-60",
-          )}
-        >
-          <p className="text-caption text-text-muted">
-            {formatRange(data.range)}
-          </p>
-          {data.totals.count === 0 ? (
-            <EmptyPeriod />
-          ) : (
-            <AnalyticsBody data={data} params={params} />
-          )}
-        </div>
+        <AnalyticsBody data={data} params={params} />
       )}
     </div>
   );
@@ -246,7 +238,7 @@ function EmptyPeriod() {
 
 function AnalyticsBodySkeleton() {
   return (
-    <div className="flex flex-col gap-4" aria-hidden>
+    <div className="flex flex-col gap-4" aria-busy>
       <Skeleton className="h-5 w-48" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Skeleton className="col-span-2 h-24 rounded-xl sm:col-span-1" />

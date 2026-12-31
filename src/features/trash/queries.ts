@@ -1,4 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api/client";
 import type { Paginated } from "@/lib/pagination";
@@ -14,6 +14,14 @@ export const trashKeys = {
 export function fetchTrash(page: number) {
   return apiFetch<Paginated<TrashItem>>(`/api/trash?page=${page}`);
 }
+
+export const trashQueries = {
+  list: (page: number) =>
+    queryOptions({
+      queryKey: trashKeys.list(page),
+      queryFn: () => fetchTrash(page),
+    }),
+};
 
 export function restoreFromTrash(id: string) {
   return apiFetch<void>(`/api/trash/${id}/restore`, { method: "POST" });

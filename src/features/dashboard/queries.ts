@@ -1,3 +1,5 @@
+import { queryOptions } from "@tanstack/react-query";
+
 import { apiFetch } from "@/lib/api/client";
 import type { Dashboard } from "@/server/services/dashboard-view";
 
@@ -9,3 +11,8 @@ export const dashboardKeys = {
 export function fetchDashboard() {
   return apiFetch<Dashboard>("/api/dashboard");
 }
+
+export const dashboardQueries = {
+  all: () =>
+    queryOptions({ queryKey: dashboardKeys.all, queryFn: fetchDashboard }),
+};

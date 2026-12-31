@@ -16,7 +16,8 @@ function makeQueryClient(queryCache?: QueryCache) {
       queries: {
         // 서버에서 prefetch한 데이터를 하이드레이션 직후 바로 다시 요청하지 않도록
         staleTime: 60 * 1000,
-        retry: shouldRetryQuery,
+        // 서버에서 prefetch가 실패하면 useSuspenseQuery가 SSR 중 한 번 더 요청한다. 재시도 대기는 두지 않는다.
+        retry: isServer ? false : shouldRetryQuery,
       },
       dehydrate: {
         shouldDehydrateQuery: (query) =>

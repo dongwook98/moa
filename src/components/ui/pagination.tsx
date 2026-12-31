@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { ParamLink } from "@/components/ui/param-link";
 import { cn } from "@/lib/utils";
 
 /** 데스크톱은 페이지 번호, 모바일은 [이전] 1/5 [다음] (SCREENS §4). 링크 주소는 pageHref가 정한다. */
@@ -28,13 +28,14 @@ export function Pagination({
         <span className="sr-only sm:not-sr-only">{label}</span>
       </span>
     ) : (
-      <Link
+      <ParamLink
         href={pageHref(target)}
+        scrollToTop
         className={buttonVariants({ variant: "ghost" })}
       >
         {icon}
         <span className="sr-only sm:not-sr-only">{label}</span>
-      </Link>
+      </ParamLink>
     );
 
   return (
@@ -46,8 +47,9 @@ export function Pagination({
       <ol className="hidden items-center gap-1 sm:flex">
         {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
           <li key={n}>
-            <Link
+            <ParamLink
               href={pageHref(n)}
+              scrollToTop
               aria-current={n === page ? "page" : undefined}
               className={cn(
                 buttonVariants({ variant: "ghost" }),
@@ -56,7 +58,7 @@ export function Pagination({
               )}
             >
               {n}
-            </Link>
+            </ParamLink>
           </li>
         ))}
       </ol>

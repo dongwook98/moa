@@ -12,7 +12,7 @@ import {
   JournalListSkeleton,
 } from "@/features/journal/journal-list";
 import { parseListParams } from "@/features/journal/list-params";
-import { journalKeys } from "@/features/journal/queries";
+import { journalQueries } from "@/features/journal/queries";
 import { ViewSwitch } from "@/features/journal/view-switch";
 import { requireUser } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/query/get-query-client";
@@ -55,7 +55,7 @@ async function PrefetchedJournalList({
 
   const queryClient = getQueryClient();
   await queryClient.prefetchQuery({
-    queryKey: journalKeys.list(params),
+    queryKey: journalQueries.list(params).queryKey,
     queryFn: () => listJournals(user.id, params),
   });
   return (

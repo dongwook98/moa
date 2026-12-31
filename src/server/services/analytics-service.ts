@@ -1,3 +1,4 @@
+import { resolveRanges, type DateRange } from "@/lib/analytics-period";
 import type { CategoryColor } from "@/lib/categories";
 import {
   APP_TIMEZONE,
@@ -15,11 +16,9 @@ import { findUserCreatedAt } from "@/server/repositories/user-repository";
 
 import {
   aggregate,
-  resolveRanges,
   totalsOf,
   type Analytics,
   type AnalyticsRow,
-  type DateRange,
 } from "./analytics-aggregate";
 import type { CategoryRef } from "./journal-view";
 

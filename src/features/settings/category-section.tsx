@@ -1,6 +1,10 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -14,7 +18,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
+import { QueryBoundary } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CategoryDialog } from "@/features/category/category-dialog";
 import {
@@ -32,9 +36,6 @@ const DELETE_FAILED_MESSAGE = "삭제하지 못했어요. 잠시 후 다시 시�
 
 /** 분야 관리(SCREENS §10-3). 목록 + [분야 추가], 항목마다 [수정] [삭제]. */
 export function CategorySection() {
-  const { data, isPending, isError, refetch } = useQuery(
-    categoryQueries.list(),
-  );
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<CategoryListItem | null>(null);
   const [deleting, setDeleting] = useState<CategoryListItem | null>(null);
@@ -44,54 +45,11 @@ export function CategorySection() {
       title="분야 관리"
       description="기록을 묶어 볼 분야를 만들고 고쳐요"
     >
-      {isPending ? (
-        <Skeleton aria-hidden className="h-24 rounded-lg" />
-      ) : isError ? (
-        <Notice className="flex flex-col items-start gap-3">
-          <p className="text-text">분야를 불러오지 못했어요.</p>
-          <Button variant="secondary" onClick={() => refetch()}>
-            다시 시도
-          </Button>
-        </Notice>
-      ) : data.length === 0 ? (
-        <p className="text-body text-text-muted">아직 만든 분야가 없어요.</p>
-      ) : (
-        <ul className="flex flex-col divide-y divide-border">
-          {data.map((category) => (
-            <li
-              key={category.id}
-              className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2"
-            >
-              <span
-                aria-hidden
-                className={`size-2 shrink-0 rounded-full ${CATEGORY_DOT[category.color]}`}
-              />
-              <span className="min-w-0 flex-1 truncate text-body text-text">
-                {category.name}
-              </span>
-              <span className="text-caption text-text-muted tabular-nums">
-                기록 {category.journalCount}개
-              </span>
-              <div className="flex gap-1">
-                <Button
-                  variant="ghost"
-                  aria-label={`${category.name} 수정`}
-                  onClick={() => setEditing(category)}
-                >
-                  수정
-                </Button>
-                <Button
-                  variant="ghost"
-                  aria-label={`${category.name} 삭제`}
-                  onClick={() => setDeleting(category)}
-                >
-                  삭제
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <QueryBoundary
+        fallback={<Skeleton aria-hidden className="h-24 rounded-lg" />}
+      >
+        <CategoryList onEdit={setEditing} onDelete={setDeleting} />
+      </QueryBoundary>
       <div>
         <Button variant="secondary" onClick={() => setAdding(true)}>
           분야 추가
@@ -110,6 +68,58 @@ export function CategorySection() {
         onClose={() => setDeleting(null)}
       />
     </Section>
+  );
+}
+
+function CategoryList({
+  onEdit,
+  onDelete,
+}: {
+  onEdit: (category: CategoryListItem) => void;
+  onDelete: (category: CategoryListItem) => void;
+}) {
+  const { data } = useSuspenseQuery(categoryQueries.list());
+  if (data.length === 0) {
+    return (
+      <p className="text-body text-text-muted">아직 만든 분야가 없어요.</p>
+    );
+  }
+  return (
+    <ul className="flex flex-col divide-y divide-border">
+      {data.map((category) => (
+        <li
+          key={category.id}
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2"
+        >
+          <span
+            aria-hidden
+            className={`size-2 shrink-0 rounded-full ${CATEGORY_DOT[category.color]}`}
+          />
+          <span className="min-w-0 flex-1 truncate text-body text-text">
+            {category.name}
+          </span>
+          <span className="text-caption text-text-muted tabular-nums">
+            기록 {category.journalCount}개
+          </span>
+          <div className="flex gap-1">
+            <Button
+              variant="ghost"
+              aria-label={`${category.name} 수정`}
+              onClick={() => onEdit(category)}
+            >
+              수정
+            </Button>
+            <Button
+              variant="ghost"
+              aria-label={`${category.name} 삭제`}
+              onClick={() => onDelete(category)}
+            >
+              삭제
+            </Button>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 

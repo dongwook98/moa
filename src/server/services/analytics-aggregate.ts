@@ -1,18 +1,9 @@
-import {
-  addDays,
-  daysBetween,
-  endOfMonth,
-  startOfMonth,
-  startOfWeek,
-  type ISODate,
-} from "@/lib/dates";
-import type { AnalyticsQuery } from "@/lib/validations/analytics";
+import type { DateRange } from "@/lib/analytics-period";
+import { addDays, type ISODate } from "@/lib/dates";
 
 import type { CategoryRef } from "./journal-view";
 
 /** 분석 집계 규칙(docs/TECH_SPEC.md §8, docs/API.md §8). DB와 무관한 순수 함수만 둔다. */
-
-export type DateRange = { from: ISODate; to: ISODate };
 
 export type Totals = { minutes: number; studyDays: number; count: number };
 export type DailyPoint = { date: ISODate; minutes: number; count: number };
@@ -40,39 +31,6 @@ export type AnalyticsRow = {
   minutes: number;
   count: number;
 };
-
-/**
- * 프리셋의 기간과 비교할 이전 기간.
- * 주는 월~일, 달은 1일~말일 전체. 이전 기간은 같은 길이의 직전 기간이고,
- * 이번 달만 지난 달력월과 비교한다(docs/decisions.md D52).
- */
-export function resolveRanges(
-  query: AnalyticsQuery,
-  today: ISODate,
-): { range: DateRange; previousRange: DateRange } {
-  if (query.preset === "month") {
-    const from = startOfMonth(today);
-    const previousTo = addDays(from, -1);
-    return {
-      range: { from, to: endOfMonth(today) },
-      previousRange: { from: startOfMonth(previousTo), to: previousTo },
-    };
-  }
-  const range: DateRange =
-    query.preset === "week"
-      ? { from: startOfWeek(today), to: addDays(startOfWeek(today), 6) }
-      : query.preset === "30d"
-        ? { from: addDays(today, -29), to: today }
-        : { from: query.from, to: query.to };
-  const length = daysBetween(range.from, range.to) + 1;
-  return {
-    range,
-    previousRange: {
-      from: addDays(range.from, -length),
-      to: addDays(range.from, -1),
-    },
-  };
-}
 
 const RATIO_UNITS = 1000;
 

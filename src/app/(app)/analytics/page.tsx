@@ -9,7 +9,7 @@ import {
   AnalyticsSkeleton,
 } from "@/features/analytics/analytics-view";
 import { parseAnalyticsParams } from "@/features/analytics/params";
-import { analyticsKeys } from "@/features/analytics/queries";
+import { analyticsQueries } from "@/features/analytics/queries";
 import { requireUser } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/query/get-query-client";
 import { getAnalytics } from "@/server/services/analytics-service";
@@ -39,7 +39,7 @@ async function PrefetchedAnalytics({
 
   const queryClient = getQueryClient();
   await queryClient.prefetchQuery({
-    queryKey: analyticsKeys.detail(params),
+    queryKey: analyticsQueries.detail(params).queryKey,
     queryFn: () => getAnalytics(user.id, params),
   });
   return (

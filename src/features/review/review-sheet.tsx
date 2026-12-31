@@ -1,8 +1,12 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Mascot } from "@/components/mascot/mascot";
@@ -14,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { QueryBoundary } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiClientError } from "@/lib/api/client";
@@ -28,7 +33,7 @@ import {
 } from "../journal/format";
 import { DocumentView } from "../journal/document-view";
 import { CategoryLabel } from "../journal/journal-parts";
-import { fetchJournal, journalKeys } from "../journal/queries";
+import { journalQueries } from "../journal/queries";
 import { completeReview, invalidateAfterReviewChange } from "./queries";
 import {
   resolveReviewDate,
@@ -117,7 +122,73 @@ export function ReviewSheet({
   );
 }
 
+/**
+ * 기록을 불러오는 동안·실패했을 때도 시트에는 제목(DialogTitle)과 설명이 있어야 한다.
+ * 그래서 경계를 DialogContent 안쪽 전체(본문 + 폼)에 둔다.
+ */
 function ReviewRun({
+  journalId,
+  onDone,
+}: {
+  journalId: string;
+  onDone: (isFirstReview: boolean) => void;
+}) {
+  return (
+    <QueryBoundary
+      key={journalId}
+      fallback={
+        <SheetBody title={<span className="sr-only">기록 불러오는 중</span>}>
+          <div aria-busy className="flex flex-col gap-3">
+            <Skeleton className="h-5 w-full rounded-xs" />
+            <Skeleton className="h-5 w-5/6 rounded-xs" />
+            <Skeleton className="h-5 w-2/3 rounded-xs" />
+          </div>
+        </SheetBody>
+      }
+      renderError={(retry) => (
+        <SheetBody title="불러오지 못했어요">
+          <div>
+            <Button variant="secondary" onClick={retry}>
+              다시 시도
+            </Button>
+          </div>
+        </SheetBody>
+      )}
+    >
+      <ReviewRunContent journalId={journalId} onDone={onDone} />
+    </QueryBoundary>
+  );
+}
+
+/** 시트 본문 영역: 설명("복습하기") + 제목 + 내용 */
+function SheetBody({
+  title,
+  meta,
+  children,
+}: {
+  title: ReactNode;
+  meta?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-6 pb-6 sm:px-8 sm:pt-8">
+      <div className="mx-auto flex max-w-narrow flex-col gap-4">
+        <div className="flex flex-col gap-2 pr-10">
+          <DialogDescription className="text-caption text-text-muted">
+            복습하기
+          </DialogDescription>
+          <DialogTitle className="text-section font-bold break-words text-text">
+            {title}
+          </DialogTitle>
+          {meta}
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function ReviewRunContent({
   journalId,
   onDone,
 }: {
@@ -126,10 +197,7 @@ function ReviewRun({
 }) {
   const ids = useId();
   const queryClient = useQueryClient();
-  const { data: journal, isError } = useQuery({
-    queryKey: journalKeys.detail(journalId),
-    queryFn: () => fetchJournal(journalId),
-  });
+  const { data: journal } = useSuspenseQuery(journalQueries.detail(journalId));
 
   const [today] = useState(() => todayInTimeZone(APP_TIMEZONE));
   const [level, setLevel] = useState<number | null>(null);
@@ -180,41 +248,19 @@ function ReviewRun({
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-6 pb-6 sm:px-8 sm:pt-8">
-        <div className="mx-auto flex max-w-narrow flex-col gap-4">
-          <div className="flex flex-col gap-2 pr-10">
-            <DialogDescription className="text-caption text-text-muted">
-              복습하기
-            </DialogDescription>
-            <DialogTitle className="text-section font-bold break-words text-text">
-              {journal ? (
-                journal.title || (
-                  <span className="text-text-muted">제목 없음</span>
-                )
-              ) : (
-                <span className="sr-only">기록 불러오는 중</span>
-              )}
-            </DialogTitle>
-            {journal ? (
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-text-muted">
-                <CategoryLabel category={journal.category} />
-                <span>{formatStudyDate(journal.studyDate)} 학습</span>
-              </p>
-            ) : null}
-          </div>
-          {journal ? (
-            <DocumentView content={journal.content} />
-          ) : isError ? (
-            <p className="text-text-muted">기록을 불러오지 못했어요.</p>
-          ) : (
-            <div aria-busy className="flex flex-col gap-3">
-              <Skeleton className="h-5 w-full rounded-xs" />
-              <Skeleton className="h-5 w-5/6 rounded-xs" />
-              <Skeleton className="h-5 w-2/3 rounded-xs" />
-            </div>
-          )}
-        </div>
-      </div>
+      <SheetBody
+        title={
+          journal.title || <span className="text-text-muted">제목 없음</span>
+        }
+        meta={
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-text-muted">
+            <CategoryLabel category={journal.category} />
+            <span>{formatStudyDate(journal.studyDate)} 학습</span>
+          </p>
+        }
+      >
+        <DocumentView content={journal.content} />
+      </SheetBody>
 
       <form
         onSubmit={submit}
@@ -270,7 +316,7 @@ function ReviewRun({
 
           <Button
             type="submit"
-            disabled={mutation.isPending || !journal}
+            disabled={mutation.isPending}
             aria-busy={mutation.isPending}
             className="relative h-11 w-full"
           >

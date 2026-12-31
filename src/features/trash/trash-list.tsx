@@ -1,10 +1,10 @@
 "use client";
 
 import {
-  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
+  useSuspenseQuery,
 } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -26,20 +26,20 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { Pagination } from "@/components/ui/pagination";
+import { ParamLink } from "@/components/ui/param-link";
+import { QueryBoundary } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatStudyDate } from "@/features/journal/format";
 import { mutationErrorMessage } from "@/lib/api/session-expired";
 import { parseTrashPage } from "@/lib/validations/trash";
-import { cn } from "@/lib/utils";
 import type { TrashItem } from "@/server/services/trash-service";
 
 import {
   emptyTrash,
-  fetchTrash,
   invalidateAfterTrashChange,
   purgeFromTrash,
   restoreFromTrash,
-  trashKeys,
+  trashQueries,
 } from "./queries";
 
 const DELETE_FAILED_MESSAGE = "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.";
@@ -51,12 +51,9 @@ function trashHref(page: number) {
 /** 설정 > 휴지통(SCREENS §12). 삭제한 기록을 30일 동안 보관한다. */
 export function TrashList() {
   const page = parseTrashPage(useSearchParams().get("page"));
-  const query = useQuery({
-    queryKey: trashKeys.list(page),
-    queryFn: () => fetchTrash(page),
-    placeholderData: keepPreviousData,
-  });
-  const { data, isPending, isError, refetch, isPlaceholderData } = query;
+  // 버튼 상태만 같은 조회를 곁눈질로 읽는다. 로딩·오류로 갈라지지 않고,
+  // 실패하면 비활성으로 둔다.
+  const { data } = useQuery(trashQueries.list(page));
   const [emptying, setEmptying] = useState(false);
 
   return (
@@ -80,53 +77,43 @@ export function TrashList() {
       <p className="text-caption text-text-muted">
         삭제한 기록은 30일 동안 보관돼요.
       </p>
-      {isPending ? (
-        <TrashListSkeleton />
-      ) : isError ? (
-        <Notice className="flex flex-col items-start gap-3">
-          <p className="text-text">휴지통을 불러오지 못했어요.</p>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className={buttonVariants({ variant: "secondary" })}
-          >
-            다시 시도
-          </button>
-        </Notice>
-      ) : data.total === 0 ? (
-        // 마스코트는 에셋이 준비되면 DESIGN §6.1에 자리를 더하고 붙인다.
-        <EmptyState title="휴지통이 비어 있어요" />
-      ) : (
-        <div
-          className={cn(
-            "flex flex-col gap-6 transition-opacity",
-            isPlaceholderData && "opacity-60",
-          )}
-        >
-          {data.items.length === 0 ? (
-            <Notice as="p" className="text-text-muted">
-              이 페이지에는 기록이 없어요.{" "}
-              <Link href={trashHref(1)} className="text-link underline">
-                첫 페이지로
-              </Link>
-            </Notice>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {data.items.map((item) => (
-                <li key={item.id}>
-                  <TrashRow item={item} />
-                </li>
-              ))}
-            </ul>
-          )}
-          <Pagination
-            page={data.page}
-            totalPages={data.totalPages}
-            pageHref={trashHref}
-          />
-        </div>
-      )}
+      <QueryBoundary key={page} fallback={<TrashListSkeleton />}>
+        <TrashItems page={page} />
+      </QueryBoundary>
       <EmptyTrashDialog open={emptying} onOpenChange={setEmptying} />
+    </div>
+  );
+}
+
+function TrashItems({ page }: { page: number }) {
+  const { data } = useSuspenseQuery(trashQueries.list(page));
+
+  // 마스코트는 에셋이 준비되면 DESIGN §6.1에 자리를 더하고 붙인다.
+  if (data.total === 0) return <EmptyState title="휴지통이 비어 있어요" />;
+
+  return (
+    <div className="flex flex-col gap-6">
+      {data.items.length === 0 ? (
+        <Notice as="p" className="text-text-muted">
+          이 페이지에는 기록이 없어요.{" "}
+          <ParamLink href={trashHref(1)} className="text-link underline">
+            첫 페이지로
+          </ParamLink>
+        </Notice>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {data.items.map((item) => (
+            <li key={item.id}>
+              <TrashRow item={item} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <Pagination
+        page={data.page}
+        totalPages={data.totalPages}
+        pageHref={trashHref}
+      />
     </div>
   );
 }

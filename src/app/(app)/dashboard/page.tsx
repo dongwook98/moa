@@ -9,7 +9,7 @@ import {
   DashboardSkeleton,
   DashboardView,
 } from "@/features/dashboard/dashboard-view";
-import { dashboardKeys } from "@/features/dashboard/queries";
+import { dashboardQueries } from "@/features/dashboard/queries";
 import { VerifyEmailNotice } from "@/features/dashboard/verify-email-notice";
 import { requireUser } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/query/get-query-client";
@@ -36,7 +36,7 @@ async function PrefetchedDashboard() {
 
   const queryClient = getQueryClient();
   await queryClient.prefetchQuery({
-    queryKey: dashboardKeys.all,
+    queryKey: dashboardQueries.all().queryKey,
     queryFn: () => getDashboard(user.id),
   });
   return (

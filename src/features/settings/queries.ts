@@ -1,3 +1,5 @@
+import { queryOptions } from "@tanstack/react-query";
+
 import { apiFetch } from "@/lib/api/client";
 import type { DeleteAccountInput, NameInput } from "@/lib/validations/me";
 import type { Me } from "@/server/services/me-view";
@@ -10,6 +12,10 @@ export const meKeys = {
 export function fetchMe() {
   return apiFetch<Me>("/api/me");
 }
+
+export const meQueries = {
+  all: () => queryOptions({ queryKey: meKeys.all, queryFn: fetchMe }),
+};
 
 export function updateMyName(input: NameInput) {
   return apiFetch<Me>("/api/me", { method: "PATCH", body: input });

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
-import { trashKeys } from "@/features/trash/queries";
+import { trashQueries } from "@/features/trash/queries";
 import { TrashList, TrashListSkeleton } from "@/features/trash/trash-list";
 import { requireUser } from "@/lib/auth/session";
 import { parseTrashPage } from "@/lib/validations/trash";
@@ -37,7 +37,7 @@ async function PrefetchedTrashList({
 
   const queryClient = getQueryClient();
   await queryClient.prefetchQuery({
-    queryKey: trashKeys.list(page),
+    queryKey: trashQueries.list(page).queryKey,
     queryFn: () => listTrash(user.id, page),
   });
   return (

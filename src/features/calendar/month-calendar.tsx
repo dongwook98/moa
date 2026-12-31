@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -9,11 +9,13 @@ import { useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { cardStyles } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
+import { ParamLink } from "@/components/ui/param-link";
+import { QueryBoundary } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDuration, formatStudyDate } from "@/features/journal/format";
 import { JournalCard } from "@/features/journal/journal-card";
 import { CATEGORY_DOT } from "@/features/journal/journal-parts";
-import { fetchJournalList, journalKeys } from "@/features/journal/queries";
+import { journalQueries } from "@/features/journal/queries";
 import {
   addMonths,
   APP_TIMEZONE,
@@ -27,7 +29,7 @@ import { cn } from "@/lib/utils";
 import type { CalendarDay } from "@/server/services/calendar-view";
 
 import { calendarHref, dayJournalsParams, parseCalendarParams } from "./params";
-import { calendarKeys, fetchCalendarMonth } from "./queries";
+import { calendarQueries } from "./queries";
 
 const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 const MAX_DOTS = 3;
@@ -70,36 +72,34 @@ function MonthNav({ month }: { month: ISOMonth }) {
   const arrow = buttonVariants({ variant: "ghost", size: "icon" });
   return (
     <div className="flex items-center gap-1">
-      <Link
+      <ParamLink
         href={calendarHref(addMonths(month, -1))}
-        scroll={false}
         aria-label="이전 달"
         className={cn(arrow, "size-11")}
       >
         <ChevronLeft aria-hidden />
-      </Link>
+      </ParamLink>
       <h2 className="min-w-[8.5rem] text-center text-section font-semibold text-text tabular-nums">
         {formatMonth(month)}
       </h2>
-      <Link
+      <ParamLink
         href={calendarHref(addMonths(month, 1))}
-        scroll={false}
         aria-label="다음 달"
         className={cn(arrow, "size-11")}
       >
         <ChevronRight aria-hidden />
-      </Link>
-      <Link
+      </ParamLink>
+      <ParamLink
         href={calendarHref(today.slice(0, 7), today)}
-        scroll={false}
         className={cn(buttonVariants({ variant: "secondary" }), "ml-auto")}
       >
         오늘
-      </Link>
+      </ParamLink>
     </div>
   );
 }
 
+/** 월 요약을 받아 그리는 그리드. 달이 바뀌면 key로 경계를 새로 만들어 스켈레톤이 보인다. */
 function MonthGrid({
   month,
   selected,
@@ -107,37 +107,51 @@ function MonthGrid({
   month: ISOMonth;
   selected: ISODate | null;
 }) {
-  const [today] = useState(() => todayInTimeZone(APP_TIMEZONE));
-  const { data, isPending, isError, refetch, isPlaceholderData } = useQuery({
-    queryKey: calendarKeys.month(month),
-    queryFn: () => fetchCalendarMonth(month),
-    placeholderData: keepPreviousData,
-  });
-
-  if (isError) {
-    return (
-      <Notice className="flex flex-col items-start gap-3">
-        <p className="text-text">캘린더를 불러오지 못했어요.</p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className={buttonVariants({ variant: "secondary" })}
-        >
-          다시 시도
-        </button>
-      </Notice>
-    );
-  }
-
-  // 이전 달 데이터가 남아 있는 동안에는 요약을 그리지 않는다(날짜가 달라서).
-  const days = new Map<ISODate, CalendarDay>(
-    data && !isPlaceholderData ? data.days.map((day) => [day.date, day]) : [],
+  return (
+    <QueryBoundary
+      key={month}
+      // 그리드 자리를 그대로 두고 요약만 비운다.
+      fallback={
+        <MonthTable month={month} selected={selected} days={new Map()} busy />
+      }
+    >
+      <LoadedMonthGrid month={month} selected={selected} />
+    </QueryBoundary>
   );
-  const loading = isPending || isPlaceholderData;
+}
 
+function LoadedMonthGrid({
+  month,
+  selected,
+}: {
+  month: ISOMonth;
+  selected: ISODate | null;
+}) {
+  const { data } = useSuspenseQuery(calendarQueries.month(month));
+  const days = new Map<ISODate, CalendarDay>(
+    data.days.map((day) => [day.date, day]),
+  );
+  return (
+    <MonthTable month={month} selected={selected} days={days} busy={false} />
+  );
+}
+
+/** 표 마크업만 맡는다. busy면 요약이 아직 없는 것이라 "기록 없음"이라 읽지 않는다. */
+function MonthTable({
+  month,
+  selected,
+  days,
+  busy,
+}: {
+  month: ISOMonth;
+  selected: ISODate | null;
+  days: Map<ISODate, CalendarDay>;
+  busy: boolean;
+}) {
+  const [today] = useState(() => todayInTimeZone(APP_TIMEZONE));
   return (
     <table
-      aria-busy={loading || undefined}
+      aria-busy={busy || undefined}
       className={cn(
         cardStyles,
         "w-full table-fixed border-separate border-spacing-0.5 p-2 sm:border-spacing-1 sm:p-3",
@@ -166,6 +180,7 @@ function MonthGrid({
                   <DayCell
                     date={date}
                     summary={days.get(date)}
+                    busy={busy}
                     isToday={date === today}
                     isSelected={date === selected}
                   />
@@ -184,6 +199,7 @@ function dayLabel(
   summary: CalendarDay | undefined,
   isToday: boolean,
   isSelected: boolean,
+  busy: boolean,
 ) {
   const parts = [formatStudyDate(date)];
   if (isToday) parts.push("오늘");
@@ -193,7 +209,7 @@ function dayLabel(
     if (summary.totalMinutes > 0) {
       parts.push(formatDuration(summary.totalMinutes));
     }
-  } else {
+  } else if (!busy) {
     parts.push("기록 없음");
   }
   return parts.join(", ");
@@ -202,20 +218,21 @@ function dayLabel(
 function DayCell({
   date,
   summary,
+  busy,
   isToday,
   isSelected,
 }: {
   date: ISODate;
   summary: CalendarDay | undefined;
+  busy: boolean;
   isToday: boolean;
   isSelected: boolean;
 }) {
   const extra = summary ? summary.count - summary.categoryColors.length : 0;
   return (
-    <Link
+    <ParamLink
       href={calendarHref(date.slice(0, 7), date)}
-      scroll={false}
-      aria-label={dayLabel(date, summary, isToday, isSelected)}
+      aria-label={dayLabel(date, summary, isToday, isSelected, busy)}
       aria-current={isToday ? "date" : undefined}
       className={cn(
         "flex h-16 w-full flex-col items-center gap-1 rounded-sm px-1 py-1 transition-colors outline-none hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ring sm:h-20 lg:h-24 lg:items-start lg:p-2",
@@ -253,7 +270,7 @@ function DayCell({
           {formatDuration(summary.totalMinutes)}
         </span>
       )}
-    </Link>
+    </ParamLink>
   );
 }
 
@@ -274,43 +291,35 @@ function DayPanel({ date }: { date: ISODate | null }) {
       <h2 className="text-card-title font-semibold text-text">
         {formatStudyDate(date, { withYear: true })}
       </h2>
-      <DayJournals key={date} date={date} />
+      <DayJournals date={date} />
     </section>
   );
 }
 
 function DayJournals({ date }: { date: ISODate }) {
-  const params = dayJournalsParams(date);
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: journalKeys.list(params),
-    queryFn: () => fetchJournalList(params),
-  });
+  return (
+    <QueryBoundary key={date} fallback={<DayJournalsSkeleton />}>
+      <DayJournalList date={date} />
+    </QueryBoundary>
+  );
+}
 
-  if (isPending) {
-    return (
-      <ul aria-busy className="flex flex-col gap-3">
-        {[0, 1].map((i) => (
-          <li key={i}>
-            <Skeleton className="h-32 rounded-xl" />
-          </li>
-        ))}
-      </ul>
-    );
-  }
-  if (isError) {
-    return (
-      <Notice className="flex flex-col items-start gap-3">
-        <p className="text-text">기록을 불러오지 못했어요.</p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className={buttonVariants({ variant: "secondary" })}
-        >
-          다시 시도
-        </button>
-      </Notice>
-    );
-  }
+function DayJournalsSkeleton() {
+  return (
+    <ul aria-busy className="flex flex-col gap-3">
+      {[0, 1].map((i) => (
+        <li key={i}>
+          <Skeleton className="h-32 rounded-xl" />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function DayJournalList({ date }: { date: ISODate }) {
+  const { data } = useSuspenseQuery(
+    journalQueries.list(dayJournalsParams(date)),
+  );
   if (data.items.length === 0) {
     return (
       <Notice className="flex flex-col items-start gap-3">

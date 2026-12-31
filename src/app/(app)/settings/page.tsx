@@ -4,8 +4,8 @@ import { Suspense } from "react";
 
 import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
-import { categoryKeys } from "@/features/category/queries";
-import { meKeys } from "@/features/settings/queries";
+import { categoryQueries } from "@/features/category/queries";
+import { meQueries } from "@/features/settings/queries";
 import {
   SettingsSkeleton,
   SettingsView,
@@ -36,11 +36,11 @@ async function PrefetchedSettings() {
   const [linkedProviders] = await Promise.all([
     getLinkedProviders(user.id),
     queryClient.prefetchQuery({
-      queryKey: meKeys.all,
+      queryKey: meQueries.all().queryKey,
       queryFn: () => getMe(user.id),
     }),
     queryClient.prefetchQuery({
-      queryKey: categoryKeys.all,
+      queryKey: categoryQueries.list().queryKey,
       queryFn: () => listCategories(user.id),
     }),
   ]);

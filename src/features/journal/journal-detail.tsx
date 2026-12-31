@@ -1,10 +1,14 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { ArrowLeft, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Mascot } from "@/components/mascot/mascot";
@@ -25,6 +29,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { QueryBoundary } from "@/components/ui/query-boundary";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ReviewSheet } from "@/features/review/review-sheet";
 import { ScheduleDialog } from "@/features/review/schedule-dialog";
 import {
@@ -42,18 +48,51 @@ import {
   UNDERSTANDING_LABELS,
 } from "./format";
 import { CategoryLabel, Chip, ReviewChip, TagList } from "./journal-parts";
-import { deleteJournal, fetchJournal, journalKeys } from "./queries";
+import { deleteJournal, journalQueries } from "./queries";
 
 const DELETE_FAILED_MESSAGE = "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 /** SCREENS §6 */
 export function JournalDetail({ id }: { id: string }) {
-  const { data: journal } = useQuery({
-    queryKey: journalKeys.detail(id),
-    queryFn: () => fetchJournal(id),
-  });
-  // 서버에서 prefetch한 뒤 렌더링하므로 처음부터 데이터가 있다. 삭제 직후처럼 캐시가 비면 아무것도 그리지 않는다.
-  if (!journal) return null;
+  return (
+    <QueryBoundary key={id} fallback={<DetailSkeleton />}>
+      <JournalDetailContent id={id} />
+    </QueryBoundary>
+  );
+}
+
+export function DetailSkeleton() {
+  return (
+    <div aria-busy className="flex flex-col gap-6">
+      <Skeleton className="h-11 w-24" />
+      <Skeleton className="h-9 w-2/3" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Skeleton className="h-28 rounded-xl" />
+        <Skeleton className="h-28 rounded-xl" />
+      </div>
+      <Skeleton className="h-40 rounded-xl" />
+    </div>
+  );
+}
+
+function JournalDetailContent({ id }: { id: string }) {
+  const queryClient = useQueryClient();
+  const { data: journal } = useSuspenseQuery(journalQueries.detail(id));
+  const deletedRef = useRef(false);
+
+  // 삭제하면 이 화면이 사라진 뒤에 상세 캐시를 버리고 무효화한다. 화면이 떠 있는 동안
+  // 버리거나 무효화하면 삭제된 기록을 다시 요청해 404 오류가 비치기 때문이다.
+  useEffect(
+    () => () => {
+      if (!deletedRef.current) return;
+      queryClient.removeQueries({
+        queryKey: journalQueries.detail(id).queryKey,
+        exact: true,
+      });
+      void invalidateAfterTrashChange(queryClient);
+    },
+    [queryClient, id],
+  );
 
   return (
     <article className="flex flex-col gap-6">
@@ -75,7 +114,12 @@ export function JournalDetail({ id }: { id: string }) {
               <Pencil aria-hidden />
               수정
             </Link>
-            <MoreMenu journal={journal} />
+            <MoreMenu
+              journal={journal}
+              onDeleted={() => {
+                deletedRef.current = true;
+              }}
+            />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-caption text-text-muted">
@@ -194,7 +238,13 @@ function ReviewCard({ journal }: { journal: Journal }) {
   );
 }
 
-function MoreMenu({ journal }: { journal: Journal }) {
+function MoreMenu({
+  journal,
+  onDeleted,
+}: {
+  journal: Journal;
+  onDeleted: () => void;
+}) {
   const [confirming, setConfirming] = useState(false);
   return (
     <>
@@ -218,6 +268,7 @@ function MoreMenu({ journal }: { journal: Journal }) {
       </DropdownMenu>
       <DeleteDialog
         journal={journal}
+        onDeleted={onDeleted}
         open={confirming}
         onOpenChange={setConfirming}
       />
@@ -227,10 +278,12 @@ function MoreMenu({ journal }: { journal: Journal }) {
 
 function DeleteDialog({
   journal,
+  onDeleted,
   open,
   onOpenChange,
 }: {
   journal: Journal;
+  onDeleted: () => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -243,6 +296,8 @@ function DeleteDialog({
     onError: (cause) =>
       setError(mutationErrorMessage(cause, DELETE_FAILED_MESSAGE)),
     onSuccess: () => {
+      // 캐시 정리와 무효화는 화면이 사라질 때 한다(JournalDetailContent).
+      onDeleted();
       router.push("/journal");
       toast("휴지통으로 옮겼어요", {
         action: {
@@ -266,11 +321,6 @@ function DeleteDialog({
           },
         },
       });
-      queryClient.removeQueries({
-        queryKey: journalKeys.detail(journal.id),
-        exact: true,
-      });
-      void invalidateAfterTrashChange(queryClient);
     },
   });
 

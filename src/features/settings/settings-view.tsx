@@ -12,6 +12,7 @@ import { toast } from "sonner";
 
 import { Field, SubmitButton } from "@/components/form/form-parts";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { QueryBoundary } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { ApiClientError } from "@/lib/api/client";
@@ -22,7 +23,7 @@ import type { Me } from "@/server/services/me-view";
 
 import { ChangePasswordDialog, DeleteAccountDialog } from "./account-dialogs";
 import { CategorySection } from "./category-section";
-import { fetchMe, meKeys, updateMyName } from "./queries";
+import { meKeys, meQueries, updateMyName } from "./queries";
 import { Section } from "./section";
 
 const DEMO_NOTICE = "테스트 계정은 계정 정보를 바꿀 수 없어요.";
@@ -33,10 +34,15 @@ export function SettingsView({
 }: {
   linkedProviders: string[];
 }) {
-  const { data: me } = useSuspenseQuery({
-    queryKey: meKeys.all,
-    queryFn: fetchMe,
-  });
+  return (
+    <QueryBoundary fallback={<SettingsSkeleton />}>
+      <SettingsContent linkedProviders={linkedProviders} />
+    </QueryBoundary>
+  );
+}
+
+function SettingsContent({ linkedProviders }: { linkedProviders: string[] }) {
+  const { data: me } = useSuspenseQuery(meQueries.all());
 
   return (
     <div className="flex flex-col gap-4">

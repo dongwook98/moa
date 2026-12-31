@@ -1,4 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api/client";
 import type { ISODate } from "@/lib/dates";
@@ -31,6 +31,14 @@ export function fetchReviews<T extends ReviewTab>(tab: T, page: number) {
   if (tab !== "today") params.set("page", String(page));
   return apiFetch<ReviewListData[T]>(`/api/reviews?${params}`);
 }
+
+export const reviewQueries = {
+  list: <T extends ReviewTab>(tab: T, page: number) =>
+    queryOptions({
+      queryKey: reviewKeys.list(tab, page),
+      queryFn: () => fetchReviews(tab, page),
+    }),
+};
 
 export function setReviewSchedule(journalId: string, nextReviewDate: ISODate) {
   return apiFetch<{ nextReviewDate: ISODate }>(

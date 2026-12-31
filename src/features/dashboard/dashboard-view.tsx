@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -8,6 +8,7 @@ import { Mascot } from "@/components/mascot/mascot";
 import { buttonVariants } from "@/components/ui/button";
 import { cardStyles } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { QueryBoundary } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatDuration,
@@ -20,25 +21,40 @@ import type { Dashboard } from "@/server/services/dashboard-view";
 import type { JournalSummary } from "@/server/services/journal-view";
 
 import { barHeight, greetingLine } from "./format";
-import { dashboardKeys, fetchDashboard } from "./queries";
+import { dashboardQueries } from "./queries";
 
 const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
 /**
- * SCREENS §3 대시보드. 응답이 하나라 실패하면 데이터 카드마다 오류를 보여 주고,
+ * SCREENS §3 대시보드. 응답이 하나라 경계도 하나다. 실패하면 데이터 카드마다 오류를 보여 주고,
  * 인사 카드와 [새 기록]은 그대로 둔다(SCREENS §0 "위젯 오류").
  */
 export function DashboardView() {
-  const { data, isPending, refetch } = useQuery({
-    queryKey: dashboardKeys.all,
-    queryFn: fetchDashboard,
-  });
+  return (
+    <QueryBoundary
+      fallback={<DashboardSkeleton />}
+      renderError={(retry) => <DashboardLayout data={null} onRetry={retry} />}
+    >
+      <DashboardContent />
+    </QueryBoundary>
+  );
+}
 
-  if (isPending) return <DashboardSkeleton />;
-  if (data?.isNewUser) return <NewUserEmpty />;
+function DashboardContent() {
+  const { data } = useSuspenseQuery(dashboardQueries.all());
+  if (data.isNewUser) return <NewUserEmpty />;
+  return <DashboardLayout data={data} />;
+}
 
-  const retry = () => void refetch();
-  const failed = <WidgetError onRetry={retry} />;
+/** data가 null이면 데이터 카드마다 오류를 보여 준다. */
+function DashboardLayout({
+  data,
+  onRetry,
+}: {
+  data: Dashboard | null;
+  onRetry?: () => void;
+}) {
+  const failed = <WidgetError onRetry={() => onRetry?.()} />;
 
   return (
     <div className="flex flex-col gap-4">

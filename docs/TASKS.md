@@ -396,6 +396,22 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 - 이슈의 `rg` 정리 대상 0곳
 - 기존 unit·integration 테스트가 전후로 통과
 
+### TASK-024 JournalForm 분리와 복습 날짜 선택 UI 통합
+
+이슈 #49.
+
+- [x] 폼의 복습 선택을 `ReviewDatePicker`로 교체, `ReviewChoice`를 공용 타입(`"end"`)으로 통일
+- [x] 저장·충돌·재시도·이탈 경고를 `use-journal-form.ts` 훅으로
+- [x] 학습 시간·태그의 입력 중 상태를 `duration-field.tsx`·`tag-field.tsx`로 내림
+- [x] 상단 바·이해도는 같은 파일의 작은 컴포넌트로, `ChoiceChip`·`FieldError`는 공용으로
+- [x] 폼 동작 E2E 추가 (복습일 직접 선택, 학습 시간, 입력 중 태그, 태그 10개 제한, 저장 실패·재시도, 409, 이탈 확인)
+
+완료 기준:
+
+- `JournalForm` 본문의 `useState` 20개 → 11개, 저장 로직은 훅
+- 복습 날짜 선택 UI 구현이 `ReviewDatePicker` 하나
+- 기록 작성·수정 화면이 전후로 같음 (모바일·데스크톱 × 라이트·다크 스크린샷 비교)
+
 ### TASK-026 소개(랜딩) 화면
 
 이슈 #46. 결정 D78·D79.

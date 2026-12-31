@@ -5,8 +5,10 @@ import {
   formatDuration,
   formatReviewedAt,
   formatStudyDate,
+  parseDuration,
   reviewPresetDate,
   reviewStatus,
+  splitDuration,
 } from "./format";
 
 describe("formatDuration", () => {
@@ -16,6 +18,30 @@ describe("formatDuration", () => {
     expect(formatDuration(30)).toBe("30분");
     expect(formatDuration(60)).toBe("1시간");
     expect(formatDuration(90)).toBe("1시간 30분");
+  });
+});
+
+describe("학습 시간 입력", () => {
+  it("시간·분 칸을 분으로 합치고, 한 칸만 써도 된다", () => {
+    expect(parseDuration("1", "30")).toBe(90);
+    expect(parseDuration("2", "")).toBe(120);
+    expect(parseDuration("", "45")).toBe(45);
+    expect(parseDuration("0", "0")).toBe(0);
+  });
+
+  it("둘 다 비면 미입력(null)이다", () => {
+    expect(parseDuration("", "")).toBeNull();
+    expect(parseDuration(" ", "")).toBeNull();
+  });
+
+  it("숫자가 아니면 검증에서 걸리도록 NaN을 준다", () => {
+    expect(parseDuration("한", "30")).toBeNaN();
+  });
+
+  it("저장된 분을 두 칸으로 나눈다", () => {
+    expect(splitDuration(null)).toEqual({ hours: "", minutes: "" });
+    expect(splitDuration(90)).toEqual({ hours: "1", minutes: "30" });
+    expect(splitDuration(0)).toEqual({ hours: "0", minutes: "0" });
   });
 });
 

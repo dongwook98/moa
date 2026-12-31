@@ -24,6 +24,24 @@ export function formatDuration(minutes: number | null): string {
   return rest === 0 ? `${hours}시간` : `${hours}시간 ${rest}분`;
 }
 
+/** 분을 시간·분 입력칸에 넣을 글자로 나눈다. */
+export function splitDuration(minutes: number | null): {
+  hours: string;
+  minutes: string;
+} {
+  if (minutes === null) return { hours: "", minutes: "" };
+  return {
+    hours: String(Math.floor(minutes / 60)),
+    minutes: String(minutes % 60),
+  };
+}
+
+/** 시간·분 입력칸의 글자를 분으로 합친다. 둘 다 비면 null, 숫자가 아니면 NaN(Zod 검증에서 걸러진다). */
+export function parseDuration(hours: string, minutes: string): number | null {
+  if (hours.trim() === "" && minutes.trim() === "") return null;
+  return Number(hours || 0) * 60 + Number(minutes || 0);
+}
+
 const weekdayFormatter = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "UTC",
   weekday: "short",

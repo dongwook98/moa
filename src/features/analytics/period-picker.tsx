@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { cardStyles } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { DateRange } from "@/lib/analytics-period";
 import { daysBetween, isISODate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import {
   MAX_CUSTOM_DAYS,
   type AnalyticsQuery,
 } from "@/lib/validations/analytics";
-import type { DateRange } from "@/server/services/analytics-aggregate";
 
 import { PRESET_OPTIONS } from "./format";
 

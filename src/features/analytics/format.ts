@@ -1,9 +1,7 @@
 import { formatDuration, formatStudyDate } from "@/features/journal/format";
 import type { AnalyticsPreset } from "@/lib/validations/analytics";
-import type {
-  Analytics,
-  DateRange,
-} from "@/server/services/analytics-aggregate";
+import type { DateRange } from "@/lib/analytics-period";
+import type { Analytics } from "@/server/services/analytics-aggregate";
 
 /** 분석 화면 표시 규칙(SCREENS §9). 증감률과 0 나누기는 클라이언트에서 계산한다(API §8). */
 

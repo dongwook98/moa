@@ -1,3 +1,5 @@
+import { queryOptions } from "@tanstack/react-query";
+
 import { apiFetch } from "@/lib/api/client";
 import type { ISOMonth } from "@/lib/dates";
 import type { CalendarMonth } from "@/server/services/calendar-view";
@@ -12,3 +14,11 @@ export function fetchCalendarMonth(month: ISOMonth) {
     `/api/calendar?${new URLSearchParams({ month })}`,
   );
 }
+
+export const calendarQueries = {
+  month: (month: ISOMonth) =>
+    queryOptions({
+      queryKey: calendarKeys.month(month),
+      queryFn: () => fetchCalendarMonth(month),
+    }),
+};

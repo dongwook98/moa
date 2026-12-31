@@ -1,107 +1,85 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Mascot } from "@/components/mascot/mascot";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
+import { ParamLink } from "@/components/ui/param-link";
 import { Pagination } from "@/components/ui/pagination";
+import { QueryBoundary } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { categoryQueries } from "@/features/category/queries";
-import { cn } from "@/lib/utils";
 import type { JournalListQuery } from "@/lib/validations/journal";
-import type { JournalSummary } from "@/server/services/journal-view";
 
 import { JournalCard } from "./journal-card";
 import { FilterChips, JournalFilters } from "./journal-filters";
 import { clearFilters, hasFilters, listHref } from "./list-params";
-import { fetchJournalList, journalKeys } from "./queries";
+import { journalQueries } from "./queries";
 import { useListParams } from "./use-list-params";
 
 /** 필터·검색·정렬·페이지는 URL이 원천이다(TECH_SPEC §6, D22). */
 export function JournalList() {
   const { params, navigate, setFilters } = useListParams();
-  const query = useJournalListQuery(params);
   const { data: categories } = useQuery(categoryQueries.list());
+  const tagName = useTagName(params);
   const onClear = () => navigate(clearFilters(params));
-  const items = query.data?.items ?? [];
-  // 기록이 하나도 없으면 필터 대신 첫 기록 쓰기만 보여 준다.
-  const noJournalsYet = query.data?.total === 0 && !hasFilters(params);
 
   return (
     <div className="flex flex-col gap-4">
-      {noJournalsYet ? null : (
-        <>
-          <JournalFilters params={params} setFilters={setFilters} />
-          <FilterChips
-            params={params}
-            setFilters={setFilters}
-            onClear={onClear}
-            {...filterNames(params, items, categories)}
-          />
-        </>
-      )}
-      <JournalResults query={query} params={params} onClear={onClear} />
+      <JournalFilters params={params} setFilters={setFilters} />
+      <FilterChips
+        params={params}
+        setFilters={setFilters}
+        onClear={onClear}
+        categoryName={
+          categories?.find((category) => category.id === params.categoryId)
+            ?.name
+        }
+        tagName={tagName}
+      />
+      <QueryBoundary key={listHref(params)} fallback={<JournalListSkeleton />}>
+        <JournalResults params={params} onClear={onClear} />
+      </QueryBoundary>
     </div>
   );
 }
 
-function useJournalListQuery(params: JournalListQuery) {
-  return useQuery({
-    queryKey: journalKeys.list(params),
-    queryFn: () => fetchJournalList(params),
-    // 조건을 바꾸는 동안 이전 결과를 흐리게 보여 준다.
-    placeholderData: keepPreviousData,
-  });
-}
-
 /**
- * 칩에 보일 분야·태그 이름. 분야는 분야 목록에서, 태그는 걸러진 결과에서 찾는다.
- * 찾지 못하면 칩은 일반 문구를 쓴다.
+ * 칩에 보일 태그 이름. 걸러진 결과에서 찾고, 다음 페이지를 불러오는 동안 칩이
+ * 일반 문구로 깜박이지 않도록 마지막으로 찾은 이름을 기억한다.
+ * 같은 조회를 곁눈질로 읽을 뿐 로딩·오류로 갈라지지 않는다. 실패하면 일반 문구가 보인다.
  */
-function filterNames(
-  params: JournalListQuery,
-  items: JournalSummary[],
-  categories: { id: string; name: string }[] | undefined,
-) {
-  return {
-    categoryName: categories?.find(
-      (category) => category.id === params.categoryId,
-    )?.name,
-    tagName: items
-      .flatMap((item) => item.tags)
-      .find((tag) => tag.id === params.tagId)?.name,
-  };
+function useTagName(params: JournalListQuery) {
+  const { data } = useQuery(journalQueries.list(params));
+  const [remembered, setRemembered] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const found = data?.items
+    .flatMap((item) => item.tags)
+    .find((tag) => tag.id === params.tagId);
+  if (
+    found &&
+    (found.id !== remembered?.id || found.name !== remembered.name)
+  ) {
+    setRemembered({ id: found.id, name: found.name });
+  }
+  const current = found ?? remembered;
+  return current && current.id === params.tagId ? current.name : undefined;
 }
 
 function JournalResults({
-  query,
   params,
   onClear,
 }: {
-  query: ReturnType<typeof useJournalListQuery>;
   params: JournalListQuery;
   onClear: () => void;
 }) {
-  const { data, isPending, isError, refetch, isPlaceholderData } = query;
-
-  if (isPending) return <JournalListSkeleton />;
-  if (isError) {
-    return (
-      <Notice className="flex flex-col items-start gap-3">
-        <p className="text-text">기록을 불러오지 못했어요.</p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className={buttonVariants({ variant: "secondary" })}
-        >
-          다시 시도
-        </button>
-      </Notice>
-    );
-  }
+  const { data } = useSuspenseQuery(journalQueries.list(params));
 
   if (data.total === 0) {
     return hasFilters(params) ? (
@@ -112,21 +90,16 @@ function JournalResults({
   }
 
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-6 transition-opacity",
-        isPlaceholderData && "opacity-60",
-      )}
-    >
+    <div className="flex flex-col gap-6">
       {data.items.length === 0 ? (
         <Notice as="p" className="text-text-muted">
           이 페이지에는 기록이 없어요.{" "}
-          <Link
+          <ParamLink
             href={listHref({ ...params, page: 1 })}
             className="text-link underline"
           >
             첫 페이지로
-          </Link>
+          </ParamLink>
         </Notice>
       ) : (
         <ul className="flex flex-col gap-3">

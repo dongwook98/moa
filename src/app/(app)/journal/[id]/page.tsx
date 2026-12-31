@@ -3,9 +3,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PageContainer } from "@/components/layout/page-container";
-import { Skeleton } from "@/components/ui/skeleton";
-import { JournalDetail } from "@/features/journal/journal-detail";
-import { journalKeys } from "@/features/journal/queries";
+import {
+  DetailSkeleton,
+  JournalDetail,
+} from "@/features/journal/journal-detail";
+import { journalQueries } from "@/features/journal/queries";
 import { loadJournalOr404 } from "@/server/loaders/journal";
 import { requireUser } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/query/get-query-client";
@@ -33,24 +35,10 @@ async function PrefetchedJournalDetail({
   const journal = await loadJournalOr404(user.id, id);
 
   const queryClient = getQueryClient();
-  queryClient.setQueryData(journalKeys.detail(id), journal);
+  queryClient.setQueryData(journalQueries.detail(id).queryKey, journal);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <JournalDetail id={id} />
     </HydrationBoundary>
-  );
-}
-
-function DetailSkeleton() {
-  return (
-    <div aria-busy className="flex flex-col gap-6">
-      <Skeleton className="h-11 w-24" />
-      <Skeleton className="h-9 w-2/3" />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Skeleton className="h-28 rounded-xl" />
-        <Skeleton className="h-28 rounded-xl" />
-      </div>
-      <Skeleton className="h-40 rounded-xl" />
-    </div>
   );
 }

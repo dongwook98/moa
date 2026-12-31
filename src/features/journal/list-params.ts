@@ -5,7 +5,7 @@ import {
 
 /**
  * 목록 조건의 원천은 URL searchParams다(TECH_SPEC §6, D22). 서버 prefetch,
- * useQuery의 query key, 링크가 모두 이 함수들을 거쳐 같은 조건을 쓴다.
+ * useSuspenseQuery의 query key, 링크가 모두 이 함수들을 거쳐 같은 조건을 쓴다.
  */
 
 type RawParams =

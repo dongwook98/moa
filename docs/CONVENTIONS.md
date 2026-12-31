@@ -79,16 +79,19 @@
 - `apiFetch<T>` 응답은 런타임 검증하지 않는다(같은 레포의 서버 타입을 믿는다).
 - 서버 prefetch는 같은 key를 쓰고 `queryFn`에서 service를 직접 부른다. 이미 불러온 단건은 `setQueryData`로 넣는다.
 - 서버 DTO 타입은 `@/server/services/*-view.ts`(집계는 `*-aggregate.ts`)에서 `import type`으로만 가져온다. `*-service.ts`는 DTO 타입을 export하지 않는다.
-- 조회는 `xxxQueries.list(...)`·`detail(id)`처럼 `queryOptions()`로 key와 `queryFn`을 묶어 `queries.ts`에서 export한다. 컴포넌트는 `useSuspenseQuery(journalQueries.list(params))`로 쓰고, 서버 prefetch는 그 `queryKey`에 service `queryFn`을 쓴다. (TASK-020에서 적용)
+- 조회는 `xxxQueries.list(...)`·`detail(id)`처럼 `queryOptions()`로 key와 `queryFn`을 묶어 `queries.ts`에서 export한다. 컴포넌트는 `useSuspenseQuery(journalQueries.list(params))`로 쓰고, 서버 prefetch는 그 `queryKey`에 service `queryFn`을 쓴다.
 - 재시도: 4xx는 다시 시도하지 않는다. 네트워크 오류·5xx만 1번. `get-query-client.ts`에서 한 번 설정한다.
 - 401: 조회가 401이면 전역에서 `/login?next=<현재 경로>`로 보낸다(기록 작성·수정 화면은 제외, D83). 변경이 401이면 이동하지 않고 안내를 보여 준다(쓰던 내용 유지). `onError`의 일반 실패 문구는 `mutationErrorMessage(error, "…")`로 감싼다.
 
 ### 2.3 화면 상태
 
-- 조회는 `useSuspenseQuery`로 한다. 로딩은 `<Suspense fallback={스켈레톤}>`, 오류는 `QueryErrorResetBoundary` + `react-error-boundary`(메시지 + [다시 시도])가 맡는다. 컴포넌트 안에서 `isPending`·`isError`로 분기하지 않는다. (TASK-020에서 적용. 그 전 화면은 `useQuery` + `keepPreviousData`)
+- 조회는 `useSuspenseQuery`로 한다. 로딩은 `<Suspense fallback={스켈레톤}>`, 오류는 ErrorBoundary(메시지 + [다시 시도])가 맡고, 둘을 묶은 `<QueryBoundary fallback={스켈레톤}>`을 쓴다. 컴포넌트 안에서 `isPending`·`isError`로 분기하지 않는다.
+- 조건이 바뀌는 조회는 `<QueryBoundary key={조건}>`으로 감싼다. Next가 URL 변경을 transition으로 처리해서 key가 없으면 스켈레톤 대신 이전 화면이 남는다.
+- 같은 화면의 검색 파라미터만 바꾸는 링크는 `next/link` 대신 `<ParamLink>`를 쓴다(history API). 다른 화면으로 가는 링크는 `next/link`를 쓴다.
+- `useQuery`는 보조 조회에만 쓴다: 선택지(분야 선택·태그 자동완성), 조건 UI가 결과를 곁에서 읽는 표시(태그 칩 이름, [휴지통 비우기] 활성 여부). 실패해도 폼·필터는 그대로 쓸 수 있어야 하고, 로딩·오류로 분기하지 않는다. 태그 자동완성만 `keepPreviousData`를 쓴다.
 - Suspense·ErrorBoundary는 데이터를 쓰는 영역만 감싼다. 필터·검색창·탭·페이지네이션처럼 조건을 바꾸는 UI는 boundary 밖에 둔다(입력 포커스·상태 유지). 쿼리도 boundary 안쪽 컴포넌트에서 부른다.
 - 조건(key)이 바뀌어 스켈레톤이 다시 보이는 것은 허용한다. 이전 결과 유지(transition·`keepPreviousData`)는 쓰지 않는다.
-- 한 응답을 여러 카드가 나눠 쓰면 카드마다 boundary를 둔다(대시보드, SCREENS §0 "위젯 오류").
+- 한 응답을 여러 카드가 나눠 쓰면 boundary는 하나만 두고, `renderError`에서 카드마다 오류를 그린다(대시보드, SCREENS §0 "위젯 오류").
 - 데이터 없음 → 빈 상태(`<EmptyState>`). 로딩은 `<Skeleton>`.
 - 변경 실패는 `useMutation`의 `onError`에서 처리한다. `ApiClientError.fields`는 필드 오류 상태에, 그 밖은 폼 오류 상태(또는 토스트)에 넣는다. 렌더에서 `mutation.isError`·`mutation.error`를 읽지 않는다.
 - 오류 상태는 다시 제출할 때와 다이얼로그를 닫을 때 비운다.

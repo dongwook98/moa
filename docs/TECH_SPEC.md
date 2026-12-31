@@ -293,7 +293,8 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 - 인증과 소유권 검증은 서버에서 수행한다. repository·service 함수는 `userId`를 필수 인자로 받고 모든 쿼리 조건에 포함한다. DB Row Level Security는 사용하지 않는다.
 - **조회:** 조회 로직은 `server/services`에 한 번만 구현한다.
   - 서버 컴포넌트는 `queryClient.prefetchQuery()`에서 service 함수를 **직접** 호출하고 `dehydrate()` 결과를 `<HydrationBoundary>`로 넘긴다. 서버에서 자기 API로 HTTP 요청을 보내지 않는다.
-  - 클라이언트의 `useQuery()`는 Route Handler(`/api/...`)를 호출하며, Route Handler는 세션 확인 → Zod 검증 → 같은 service 함수를 호출한다.
+  - 클라이언트의 `useSuspenseQuery()`는 Route Handler(`/api/...`)를 호출하며, Route Handler는 세션 확인 → Zod 검증 → 같은 service 함수를 호출한다.
+- **조회 화면 상태:** 로딩은 스켈레톤, 오류는 "불러오지 못했어요" + [다시 시도]를 `<QueryBoundary>`가 맡는다. 조건 UI(필터·탭·기간·월)는 boundary 밖에 두고, 조건이 바뀌면 결과 영역만 스켈레톤으로 바뀐다. 같은 화면의 조건은 history API로 URL만 바꿔 서버 컴포넌트를 다시 그리지 않는다(D84).
 - **조회 재시도:** 네트워크 오류와 5xx만 1번 다시 시도하고 4xx는 다시 시도하지 않는다. 429는 `Retry-After`가 있어도 자동으로 다시 시도하지 않는다. `lib/query/get-query-client.ts`에서 한 번 설정한다. 서버 prefetch는 다시 시도하지 않는다.
 - **로그인 만료(401):** 조회가 401이면 `queryClient.clear()` 후 `/login?next=<현재 경로>`로 이동한다. 단, 기록 작성·수정 화면은 쓰던 내용을 지키려고 이동하지 않는다. 변경이 401이면 어느 화면이든 이동하지 않고 "로그인이 만료됐어요. 다시 로그인해 주세요."를 보여 준다(D83).
 - **변경:** Route Handler + `useMutation()`. 성공 시 관련 query key(목록, 캘린더, 대시보드, 분석, 복습)를 `invalidateQueries()`로 무효화한다.

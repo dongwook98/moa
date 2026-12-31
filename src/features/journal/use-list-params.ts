@@ -12,7 +12,7 @@ type FilterPatch = Parameters<typeof withFilters>[1];
 /**
  * URL의 목록 조건과, 필터를 바꿔 URL에 반영하는 함수.
  * history API로 바꾸면 Next가 useSearchParams를 맞춰 주고, query key가 바뀌어
- * useQuery가 Route Handler를 부른다. 서버 컴포넌트를 다시 그리지 않는다.
+ * useSuspenseQuery가 Route Handler를 부른다. 서버 컴포넌트를 다시 그리지 않는다.
  */
 export function useListParams() {
   const searchParams = useSearchParams();

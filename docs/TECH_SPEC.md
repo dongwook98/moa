@@ -15,7 +15,7 @@
 | Database | PostgreSQL (프로덕션·프리뷰: Neon, 로컬·CI: Docker) | 영속 데이터 |
 | ORM | Prisma | 스키마 및 DB 접근 |
 | Authentication | Better Auth (Prisma 어댑터) | 이메일·비밀번호, Google·GitHub OAuth, 세션 |
-| Email | Resend (개인 도메인) | 비밀번호 재설정, 이메일 인증 메일 |
+| Email | Gmail SMTP (nodemailer, 앱 비밀번호) | 비밀번호 재설정, 이메일 인증 메일 |
 | Charts | Recharts | 통계 시각화 |
 | Theme | next-themes | 라이트·다크·시스템 테마 전환 |
 | Testing | Vitest + Playwright | 단위·통합 및 E2E 테스트 |
@@ -332,7 +332,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 ## 9. 인증·계정
 
 - Better Auth: 이메일·비밀번호, Google·GitHub OAuth.
-- 비밀번호 재설정 메일은 Resend로 발송한다. 발신 도메인은 SPF/DKIM을 인증한 개인 도메인을 사용한다.
+- 비밀번호 재설정·이메일 인증 메일은 moa 전용 Gmail 계정의 SMTP(앱 비밀번호)로 발송한다. 개인 도메인 없이 누구에게나 보낼 수 있다(D82). 발송이 실패해도 가입·재설정 요청 응답은 같고 오류는 로그에만 남는다(수신 주소 없이 SMTP 오류 코드만).
 - 이메일 인증 메일은 발송하되 미인증이어도 사용을 막지 않는다.
 - 가입·로그인·재설정 요청에 rate limit을 적용한다.
 - 이메일이 검증된 OAuth 공급자(Google, GitHub)는 같은 이메일의 기존 계정에 자동 연결한다.
@@ -383,12 +383,12 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Neon 통합 | Neon 통합(PR별 브랜치) | 직접 넣지 않는다 |
 | `BETTER_AUTH_SECRET` | ✓ | ✓ | 환경마다 다른 값 (`openssl rand -base64 32`) |
 | `BETTER_AUTH_URL` | 개인 도메인을 붙일 때만 | 넣지 않음 | 없으면 Vercel 주소 |
-| `RESEND_API_KEY`, `EMAIL_FROM` | ✓ | ✓ | production 모드에서 키가 없으면 가입·재설정 메일이 실패한다 |
+| `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | ✓ | ✓ | Gmail 주소·앱 비밀번호. `EMAIL_FROM`(예. `moa <주소>`)이 없으면 `SMTP_USER`. production 모드에서 키가 없으면 메일이 발송되지 않는다 |
 | `CRON_SECRET` | ✓ | – | Cron은 프로덕션에서만 돈다 |
 | `NEXT_PUBLIC_OAUTH_ENABLED` | OAuth 키를 넣으면 `true` | `false` | D25 |
 | `GOOGLE_*`, `GITHUB_*` | OAuth를 켤 때 | – | 콜백: `https://<프로덕션 주소>/api/auth/callback/google`·`/github` |
 
-Resend는 발신 도메인을 인증하기 전에는 계정 소유자 이메일로만 보낼 수 있다(`EMAIL_FROM`은 `onboarding@resend.dev`). 개인 도메인이 생기면 SPF/DKIM 인증 후 `EMAIL_FROM`을 그 도메인으로 바꾼다. 본문 검색 백필(`pnpm db:backfill-content-text`)은 `content_text` 도입 전 기록이 있는 DB에만 필요하므로 새 프로덕션 DB에는 돌리지 않는다.
+Gmail은 발신자를 인증한 계정 주소로 바꾸므로 `EMAIL_FROM`의 주소는 `SMTP_USER`와 같아야 한다. 발송 한도는 하루 약 500통이다. 앱 비밀번호는 Google 계정 2단계 인증을 켠 뒤 만든다. 본문 검색 백필(`pnpm db:backfill-content-text`)은 `content_text` 도입 전 기록이 있는 DB에만 필요하므로 새 프로덕션 DB에는 돌리지 않는다.
 
 ## 12. 테스트 전략
 

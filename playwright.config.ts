@@ -27,7 +27,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    // production(next start)은 RESEND_API_KEY 없이 메일을 보내면 오류를 낸다. dev는 메일을 콘솔에 남긴다.
+    // production(next start)은 SMTP 키 없이 메일을 보내면 오류를 낸다. dev는 메일을 콘솔에 남긴다.
     command: `pnpm exec next dev --port ${PORT}`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
@@ -37,7 +37,8 @@ export default defineConfig({
       BETTER_AUTH_SECRET: "e2e-secret-0123456789abcdefghijklmnopqrstuvwxyz",
       BETTER_AUTH_URL: BASE_URL,
       NEXT_PUBLIC_OAUTH_ENABLED: "false",
-      RESEND_API_KEY: "",
+      SMTP_USER: "",
+      SMTP_PASSWORD: "",
     },
   },
 });

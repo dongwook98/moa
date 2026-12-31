@@ -45,7 +45,7 @@
 - [x] Better Auth 설정 (Prisma 어댑터, `is_demo` 필드)
 - [ ] 이메일·비밀번호 가입/로그인, Google·GitHub OAuth — 이메일·비밀번호 가입/로그인 완료. OAuth는 키 등록 후 수동 확인
 - [ ] 같은 이메일 OAuth 계정 자동 연결 — 키 등록 후 수동 확인
-- [ ] Resend 연동: 비밀번호 재설정 메일, 이메일 인증 메일(soft) — 키 없을 때 개발 콘솔·테스트 보관함으로 확인. 실발송은 키·도메인 등록 후 확인
+- [ ] 메일 연동: 비밀번호 재설정 메일, 이메일 인증 메일(soft) — 키 없을 때 개발 콘솔·테스트 보관함으로 확인. 발송은 TASK-030에서 Gmail SMTP로 교체, 실발송은 키 등록 후 확인
 - [x] 가입·로그인·재설정 rate limit
 - [x] 로그인·회원가입·비밀번호 재설정 화면
 - [x] 보호 라우트 및 세션 처리
@@ -250,17 +250,17 @@
 - [x] 사용자 격리 테스트 — 통합(API별 404) + E2E(계정 2개로 화면 URL·API 404)
 - [x] 복습 흐름 테스트 — 통합 + E2E(복습 완료 → 이력·이해도 변화)
 - [x] 핵심 E2E 시나리오 (CI 포함) — §12 1~8 `tests/e2e/`, CI `e2e` 작업(D80)
-- [ ] 수동 체크리스트 (OAuth, 재설정 메일, 한글 IME) — `docs/MANUAL_CHECKLIST.md` 작성. OAuth는 TASK-016 배포 후, 재설정 메일은 Resend 키 준비 후 직접 확인
+- [ ] 수동 체크리스트 (OAuth, 재설정 메일, 한글 IME) — `docs/MANUAL_CHECKLIST.md` 작성. OAuth는 TASK-016 배포 후, 재설정 메일은 Gmail 키 준비 후 직접 확인
 
 ### TASK-016 배포 및 운영
 
-이슈 #16. 결정 D81. 대시보드 작업(Vercel·Neon·Resend·OAuth)은 TECH_SPEC §11.1 순서로 한다.
+이슈 #16. 결정 D81. 대시보드 작업(Vercel·Neon·Gmail 앱 비밀번호·OAuth)은 TECH_SPEC §11.1 순서로 한다.
 
 - [x] 빌드에서 마이그레이션, 프리뷰 테스트 계정 시드, Better Auth 주소를 Vercel 변수로 (`pnpm vercel-build`)
 - [ ] Vercel 프로젝트 및 Neon 연동
 - [ ] 프리뷰 배포별 Neon 브랜치 + 테스트 계정 시드, 프리뷰 OAuth 버튼 숨김
 - [ ] 환경 변수 설정
-- [ ] 개인 도메인 연결, Resend 발신 도메인 인증(SPF/DKIM) — 도메인 없음, 첫 배포는 `*.vercel.app`
+- [ ] 개인 도메인 연결 — 도메인 없음, 첫 배포는 `*.vercel.app`. 메일은 도메인 없이 Gmail SMTP(D82)
 - [ ] OAuth 앱 프로덕션 콜백 등록
 - [x] 오류 로깅 (Vercel 로그, 개인 데이터 미기록 확인 — 앱 로그는 오류 이름만, Prisma `errorFormat: "minimal"`)
 - [x] 개인정보 및 계정 삭제 안내 (`/privacy`에 휴지통 30일 보관 추가)
@@ -426,3 +426,21 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 - [ ] 모바일 핵심 흐름 확인
 - [ ] lint, typecheck, 테스트 통과
 - [ ] 프로덕션 배포 확인
+
+### TASK-030 메일 발송을 Gmail SMTP로 교체
+
+이슈 #69. 결정 D82.
+
+- [x] `src/lib/email`의 발송을 Resend에서 nodemailer + Gmail SMTP로 (`resend` 의존성 제거)
+- [x] 환경 변수 `RESEND_API_KEY` → `SMTP_USER`·`SMTP_PASSWORD`, `EMAIL_FROM`이 비면 `SMTP_USER`
+- [x] 키 없을 때 동작 유지(D42) 단위 테스트, SMTP 오류는 코드만 남김
+- [x] 메일 발송이 실패해도 가입·재설정 요청이 성공하는 통합 테스트 (Better Auth가 이미 로그로만 처리)
+- [x] `decisions.md`(D82)·`TECH_SPEC`·`MANUAL_CHECKLIST` §2·`/privacy`·`.env.example`·`CLAUDE.md`
+- [ ] Vercel 환경 변수(Production·Preview)에 `SMTP_USER`·`SMTP_PASSWORD`·`EMAIL_FROM`, `RESEND_API_KEY` 삭제
+- [ ] 발신 계정이 아닌 주소로 재설정·인증 메일 수신 확인 (`MANUAL_CHECKLIST` §2)
+
+완료 기준:
+
+- 키를 넣은 로컬(또는 프리뷰)에서 다른 주소로 재설정·인증 메일 수신
+- 인증 메일 발송이 실패해도 가입은 성공
+- 키 없을 때 dev·test·production 동작이 D42와 같음

@@ -63,7 +63,7 @@ export default function PrivacyPage() {
         <ul>
           <li>Vercel: 서비스 호스팅</li>
           <li>Neon: 데이터베이스</li>
-          <li>Resend: 비밀번호 재설정·이메일 인증 메일 발송</li>
+          <li>Google(Gmail): 비밀번호 재설정·이메일 인증 메일 발송</li>
           <li>Google·GitHub: 소셜 로그인</li>
         </ul>
       </LegalSection>

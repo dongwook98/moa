@@ -26,6 +26,10 @@ import {
 } from "@/components/ui/dialog";
 import { authErrorMessage } from "@/features/auth/errors";
 import { ApiClientError } from "@/lib/api/client";
+import {
+  mutationErrorMessage,
+  SESSION_EXPIRED_MESSAGE,
+} from "@/lib/api/session-expired";
 import { authClient } from "@/lib/auth/client";
 import { isSameEmail } from "@/lib/validations/me";
 
@@ -109,6 +113,8 @@ function ChangePasswordForm({
       setErrors({
         newPassword: `${MIN_PASSWORD_LENGTH}자 이상으로 입력해 주세요.`,
       });
+    } else if (error.status === 401) {
+      setErrors({ form: SESSION_EXPIRED_MESSAGE });
     } else {
       setErrors({
         form: authErrorMessage(
@@ -193,19 +199,26 @@ export function DeleteAccountDialog({
   const [confirmEmail, setConfirmEmail] = useState("");
   // 422는 입력 칸 아래에, 그 밖의 실패는 한 줄 안내로 보여준다.
   const [fieldError, setFieldError] = useState<string | undefined>();
-  const [failed, setFailed] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const mutation = useMutation({
     mutationFn: () => deleteMyAccount({ confirmEmail }),
     onMutate: () => {
       setFieldError(undefined);
-      setFailed(false);
+      setFormError(null);
     },
     onError: (cause) => {
       const field =
         cause instanceof ApiClientError ? cause.fields.confirmEmail : undefined;
       setFieldError(field);
-      setFailed(!field);
+      setFormError(
+        field
+          ? null
+          : mutationErrorMessage(
+              cause,
+              "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
+            ),
+      );
     },
     onSuccess: () => {
       // 다른 사용자의 캐시가 남지 않도록 비운다(API.md §12).
@@ -226,7 +239,7 @@ export function DeleteAccountDialog({
         if (!next) {
           setConfirmEmail("");
           setFieldError(undefined);
-          setFailed(false);
+          setFormError(null);
         }
         onOpenChange(next);
       }}
@@ -256,9 +269,9 @@ export function DeleteAccountDialog({
             onChange={(event) => setConfirmEmail(event.target.value)}
             error={fieldError}
           />
-          {failed ? (
+          {formError ? (
             <p role="alert" className="text-caption text-danger">
-              삭제하지 못했어요. 잠시 후 다시 시도해 주세요.
+              {formError}
             </p>
           ) : null}
           <AlertDialogFooter>

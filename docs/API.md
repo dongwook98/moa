@@ -16,7 +16,7 @@
 
 ### 인증·권한
 
-- 세션은 Better Auth 쿠키(`SameSite=Lax`). 세션이 없으면 401.
+- 세션은 Better Auth 쿠키(`SameSite=Lax`). 세션이 없으면 401. 클라이언트는 조회 401이면 로그인 화면으로 이동하고(기록 작성·수정 화면 제외), 변경 401이면 이동하지 않고 안내만 한다(`TECH_SPEC.md` §6).
 - 모든 리소스는 현재 사용자 소유만 접근한다. 다른 사용자의 리소스는 존재 여부를 숨기기 위해 **404**로 응답한다.
 - 테스트 계정(`isDemo`)이 막힌 동작(계정 정보 변경, 계정 삭제)을 요청하면 403 `DEMO_FORBIDDEN`.
 
@@ -377,7 +377,7 @@ Vercel Cron 전용. 인증은 `demo-reset`과 같다(`Authorization: Bearer ${CR
 | 분야 생성·수정 | `categories`, `journals`, `calendar`, `analytics` |
 | 분야 삭제 | 위와 같음 + `dashboard` |
 | 이름 변경 | `me` |
-| 로그아웃·계정 삭제 | `queryClient.clear()` |
+| 로그아웃·계정 삭제, 조회 401로 로그인 화면 이동 | `queryClient.clear()` |
 
 query key에는 사용자 ID를 넣지 않는다. QueryClient는 브라우저 세션마다 만들고, 로그아웃 시 비운다(`TECH_SPEC.md` §6).
 

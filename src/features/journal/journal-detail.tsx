@@ -31,6 +31,7 @@ import {
   invalidateAfterTrashChange,
   restoreFromTrash,
 } from "@/features/trash/queries";
+import { mutationErrorMessage } from "@/lib/api/session-expired";
 import type { JournalDetail as Journal } from "@/server/services/journal-view";
 
 import { DocumentView } from "./document-view";
@@ -42,6 +43,8 @@ import {
 } from "./format";
 import { CategoryLabel, Chip, ReviewChip, TagList } from "./journal-parts";
 import { deleteJournal, fetchJournal, journalKeys } from "./queries";
+
+const DELETE_FAILED_MESSAGE = "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 /** SCREENS §6 */
 export function JournalDetail({ id }: { id: string }) {
@@ -233,11 +236,12 @@ function DeleteDialog({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const mutation = useMutation({
     mutationFn: () => deleteJournal(journal.id),
-    onMutate: () => setFailed(false),
-    onError: () => setFailed(true),
+    onMutate: () => setError(null),
+    onError: (cause) =>
+      setError(mutationErrorMessage(cause, DELETE_FAILED_MESSAGE)),
     onSuccess: () => {
       router.push("/journal");
       toast("휴지통으로 옮겼어요", {
@@ -251,9 +255,12 @@ function DeleteDialog({
                 toast("복원했어요");
                 void invalidateAfterTrashChange(queryClient);
               },
-              () =>
+              (cause) =>
                 toast.error(
-                  "복원하지 못했어요. 휴지통에서 다시 시도해 주세요.",
+                  mutationErrorMessage(
+                    cause,
+                    "복원하지 못했어요. 휴지통에서 다시 시도해 주세요.",
+                  ),
                 ),
             );
           },
@@ -272,7 +279,7 @@ function DeleteDialog({
       open={open}
       onOpenChange={(next) => {
         if (mutation.isPending) return;
-        if (!next) setFailed(false);
+        if (!next) setError(null);
         onOpenChange(next);
       }}
     >
@@ -283,9 +290,9 @@ function DeleteDialog({
             휴지통으로 옮겨요. 30일이 지나면 영구 삭제돼요.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {failed ? (
+        {error ? (
           <p role="alert" className="text-caption text-danger">
-            삭제하지 못했어요. 잠시 후 다시 시도해 주세요.
+            {error}
           </p>
         ) : null}
         <AlertDialogFooter>

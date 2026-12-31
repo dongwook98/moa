@@ -46,7 +46,7 @@ export function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
     <Notice className="flex flex-col items-start gap-3">
       <p>불러오지 못했어요</p>
-      <Button variant="secondary" onClick={onRetry}>
+      <Button variant="outline" onClick={onRetry}>
         다시 시도
       </Button>
     </Notice>

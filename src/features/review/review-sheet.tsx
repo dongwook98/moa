@@ -158,7 +158,7 @@ function ReviewRun({
       }
       renderError={(retry) => (
         <SheetBody
-          title={<span className="sr-only">기록을 불러오지 못함</span>}
+          title={<span className="sr-only">기록을 불러오지 못했어요</span>}
         >
           <LoadError onRetry={retry} />
         </SheetBody>

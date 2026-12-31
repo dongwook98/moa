@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// E2E: 통합 테스트와 같은 Docker Postgres의 moa_test DB를 쓴다(동시에 돌리지 않는다).
+// E2E: Docker Postgres의 moa_test DB를 쓴다. 모든 워크트리가 DB와 포트를 함께 쓰므로 E2E끼리는 동시에 돌리지 않는다(D87).
 const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
   "postgresql://moa:moa@localhost:5433/moa_test";

@@ -404,6 +404,8 @@ Gmail은 발신자를 인증한 계정 주소로 바꾸므로 `EMAIL_FROM`의 �
 
 **Integration** (Docker Postgres, Prisma mock 사용 안 함)
 
+로컬은 워크트리마다 다른 DB(`moa_test_<경로 해시 8자>`)를 쓰고, 없으면 실행할 때 만든다. `TEST_DATABASE_URL`을 지정하면(CI) 그 DB를 쓴다. 없어진 워크트리의 DB는 `pnpm db:test:prune`으로 지운다(D87).
+
 - 기록 CRUD와 소유권
 - 낙관적 잠금 충돌(409)
 - 복습 완료 시 일정 및 이력 갱신 트랜잭션, 복습 종료 시 일정 삭제

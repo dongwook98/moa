@@ -127,4 +127,4 @@
 - **시간:** 날짜에 따라 결과가 바뀌는 테스트는 `vi.useFakeTimers({ toFake: ["Date"] })` + `setSystemTime`으로 KST 자정 근처에 고정한다.
 - **버그 수정:** 재현 테스트를 먼저 쓰고 고친다.
 - **E2E 선택자:** `getByRole`·`getByLabel` → `getByText` → `locator` 순. `data-testid`는 쓰지 않는다.
-- **테스트 DB:** 로컬 통합 테스트는 워크트리마다 다른 DB를 쓴다. (TASK-025에서 적용)
+- **테스트 DB:** 로컬 통합 테스트는 워크트리마다 다른 DB를 쓴다. (D87)

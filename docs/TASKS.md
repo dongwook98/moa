@@ -426,6 +426,21 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 - 복습 날짜 선택 UI 구현이 `ReviewDatePicker` 하나
 - 기록 작성·수정 화면이 전후로 같음 (모바일·데스크톱 × 라이트·다크 스크린샷 비교)
 
+### TASK-025 워크트리별 통합 테스트 DB
+
+이슈 #51. 결정 D87.
+
+- [x] `TEST_DATABASE_URL`이 없으면 DB 이름을 워크트리 경로로 정함(`moa_test_<해시 8자>`)
+- [x] 글로벌 셋업이 DB가 없으면 만들고 마이그레이션
+- [x] 없어진 워크트리의 DB를 지우는 `pnpm db:test:prune`
+- [x] `CLAUDE.md`·`TECH_SPEC` §12·`decisions.md`(D87)
+
+완료 기준:
+
+- 워크트리 2개에서 `pnpm test:integration`을 동시에 실행해도 둘 다 통과
+- `TEST_DATABASE_URL`을 지정하면 그 DB를 사용(CI 설정 변경 없음)
+- 새 워크트리의 첫 실행에서 DB 생성·마이그레이션
+
 ### TASK-026 소개(랜딩) 화면
 
 이슈 #46. 결정 D78·D79.

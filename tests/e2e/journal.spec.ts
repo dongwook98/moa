@@ -86,3 +86,76 @@ test("수정해 저장하면 새로고침해도 바뀐 내용이 남아 있다",
     "처음 본문 덧붙임",
   );
 });
+
+test("로그인이 만료되면 저장해도 화면에 남아 안내하고, 다시 로그인하면 이어서 저장한다", async ({
+  page,
+  context,
+  user,
+}) => {
+  const journal = await createJournal(user, { title: "처음 제목" });
+  await page.goto(`/journal/${journal.id}/edit`);
+  await page.getByLabel("제목").fill("만료 뒤에도 남는 제목");
+
+  const cookies = await context.cookies();
+  await context.clearCookies();
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+
+  const alert = page
+    .getByRole("alert")
+    .filter({ hasText: "로그인이 만료됐어요. 다시 로그인해 주세요." });
+  await expect(alert).toBeVisible();
+  await expect(
+    alert.getByRole("link", { name: /다시 로그인/ }),
+  ).toHaveAttribute("target", "_blank");
+  await expect(page).toHaveURL(new RegExp(`/journal/${journal.id}/edit$`));
+  await expect(page.getByLabel("제목")).toHaveValue("만료 뒤에도 남는 제목");
+
+  // 새 탭에서 다시 로그인한 것과 같은 상태
+  await context.addCookies(cookies);
+  await alert.getByRole("button", { name: "다시 시도" }).click();
+  await expect(page.getByRole("status").getByText("저장됨")).toBeVisible();
+});
+
+test("로그인이 만료된 뒤 목록을 다시 조회하면 로그인 화면으로 가고, 작성 화면은 그대로 둔다", async ({
+  page,
+  context,
+  user,
+}) => {
+  await createJournal(user, { title: "목록 기록" });
+  const cookies = await context.cookies();
+  // 시간이 지난 뒤 탭으로 돌아온 상황. 화면은 그대로 두고 조회 API만 다시 부른다.
+  await page.clock.install();
+  const refocus = async () => {
+    await page.clock.fastForward("02:00");
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
+    );
+  };
+
+  await page.goto("/journal/new");
+  await page.getByLabel("제목").fill("쓰던 글");
+  let expired = 0;
+  page.on("response", (res) => {
+    if (res.status() === 401) expired += 1;
+  });
+  await context.clearCookies();
+  // 앞선 조회가 끝나기 전이면 다시 조회하지 않으므로 될 때까지 되풀이한다.
+  await expect(async () => {
+    await refocus();
+    await expect.poll(() => expired, { timeout: 1000 }).toBeGreaterThan(0);
+  }).toPass();
+  await expect(page).toHaveURL(/\/journal\/new$/);
+  await expect(page.getByLabel("제목")).toHaveValue("쓰던 글");
+
+  await context.addCookies(cookies);
+  await page.getByLabel("제목").fill("");
+  await page.goto("/journal");
+  await expect(page.getByText("목록 기록")).toBeVisible();
+  await context.clearCookies();
+  await expect(async () => {
+    await refocus();
+    await expect(page).toHaveURL(/\/login\?next=%2Fjournal$/, {
+      timeout: 2000,
+    });
+  }).toPass();
+});

@@ -2,7 +2,7 @@
 export type SaveStatus = "idle" | "saving" | "saved" | "failed" | "conflict";
 
 /** 마지막 저장 시도의 실패 종류. 다음 저장을 시도할 때까지 유지한다. */
-export type SaveError = "failed" | "conflict";
+export type SaveError = "failed" | "expired" | "conflict";
 
 export function deriveSaveStatus({
   pending,
@@ -16,6 +16,8 @@ export function deriveSaveStatus({
   savedOnce: boolean;
 }): SaveStatus {
   if (pending) return "saving";
+  // 로그인 만료도 상단 바에는 저장 실패로 보이고, 이유는 배너가 알린다.
+  if (error === "expired") return "failed";
   if (error) return error;
   if (savedOnce && !dirty) return "saved";
   return "idle";

@@ -15,6 +15,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { ApiClientError } from "@/lib/api/client";
+import { mutationErrorMessage } from "@/lib/api/session-expired";
 import { cn } from "@/lib/utils";
 import { NAME_MAX_LENGTH, nameInputSchema } from "@/lib/validations/me";
 import type { Me } from "@/server/services/me-view";
@@ -71,7 +72,10 @@ function ProfileSection({ me }: { me: Me }) {
       setError(
         cause instanceof ApiClientError && cause.fields.name
           ? cause.fields.name
-          : "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+          : mutationErrorMessage(
+              cause,
+              "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+            ),
       );
     },
   });

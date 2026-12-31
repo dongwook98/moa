@@ -18,7 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { QueryBoundary } from "@/components/ui/query-boundary";
+import { LoadError, QueryBoundary } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiClientError } from "@/lib/api/client";
@@ -137,21 +137,30 @@ function ReviewRun({
     <QueryBoundary
       key={journalId}
       fallback={
-        <SheetBody title={<span className="sr-only">기록 불러오는 중</span>}>
-          <div aria-busy className="flex flex-col gap-3">
-            <Skeleton className="h-5 w-full rounded-xs" />
-            <Skeleton className="h-5 w-5/6 rounded-xs" />
-            <Skeleton className="h-5 w-2/3 rounded-xs" />
+        <>
+          <SheetBody title={<span className="sr-only">기록 불러오는 중</span>}>
+            <div aria-busy className="flex flex-col gap-3">
+              <Skeleton className="h-5 w-full rounded-xs" />
+              <Skeleton className="h-5 w-5/6 rounded-xs" />
+              <Skeleton className="h-5 w-2/3 rounded-xs" />
+            </div>
+          </SheetBody>
+          {/* 아래 복습 결과 폼 자리 */}
+          <div className="shrink-0 border-t border-border bg-paper px-5 py-5 sm:px-8">
+            <div className="mx-auto flex max-w-narrow flex-col gap-5">
+              <Skeleton className="h-20" />
+              <Skeleton className="h-24" />
+              <Skeleton className="h-24" />
+              <Skeleton className="h-11" />
+            </div>
           </div>
-        </SheetBody>
+        </>
       }
       renderError={(retry) => (
-        <SheetBody title="불러오지 못했어요">
-          <div>
-            <Button variant="secondary" onClick={retry}>
-              다시 시도
-            </Button>
-          </div>
+        <SheetBody
+          title={<span className="sr-only">기록을 불러오지 못함</span>}
+        >
+          <LoadError onRetry={retry} />
         </SheetBody>
       )}
     >

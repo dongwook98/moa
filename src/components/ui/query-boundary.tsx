@@ -41,7 +41,8 @@ export function QueryBoundary({
   );
 }
 
-function LoadError({ onRetry }: { onRetry: () => void }) {
+/** 불러오기 실패 안내. renderError에서 자리를 따로 잡을 때도 이 모양을 쓴다. */
+export function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
     <Notice className="flex flex-col items-start gap-3">
       <p>불러오지 못했어요</p>

@@ -364,12 +364,12 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 | --- | --- | --- | --- |
 | 로컬 | Docker Postgres (Windows는 Docker Desktop + WSL2, 줄바꿈은 `.gitattributes` LF 고정) | 선택(로컬 콜백 등록 시) | 시드 스크립트 |
 | CI | GitHub Actions `services: postgres` | 사용 안 함 | 테스트 픽스처 |
-| 프리뷰 | PR별 Neon 브랜치(Vercel 통합) | 버튼 숨김 | 시드, 리셋 Cron 없음 |
+| 프리뷰(`develop`) | Neon 브랜치 `preview/develop`(Vercel 통합) | 버튼 숨김 | 시드, 리셋 Cron 없음 |
 | 프로덕션 | Neon | Google·GitHub | 시드 + 매일 리셋 Cron |
 
 ### 11.1 배포 (D81)
 
-`main` 머지가 프로덕션, PR이 프리뷰 배포다. Vercel 빌드 명령은 `pnpm vercel-build`(`vercel.json`)이고 환경마다 아래를 차례로 돈다(`src/lib/deploy/build-steps.ts`).
+`main` 머지가 프로덕션, `develop` 머지가 프리뷰 배포다. 기능 브랜치와 PR은 배포하지 않는다(`vercel.json`의 `git.deploymentEnabled`, D88). 브랜치 이름에 `/`가 있어 전체를 끄는 패턴은 `*`가 아니라 `**`로 쓴다. Vercel 빌드 명령은 `pnpm vercel-build`(`vercel.json`)이고 환경마다 아래를 차례로 돈다(`src/lib/deploy/build-steps.ts`).
 
 | 환경 | 빌드 단계 |
 | --- | --- |
@@ -383,7 +383,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 
 | 변수 | 프로덕션 | 프리뷰 | 비고 |
 | --- | --- | --- | --- |
-| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Neon 통합 | Neon 통합(PR별 브랜치) | 직접 넣지 않는다 |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Neon 통합 | Neon 통합(`preview/develop` 브랜치) | 직접 넣지 않는다 |
 | `BETTER_AUTH_SECRET` | ✓ | ✓ | 환경마다 다른 값 (`openssl rand -base64 32`) |
 | `BETTER_AUTH_URL` | 개인 도메인을 붙일 때만 | 넣지 않음 | 없으면 Vercel 주소 |
 | `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | ✓ | ✓ | Gmail 주소·앱 비밀번호. `EMAIL_FROM`(예. `moa <주소>`)이 없으면 `SMTP_USER`. production 모드에서 키가 없으면 메일이 발송되지 않는다 |

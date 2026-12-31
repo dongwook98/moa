@@ -45,7 +45,7 @@
 ### 품질·배포
 
 - **D24. 테스트 DB는 로컬 Docker Postgres, CI는 GitHub Actions.** 제약(CASCADE, UNIQUE, 표현식 인덱스)을 실제 DB로 검증한다. E2E는 이메일 계정을 사용하고 OAuth는 수동 체크리스트로 확인한다.
-- **D25. 프리뷰는 PR별 Neon 브랜치 + 테스트 계정 시드, OAuth 버튼 숨김.** 프리뷰 URL이 매번 바뀌어 OAuth 콜백을 등록할 수 없다. 리셋 Cron은 프로덕션 전용.
+- **D25. 프리뷰는 PR별 Neon 브랜치 + 테스트 계정 시드, OAuth 버튼 숨김.** 프리뷰 URL이 매번 바뀌어 OAuth 콜백을 등록할 수 없다. 리셋 Cron은 프로덕션 전용. (PR별 프리뷰는 D88로 바뀜)
 - **D26. 제품명 moa.** 저장소 이름과 맞춘다.
 
 ## 2026-12-11 — 디자인 시스템
@@ -184,7 +184,7 @@
 
 ## 2026-12-21 — 배포 (TASK-016)
 
-- **D81. 마이그레이션은 Vercel 빌드에서 돌리고, Better Auth 주소는 Vercel 변수에서 정한다.** 빌드 명령(`pnpm vercel-build`)이 프로덕션·프리뷰에서 `prisma migrate deploy`를 먼저 돌리고, 프리뷰는 테스트 계정 시드까지 한다(D25). 손으로 마이그레이션하면 배포와 스키마가 어긋날 틈이 생기고, 프리뷰는 PR마다 새 Neon 브랜치라 손으로 할 수도 없다. 마이그레이션이 실패하면 빌드가 실패해 이전 배포가 그대로 남는다. GitHub Actions에서 마이그레이션하는 안은 Neon 브랜치 주소를 Actions로 넘겨야 해서 택하지 않았다. 마이그레이션은 Neon 풀러(PgBouncer)를 거치면 advisory lock이 안 돼 `DATABASE_URL_UNPOOLED`로 한다. 프리뷰 URL은 배포마다 바뀌어 `BETTER_AUTH_URL`을 고정할 수 없으므로, 값이 없으면 `VERCEL_*` 주소로 baseURL을 정하고 배포별 주소도 trusted origin에 넣는다. 개인 도메인이 없어 첫 배포는 `*.vercel.app` 주소로 하고, OAuth는 키를 넣기 전까지 끈다.
+- **D81. 마이그레이션은 Vercel 빌드에서 돌리고, Better Auth 주소는 Vercel 변수에서 정한다.** 빌드 명령(`pnpm vercel-build`)이 프로덕션·프리뷰에서 `prisma migrate deploy`를 먼저 돌리고, 프리뷰는 테스트 계정 시드까지 한다(D25). 손으로 마이그레이션하면 배포와 스키마가 어긋날 틈이 생기고, 프리뷰는 PR마다 새 Neon 브랜치라 손으로 할 수도 없다. 마이그레이션이 실패하면 빌드가 실패해 이전 배포가 그대로 남는다. GitHub Actions에서 마이그레이션하는 안은 Neon 브랜치 주소를 Actions로 넘겨야 해서 택하지 않았다. 마이그레이션은 Neon 풀러(PgBouncer)를 거치면 advisory lock이 안 돼 `DATABASE_URL_UNPOOLED`로 한다. 프리뷰 URL은 배포마다 바뀌어 `BETTER_AUTH_URL`을 고정할 수 없으므로, 값이 없으면 `VERCEL_*` 주소로 baseURL을 정하고 배포별 주소도 trusted origin에 넣는다. 개인 도메인이 없어 첫 배포는 `*.vercel.app` 주소로 하고, OAuth는 키를 넣기 전까지 끈다. (프리뷰 대상은 D88로 바뀜)
 
 ## 2026-12-24 — 메일 발송 (TASK-030)
 
@@ -205,3 +205,7 @@
 ## 2026-12-31 — 모바일 에디터 세부 정보 (TASK-017)
 
 - **D86. 세부 정보 필드는 화면 폭에 따라 패널과 하단 시트 중 한 곳에만 마운트한다.** 두 곳에 모두 그리고 CSS로 하나를 숨기면 필드 안에서만 쓰는 상태(쓰다 만 태그 등)와 포커스 대상이 두 벌이 되어 어긋난다. 폭은 `useIsMobile`(`matchMedia`, 640px 미만)로 읽고, 서버 렌더와 hydration 첫 렌더는 CSS로 요약 줄만 보이게 해 깜빡임을 막는다. 모바일에서는 시트를 닫아도 내용을 마운트해 둔다(`keepMounted`). 검증 오류가 시트 안 필드에만 있으면 시트를 열고 첫 오류 필드로 포커스를 옮긴다. 제목·본문에도 오류가 있으면 시트가 그 오류를 가리므로 열지 않고 요약 줄에만 표시한다.
+
+## 2026-12-31 — 프리뷰 배포 범위 (TASK-031)
+
+- **D88. 프리뷰 배포는 `develop` 하나만 남긴다. D25의 PR별 프리뷰를 바꾼다.** PR마다 생긴 Neon 브랜치가 머지 뒤에도 남아 브랜치 한도를 넘었고, 프리뷰 배포가 실패하면서 `scripts/merge-pr.sh`의 체크 확인도 막혔다. `vercel.json`의 `git.deploymentEnabled`에서 `**`를 끄고 `main`·`develop`만 켠다. `*`는 `feat/…`처럼 `/`가 있는 이름에 맞지 않는다. `develop` 프리뷰는 첫 프로덕션 배포 전에 실제 Vercel 환경의 마이그레이션·환경 변수를 확인하려고 남긴다. 기능 PR 화면을 배포 주소에서 써볼 수 없는 대신 `/ui-check` 스크린샷과 CI로 확인한다. Neon API로 브랜치를 자동 삭제하는 안은 API 키를 관리해야 해서, Supabase로 옮기는 안은 PR별 브랜치가 유료이고 무료 플랜이 7일 비활성 시 멈춰서(D5) 택하지 않았다. 테스트 계정 시드와 OAuth 버튼 숨김은 그대로다.

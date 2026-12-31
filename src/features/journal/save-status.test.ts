@@ -33,6 +33,12 @@ describe("deriveSaveStatus", () => {
     );
   });
 
+  it("로그인 만료는 저장 실패로 보여 준다", () => {
+    expect(deriveSaveStatus({ ...base, error: "expired", dirty: true })).toBe(
+      "failed",
+    );
+  });
+
   it("실패와 충돌은 이어서 고쳐도 다음 저장 시도 전까지 남는다", () => {
     expect(deriveSaveStatus({ ...base, error: "failed", dirty: true })).toBe(
       "failed",

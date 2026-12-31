@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { ApiClientError } from "@/lib/api/client";
+import { isSessionExpired } from "@/lib/api/session-expired";
 import type { ISODate } from "@/lib/dates";
 import {
   journalInputSchema,
@@ -95,7 +96,7 @@ export function useJournalForm({
         return;
       }
     }
-    setSaveError("failed");
+    setSaveError(isSessionExpired(error) ? "expired" : "failed");
   }
 
   const createMutation = useMutation({
@@ -187,7 +188,7 @@ export function useJournalForm({
     addFieldError: (field: string, message: string) =>
       setErrors((prev) => ({ ...prev, [field]: message })),
     formError,
-    saveFailed: saveError === "failed",
+    saveError,
     guard,
     conflict: {
       open: conflictOpen,

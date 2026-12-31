@@ -17,6 +17,7 @@ import {
   resolveReviewDate,
   type ReviewChoice,
 } from "@/features/review/review-date-picker";
+import { SESSION_EXPIRED_MESSAGE } from "@/lib/api/session-expired";
 import { APP_TIMEZONE, todayInTimeZone, type ISODate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { JournalDetail } from "@/server/services/journal-view";
@@ -49,6 +50,10 @@ const JournalEditor = dynamic(
     loading: () => <Skeleton aria-busy className="min-h-80" />,
   },
 );
+
+// 글줄 높이는 그대로 두고 누르는 영역만 44px로 넓힌다.
+const ALERT_ACTION_CLASS =
+  "relative inline-block font-semibold underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']";
 
 /**
  * 기록 작성·수정 폼(SCREENS §5). 본문은 BlockNote 에디터(TECH_SPEC §4).
@@ -135,18 +140,11 @@ export function JournalForm({
       />
 
       {form.formError ? <FormAlert>{form.formError}</FormAlert> : null}
-      {form.saveFailed ? (
-        <FormAlert>
-          저장하지 못했어요. 내용은 그대로 있어요 ·{" "}
-          <button
-            type="button"
-            onClick={retry}
-            // 글줄 높이는 그대로 두고 누르는 영역만 44px로 넓힌다.
-            className="relative font-semibold underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
-          >
-            다시 시도
-          </button>
-        </FormAlert>
+      {form.saveError === "failed" || form.saveError === "expired" ? (
+        <SaveErrorAlert
+          expired={form.saveError === "expired"}
+          onRetry={retry}
+        />
       ) : null}
 
       <LeaveConfirmDialog
@@ -311,6 +309,41 @@ function SaveBar({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** 저장 실패 안내. 로그인 만료(401)면 다시 로그인할 길도 함께 보여 준다(D83). */
+function SaveErrorAlert({
+  expired,
+  onRetry,
+}: {
+  expired: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <FormAlert>
+      {expired ? (
+        <>
+          {SESSION_EXPIRED_MESSAGE} 내용은 그대로 있어요 ·{" "}
+          {/* 이 탭의 내용을 지키려고 새 탭에서 로그인하고 돌아와 다시 시도하게 한다. */}
+          <a
+            href="/login"
+            target="_blank"
+            rel="noopener"
+            className={ALERT_ACTION_CLASS}
+          >
+            다시 로그인
+            <span className="sr-only"> (새 탭)</span>
+          </a>{" "}
+          ·{" "}
+        </>
+      ) : (
+        <>저장하지 못했어요. 내용은 그대로 있어요 · </>
+      )}
+      <button type="button" onClick={onRetry} className={ALERT_ACTION_CLASS}>
+        다시 시도
+      </button>
+    </FormAlert>
   );
 }
 

@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ApiClientError } from "@/lib/api/client";
+import { mutationErrorMessage } from "@/lib/api/session-expired";
 import { APP_TIMEZONE, todayInTimeZone, type ISODate } from "@/lib/dates";
 
 import { defaultReviewPreset } from "../journal/format";
@@ -104,7 +105,10 @@ function ScheduleForm({
       setError(
         cause instanceof ApiClientError && cause.fields.nextReviewDate
           ? cause.fields.nextReviewDate
-          : "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+          : mutationErrorMessage(
+              cause,
+              "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+            ),
       );
     },
   });

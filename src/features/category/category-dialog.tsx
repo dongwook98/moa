@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { CATEGORY_DOT } from "@/features/journal/journal-parts";
 import { ApiClientError } from "@/lib/api/client";
+import { mutationErrorMessage } from "@/lib/api/session-expired";
 import { CATEGORY_COLORS, type CategoryColor } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 import {
@@ -118,7 +119,7 @@ function CategoryForm({
           return;
         }
       }
-      setErrors({ form: FAILED_MESSAGE });
+      setErrors({ form: mutationErrorMessage(cause, FAILED_MESSAGE) });
     },
   });
 

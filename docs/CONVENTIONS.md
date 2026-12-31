@@ -80,8 +80,8 @@
 - 서버 prefetch는 같은 key를 쓰고 `queryFn`에서 service를 직접 부른다. 이미 불러온 단건은 `setQueryData`로 넣는다.
 - 서버 DTO 타입은 `@/server/services/*-view.ts`(집계는 `*-aggregate.ts`)에서 `import type`으로만 가져온다. `*-service.ts`는 DTO 타입을 export하지 않는다.
 - 조회는 `xxxQueries.list(...)`·`detail(id)`처럼 `queryOptions()`로 key와 `queryFn`을 묶어 `queries.ts`에서 export한다. 컴포넌트는 `useSuspenseQuery(journalQueries.list(params))`로 쓰고, 서버 prefetch는 그 `queryKey`에 service `queryFn`을 쓴다. (TASK-020에서 적용)
-- 재시도: 4xx는 다시 시도하지 않는다. 네트워크 오류·5xx만 1번. `get-query-client.ts`에서 한 번 설정한다. (TASK-023에서 적용)
-- 401: 조회가 401이면 전역에서 `/login?next=<현재 경로>`로 보낸다. 변경이 401이면 이동하지 않고 "다시 로그인해 주세요"를 보여 준다(쓰던 내용 유지). (TASK-023에서 적용)
+- 재시도: 4xx는 다시 시도하지 않는다. 네트워크 오류·5xx만 1번. `get-query-client.ts`에서 한 번 설정한다.
+- 401: 조회가 401이면 전역에서 `/login?next=<현재 경로>`로 보낸다(기록 작성·수정 화면은 제외, D83). 변경이 401이면 이동하지 않고 안내를 보여 준다(쓰던 내용 유지). `onError`의 일반 실패 문구는 `mutationErrorMessage(error, "…")`로 감싼다.
 
 ### 2.3 화면 상태
 

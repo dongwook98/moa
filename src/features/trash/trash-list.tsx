@@ -28,6 +28,7 @@ import { Notice } from "@/components/ui/notice";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatStudyDate } from "@/features/journal/format";
+import { mutationErrorMessage } from "@/lib/api/session-expired";
 import { parseTrashPage } from "@/lib/validations/trash";
 import { cn } from "@/lib/utils";
 import type { TrashItem } from "@/server/services/trash-service";
@@ -40,6 +41,8 @@ import {
   restoreFromTrash,
   trashKeys,
 } from "./queries";
+
+const DELETE_FAILED_MESSAGE = "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
 function trashHref(page: number) {
   return page > 1 ? `/settings/trash?page=${page}` : "/settings/trash";
@@ -141,8 +144,13 @@ function TrashRow({ item }: { item: TrashItem }) {
       toast("복원했어요");
       void invalidateAfterTrashChange(queryClient);
     },
-    onError: () =>
-      toast.error("복원하지 못했어요. 잠시 후 다시 시도해 주세요."),
+    onError: (cause) =>
+      toast.error(
+        mutationErrorMessage(
+          cause,
+          "복원하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        ),
+      ),
   });
 
   return (
@@ -187,8 +195,12 @@ function PurgeDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
   const mutation = useMutation({
     mutationFn: () => purgeFromTrash(item.id),
+    onMutate: () => setError(null),
+    onError: (cause) =>
+      setError(mutationErrorMessage(cause, DELETE_FAILED_MESSAGE)),
     onSuccess: () => {
       onOpenChange(false);
       toast("영구 삭제했어요");
@@ -199,12 +211,15 @@ function PurgeDialog({
   return (
     <ConfirmDialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (!next) setError(null);
+        onOpenChange(next);
+      }}
       title="기록을 영구 삭제할까요?"
       description="이 기록과 복습 이력이 영구 삭제돼요. 되돌릴 수 없어요."
       confirmLabel="영구 삭제"
       pending={mutation.isPending}
-      failed={mutation.isError}
+      error={error}
       onConfirm={() => mutation.mutate()}
     />
   );
@@ -218,8 +233,12 @@ function EmptyTrashDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
   const mutation = useMutation({
     mutationFn: emptyTrash,
+    onMutate: () => setError(null),
+    onError: (cause) =>
+      setError(mutationErrorMessage(cause, DELETE_FAILED_MESSAGE)),
     onSuccess: () => {
       onOpenChange(false);
       toast("휴지통을 비웠어요");
@@ -230,12 +249,15 @@ function EmptyTrashDialog({
   return (
     <ConfirmDialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (!next) setError(null);
+        onOpenChange(next);
+      }}
       title="휴지통을 비울까요?"
       description="휴지통의 모든 기록과 복습 이력이 영구 삭제돼요. 되돌릴 수 없어요."
       confirmLabel="휴지통 비우기"
       pending={mutation.isPending}
-      failed={mutation.isError}
+      error={error}
       onConfirm={() => mutation.mutate()}
     />
   );
@@ -248,7 +270,7 @@ function ConfirmDialog({
   description,
   confirmLabel,
   pending,
-  failed,
+  error,
   onConfirm,
 }: {
   open: boolean;
@@ -257,7 +279,7 @@ function ConfirmDialog({
   description: string;
   confirmLabel: string;
   pending: boolean;
-  failed: boolean;
+  error: string | null;
   onConfirm: () => void;
 }) {
   return (
@@ -272,9 +294,9 @@ function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        {failed ? (
+        {error ? (
           <p role="alert" className="text-caption text-danger">
-            삭제하지 못했어요. 잠시 후 다시 시도해 주세요.
+            {error}
           </p>
         ) : null}
         <AlertDialogFooter>

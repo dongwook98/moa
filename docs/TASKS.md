@@ -295,6 +295,23 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 - 디자인 규칙 테스트가 `pnpm verify`에 포함되고 `src`의 금지 패턴 0곳, `text-[14px]`을 넣으면 실패
 - 주요 화면의 모습이 전후로 크게 달라지지 않음 (모바일·데스크톱 × 라이트·다크 비교)
 
+### TASK-020 조회 화면을 Suspense 패턴으로 전환
+
+이슈 #43. 결정 D84.
+
+- [x] `<QueryBoundary>`(스켈레톤 + "불러오지 못했어요" + [다시 시도])와 `<ParamLink>` 추가, 화면별 오류 UI 정리
+- [x] 도메인별 `xxxQueries`(`queryOptions()`)로 조회 통일, 서버 prefetch도 같은 `queryKey`
+- [x] 기록 목록·상세, 캘린더, 복습 목록·시트, 분석, 대시보드, 설정, 휴지통을 `useSuspenseQuery`로 전환
+- [x] 캘린더 `?date=` 첫 진입에서 그날 기록도 prefetch
+- [x] `TECH_SPEC` §6, `CONVENTIONS` §2.2·§2.3, `SCREENS` §4, `decisions.md`(D84)
+
+완료 기준:
+
+- 화면 조회에 `useQuery`·`keepPreviousData`·`isPending`/`isError` 분기 0곳(보조 조회는 D84 예외)
+- 조건을 바꾸면 결과 영역만 스켈레톤이 되고 검색창 포커스·입력값이 유지됨
+- 조회가 500이면 해당 영역만 오류가 되고 [다시 시도]로 복구됨. 대시보드는 인사 카드가 남음
+- 서버가 채운 첫 화면은 같은 조회를 다시 보내지 않음
+
 ### TASK-019 화면 확인을 서브에이전트로
 
 이슈 #39.

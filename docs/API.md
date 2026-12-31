@@ -377,7 +377,7 @@ Vercel Cron 전용. 인증은 `demo-reset`과 같다(`Authorization: Bearer ${CR
 | 분야 생성·수정 | `categories`, `journals`, `calendar`, `analytics` |
 | 분야 삭제 | 위와 같음 + `dashboard` |
 | 이름 변경 | `me` |
-| 로그아웃·계정 삭제 | `queryClient.clear()` |
+| 로그아웃·계정 삭제, 조회 401로 로그인 화면 이동 | `queryClient.clear()` |
 
 query key에는 사용자 ID를 넣지 않는다. QueryClient는 브라우저 세션마다 만들고, 로그아웃 시 비운다(`TECH_SPEC.md` §6).
 

@@ -294,6 +294,8 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 - **조회:** 조회 로직은 `server/services`에 한 번만 구현한다.
   - 서버 컴포넌트는 `queryClient.prefetchQuery()`에서 service 함수를 **직접** 호출하고 `dehydrate()` 결과를 `<HydrationBoundary>`로 넘긴다. 서버에서 자기 API로 HTTP 요청을 보내지 않는다.
   - 클라이언트의 `useQuery()`는 Route Handler(`/api/...`)를 호출하며, Route Handler는 세션 확인 → Zod 검증 → 같은 service 함수를 호출한다.
+- **조회 재시도:** 네트워크 오류와 5xx만 1번 다시 시도하고 4xx는 다시 시도하지 않는다. 429는 `Retry-After`가 있어도 자동으로 다시 시도하지 않는다. `lib/query/get-query-client.ts`에서 한 번 설정한다. 서버 prefetch는 다시 시도하지 않는다.
+- **로그인 만료(401):** 조회가 401이면 `queryClient.clear()` 후 `/login?next=<현재 경로>`로 이동한다. 단, 기록 작성·수정 화면은 쓰던 내용을 지키려고 이동하지 않는다. 변경이 401이면 어느 화면이든 이동하지 않고 "로그인이 만료됐어요. 다시 로그인해 주세요."를 보여 준다(D83).
 - **변경:** Route Handler + `useMutation()`. 성공 시 관련 query key(목록, 캘린더, 대시보드, 분석, 복습)를 `invalidateQueries()`로 무효화한다.
 - **상태 소유권:** 필터·검색·정렬·페이지·캘린더 월·분석 기간은 URL searchParams가 원천이며 query key는 이 값에서 만든다. 서버 데이터는 TanStack Query 캐시가 클라이언트 측 원천이다.
 - **캐시 격리:** QueryClient는 브라우저 세션마다 생성하고 로그아웃 시 `queryClient.clear()`를 호출한다.
@@ -308,7 +310,7 @@ MVP 블록: Paragraph, Heading 1~3, Bulleted List, Numbered List, Todo(Check Lis
 ### 6.2 수동 저장과 충돌 처리
 
 - 저장 중 버튼을 비활성화해 중복 제출을 막는다.
-- 저장 실패 시 에디터 내용을 유지하고 상단 배너와 저장 상태 표시에 재시도 버튼을 보여준다(토스트를 쓰지 않음). 재시도는 지금 폼 내용으로 다시 저장한다.
+- 저장 실패 시 에디터 내용을 유지하고 상단 배너와 저장 상태 표시에 재시도 버튼을 보여준다(토스트를 쓰지 않음). 재시도는 지금 폼 내용으로 다시 저장한다. 로그인이 만료됐으면(401) 배너에 새 탭으로 여는 [다시 로그인] 링크를 함께 둔다.
 - 미저장 변경이 있으면 `beforeunload`와 앱 내 링크 이동에서 확인 다이얼로그를 띄운다. 브라우저 뒤로가기는 막지 않는다(D48).
 - 수정 요청은 불러온 시점의 `updated_at`을 함께 보낸다. `UPDATE ... WHERE id = ? AND user_id = ? AND updated_at = ?`가 0행이면 409를 반환하고 "다른 곳에서 수정됨"을 안내한다.
 

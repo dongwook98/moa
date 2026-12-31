@@ -123,6 +123,35 @@ test("기록 폼에서 새 분야를 만들면 바로 선택되고 저장 값에
   ).toBeVisible();
 });
 
+test("분야 목록을 불러오는 중에 새 분야를 만들어도 선택된 채로 남는다", async ({
+  page,
+  user,
+}) => {
+  void user;
+  // 첫 목록 응답(새 분야가 없는 목록)을 분야를 만든 뒤에 도착하게 한다.
+  let release = () => {};
+  const created = new Promise<void>((resolve) => (release = resolve));
+  let first = true;
+  await page.route("**/api/categories", async (route) => {
+    if (route.request().method() !== "GET" || !first) return route.fallback();
+    first = false;
+    const response = await route.fetch();
+    await created;
+    // 조회가 취소됐으면 응답할 곳이 없다.
+    await route.fulfill({ response }).catch(() => {});
+  });
+
+  await page.goto("/journal/new");
+  const select = page.getByRole("combobox", { name: "분야" });
+  await select.selectOption({ label: "+ 새 분야 만들기" });
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("이름").fill("Redux");
+  await dialog.getByRole("button", { name: "추가" }).click();
+  await expect(page.getByText("분야를 추가했어요.")).toBeVisible();
+  release();
+  await expect(select.locator("option:checked")).toHaveText("Redux");
+});
+
 test("태그 입력은 내 태그를 추천하고 목록에서 고를 수 있다", async ({
   page,
   user,

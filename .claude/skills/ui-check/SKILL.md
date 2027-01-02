@@ -1,7 +1,7 @@
 ---
 name: ui-check
 description: moa에서 바뀐 화면을 ui-checker 에이전트에 맡겨 모바일·데스크톱 × 라이트·다크 4가지로 스크린샷을 찍고 SCREENS.md·DESIGN.md와 다른 점을 보고받는다. UI를 바꾼 뒤, "/ui-check", "화면 확인해줘"일 때 쓴다.
-argument-hint: [경로 ...] (예. /journals /dashboard)
+argument-hint: [경로 ...] (예. /journal /dashboard)
 ---
 
 # /ui-check — 화면 확인
@@ -10,7 +10,7 @@ argument-hint: [경로 ...] (예. /journals /dashboard)
 
 ## 1. 대상 경로
 
-인자로 받은 경로를 쓴다. 없으면 `git diff --name-only develop...HEAD`에서 `src/app/**/page.tsx`가 바뀐 라우트를 고른다. 공용 컴포넌트만 바뀌었으면 그 컴포넌트를 쓰는 대표 화면 1~2개를 고른다.
+인자로 받은 경로를 쓴다. 없으면 `git diff --name-only origin/develop...HEAD`에서 고른다. `src/app/**/page.tsx`가 바뀌었으면 그 라우트, `src/features/<기능>`이 바뀌었으면 그 컴포넌트를 쓰는 라우트다. 공용 컴포넌트만 바뀌었으면 그 컴포넌트를 쓰는 대표 화면 1~2개를 고른다.
 
 바뀐 화면에 따로 볼 상태(빈 상태, 오류, 신규 사용자 등)가 있으면 함께 적는다.
 

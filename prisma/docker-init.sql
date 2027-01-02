@@ -1,0 +1,1 @@
+CREATE DATABASE moa_test OWNER moa;

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "pnpm vercel-build",
+  "git": {
+    "deploymentEnabled": { "**": false, "main": true, "develop": true }
+  },
+  "crons": [
+    { "path": "/api/cron/demo-reset", "schedule": "0 19 * * *" },
+    { "path": "/api/cron/trash-purge", "schedule": "0 19 * * *" }
+  ]
+}

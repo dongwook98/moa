@@ -5,3 +5,5 @@ docs
 AGENTS.md
 CLAUDE.md
 src/generated
+# 외부에서 설치한 스킬은 원본 그대로 둔다
+.claude/skills/claude-md-improver

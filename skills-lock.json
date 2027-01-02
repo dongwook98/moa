@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "claude-md-improver": {
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "computedHash": "d6067bb87758243b6817ae021a0b72e409db8919cec22a4cdfc053cd5b269622",
+      "installMode": "copy",
+      "skillPath": "plugins/claude-md-management/skills/claude-md-improver/SKILL.md",
+      "source": "anthropics/claude-plugins-official",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

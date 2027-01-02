@@ -37,11 +37,13 @@ gh pr list --repo dongwook98/moa --state open --json number,title,headRefName
 
 ```bash
 git status --short
-git fetch origin && git switch develop && git pull --ff-only
-git switch -c feat/task-NNN-<짧은-영문-슬러그>
+git fetch origin
+git switch --no-track -c feat/task-NNN-<짧은-영문-슬러그> origin/develop
 ```
 
-슬러그는 이슈 제목을 영어 2~3단어로 줄인다 (예. `feat/task-002-auth`, `feat/task-009-review`). 버그는 `fix/<슬러그>`.
+슬러그는 이슈 제목을 영어 2~3단어로 줄인다 (예. `feat/task-002-auth`, `feat/task-009-review`). 버그는 TASK 번호가 없으므로 이슈 번호를 넣는다 (예. `fix/75-demo-banner`). `/task-done`이 이 번호로 이슈를 찾는다.
+
+`develop`으로 전환하지 않는다. 다른 워크트리가 `develop`을 쓰고 있으면 `git switch develop`이 실패한다.
 
 ## 4. 참고 문서 읽기
 

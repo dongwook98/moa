@@ -519,3 +519,19 @@ TASK-014에서 분리(#32). TASK-006 머지 뒤 진행.
 
 - 이 작업의 PR에 Vercel 프리뷰 배포가 생기지 않음
 - 머지 후 `develop` 프리뷰 배포 성공
+
+### TASK-034 Claude Code 작업 흐름 정비
+
+이슈 #82. 결정 D90·D91.
+
+- [x] 훅 2개를 Node로 전환(`protect-files.mjs`, `format.mjs`)하고 테스트 추가
+- [x] `/task`·`/task-done`: 워크트리·버그 브랜치·`src/features` 화면 변경 처리, diff 기준 `origin/develop`
+- [x] `/ui-check`·`ui-checker`: 화면 고르는 기준, `scripts/dev-port.mjs`로 포트 확인·종료
+- [x] `spec-reviewer`: 범위 밖 예시에서 전문 검색 제거
+- [x] `CLAUDE.md` 정리와 `docs/WINDOWS.md` 분리, `claude-md-improver` 스킬 추가
+- [x] `develop`·`main` 필수 체크에 `e2e` 추가
+
+완료 기준:
+
+- Windows 경로로도 보호 파일 수정이 막히고 저장소 안 파일에 Prettier가 적용됨
+- `develop`이 다른 워크트리에 있어도 `/task`의 브랜치 명령이 성공

@@ -45,6 +45,9 @@ next-env.d.ts
 # playwright mcp
 .playwright-mcp
 
+# impeccable 점검 보고서
+.impeccable
+
 # playwright e2e
 /test-results
 /playwright-report

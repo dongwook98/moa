@@ -213,3 +213,8 @@
 ## 2026-12-31 — 테스트 계정 배너와 상단 고정 요소 (#75)
 
 - **D89. 테스트 계정 배너는 잰 높이를 CSS 변수로 알리고, 화면 위에 고정하는 요소는 그만큼 내려 붙는다. D38을 보완한다.** 배너와 에디터 상단 바가 둘 다 화면 맨 위에 고정돼, 스크롤하면 배너가 [저장]을 가렸다. 배너가 `ResizeObserver`로 잰 높이를 `--demo-banner-height`에 넣고, 상단 바는 `top: var(--demo-banner-height, 0px)`로 붙는다. 배너가 없으면 변수도 없어 일반 계정은 그대로 0이다. `top`을 고정값으로 두는 안은 모바일 줄바꿈이나 글자 확대로 배너 높이가 달라지면 어긋나서, 상단 바를 배너와 한 컨테이너에 넣는 안은 폼 안의 저장 상태가 레이아웃과 얽혀서 택하지 않았다.
+
+## 2027-01-02 — Claude Code 작업 흐름 정비 (TASK-034)
+
+- **D90. Claude Code 훅과 스킬이 쓰는 스크립트는 Node로 작성한다.** bash 훅은 `jq`가 필요한데 Windows 개발 PC에는 없어서, 파일 보호와 자동 포맷이 오류 없이 꺼져 있었다. `jq`를 설치해도 포맷 훅은 `C:\…` 경로를 저장소 밖으로 봤다. PC마다 도구를 설치하게 하는 대신, 이미 필수인 Node로 옮기고 `scripts/claude-hooks.test.ts`로 검사한다. 같은 이유로 `ui-checker`의 포트 확인·종료도 `lsof` 대신 `scripts/dev-port.mjs`를 쓴다.
+- **D91. 작업 브랜치는 `origin/develop`에서 바로 만들고, `e2e`도 머지 필수 체크로 둔다. D44를 보완한다.** 다른 워크트리가 `develop`을 쓰고 있으면 `git switch develop`이 실패한다. diff 기준도 로컬 `develop`이 뒤처질 수 있어 `origin/develop`으로 맞춘다. 필수 체크가 `check`뿐이라 `scripts/merge-pr.sh`를 거치지 않으면 E2E가 실패해도 머지할 수 있었다. `develop`과 `main` 모두에 적용한다.

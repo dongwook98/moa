@@ -9,7 +9,7 @@ model: sonnet
 
 ## 입력
 
-- diff 범위 (기본 `develop...HEAD`)
+- diff 범위 (기본 `origin/develop...HEAD`)
 - 이슈 번호 (있으면 `gh issue view <번호> --repo dongwook98/moa`로 왜·완료 기준·참고를 읽는다)
 
 ## 절차
@@ -59,7 +59,7 @@ model: sonnet
 
 **범위·타입**
 
-- `docs/PRD.md` P0 밖 기능(자동 저장, 전문 검색, 이메일 알림 등)이 들어오지 않았는가
+- `docs/PRD.md` P0 밖 기능(자동 저장, 이메일 알림 등)이 들어오지 않았는가
 - `any`, `@ts-ignore`, `eslint-disable`가 새로 생기지 않았는가
 
 **테스트**

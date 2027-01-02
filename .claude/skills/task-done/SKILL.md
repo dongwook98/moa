@@ -19,12 +19,12 @@ description: moa 작업 브랜치를 마무리한다. pnpm verify, UI 확인, sp
 
 ## 1. 작업 정보
 
-브랜치 이름의 `task-NNN`으로 이슈를 찾는다.
+브랜치 이름의 `task-NNN`(작업) 또는 `fix/<이슈 번호>-…`(버그)로 이슈를 찾는다. 이름에 번호가 없으면 대화에서 다룬 이슈 번호를 쓴다.
 
 ```bash
 git branch --show-current
 gh issue list --repo dongwook98/moa --state open --search "TASK-NNN in:title" --json number,title
-gh issue view <번호> --repo dongwook98/moa --json body
+gh issue view <번호> --repo dongwook98/moa --json title,body,labels,milestone
 ```
 
 이슈의 "완료 기준"을 체크리스트로 삼는다.
@@ -41,18 +41,18 @@ pnpm verify
 
 ## 3. UI 확인
 
-`src/app` 또는 `src/components`가 바뀌었으면 `/ui-check`를 실행한다. 찍은 스크린샷 파일 경로를 기록해 두고 6단계에서 올린다.
+`src/app`(`api` 제외)·`src/components`·`src/features`에서 화면에 보이는 코드(`.tsx`, `globals.css`)가 바뀌었으면 `/ui-check`를 실행한다. 찍은 스크린샷 파일 경로를 기록해 두고 6단계에서 올린다.
 
 ## 4. 리뷰
 
-`spec-reviewer` 에이전트에 diff 범위(`develop...HEAD`)와 이슈 번호만 넘긴다. 구현 의도나 결론은 넘기지 않는다.
+`spec-reviewer` 에이전트에 diff 범위(`origin/develop...HEAD`)와 이슈 번호만 넘긴다. 구현 의도나 결론은 넘기지 않는다.
 
 - 차단(blocking) 지적은 고치고 2단계부터 다시 한다.
 - 고치지 않기로 한 지적은 이유와 함께 PR "선택과 이유"에 남긴다.
 
 ## 5. 문서 갱신
 
-- `docs/TASKS.md`에서 해당 TASK의 체크박스 중 완료한 것을 `[x]`로 바꾼다. `/issue`로 새로 만든 TASK라 항목이 없으면 이슈의 범위·완료 기준으로 항목을 추가한다(이슈 번호 함께).
+- 버그 이슈는 `docs/TASKS.md` 항목이 없으므로 건너뛴다. 작업 이슈는 `docs/TASKS.md`에서 해당 TASK의 체크박스 중 완료한 것을 `[x]`로 바꾼다. `/issue`로 새로 만든 TASK라 항목이 없으면 이슈의 범위·완료 기준으로 항목을 추가한다(이슈 번호 함께).
 - API 계약·결정이 바뀌었는데 문서가 안 바뀌었으면 지금 고친다.
 - 별도 커밋: `docs: TASK-NNN TASKS 갱신`.
 
@@ -62,8 +62,8 @@ push와 PR 생성은 확인 없이 한다(D73). PR은 머지 전까지 고치거
 
 ```bash
 git push -u origin HEAD
-gh pr create --repo dongwook98/moa --base develop --title "<type>: <한국어 요약> (TASK-NNN)" \
-  --body-file <본문 파일> --label "type: task" --milestone "<이슈의 마일스톤>"
+gh pr create --repo dongwook98/moa --base develop --title "<type>: <한국어 요약> (<TASK-NNN | 버그는 #이슈 번호>)" \
+  --body-file <본문 파일> --label "<이슈의 type 라벨>" --milestone "<이슈의 마일스톤>"
 ```
 
 본문은 `.github/pull_request_template.md`의 모든 섹션을 채운다.

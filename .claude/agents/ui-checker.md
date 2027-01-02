@@ -16,7 +16,7 @@ model: sonnet
 
 저장소 루트(`git rev-parse --show-toplevel`)에서 포트 3123으로 백그라운드로 띄운다.
 
-- 먼저 `lsof -ti tcp:3123`로 포트를 확인한다. 이미 쓰고 있으면 다른 작업의 서버일 수 있으니 끄지 말고 멈춰서 알린다.
+- 먼저 `node scripts/dev-port.mjs check 3123`으로 포트를 확인한다. 이미 쓰고 있으면 다른 작업의 서버일 수 있으니 끄지 말고 멈춰서 알린다.
 - `node_modules`가 없으면 `pnpm install --frozen-lockfile`을 먼저 한다.
 - `.env`는 읽거나 만들지 않는다. 없으면 `.env.example`을 보고 개발용 값(`DATABASE_URL`, `BETTER_AUTH_SECRET` 임의 값, `BETTER_AUTH_URL=http://localhost:3123`, `NEXT_PUBLIC_OAUTH_ENABLED=false`)을 명령에 직접 넘긴다.
 
@@ -57,7 +57,7 @@ Playwright MCP로 경로·상태마다 찍는다. 파일은 저장소 루트의 
 
 ## 4. 정리
 
-띄운 개발 서버를 끈다: `lsof -ti tcp:3123 | xargs kill`. 1단계에서 직접 띄운 경우에만 끈다.
+띄운 개발 서버를 끈다: `node scripts/dev-port.mjs stop 3123`. 1단계에서 직접 띄운 경우에만 끈다.
 
 ## 출력
 

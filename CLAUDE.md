@@ -13,6 +13,11 @@
 - `docs/TASKS.md` — 작업 순서와 완료 기준
 - `docs/decisions.md` — 결정 근거. 결정을 바꾸면 여기에 새 항목 추가
 - `docs/MANUAL_CHECKLIST.md` — 자동 테스트 밖의 수동 확인 항목(OAuth, 재설정 메일, 한글 IME)
+- `docs/WINDOWS.md` — Windows 개발 환경 준비
+
+## 코드 위치
+
+`src/app`(페이지·Route Handler) → `src/features/<기능>`(화면과 클라이언트 조회) / `src/server`(loader·service·repository). 공용 UI는 `src/components`, 공용 유틸은 `src/lib`. 계층별 책임은 `docs/CONVENTIONS.md` §1·§2.
 
 ## 반드시 지킬 것
 
@@ -35,6 +40,7 @@ lint, typecheck, 관련 테스트(unit·integration·E2E)가 통과해야 완료
 pnpm 사용. Node 22(`pnpm-workspace.yaml`의 `useNodeVersion`).
 
 ```bash
+pnpm dev            # 개발 서버 (:3000)
 pnpm verify         # lint + typecheck + format:check + test (CI와 같음)
 pnpm db:up          # Docker Postgres 시작 (호스트 포트 5433, moa·moa_test DB)
 pnpm db:migrate     # prisma migrate dev
@@ -46,13 +52,13 @@ pnpm test:e2e       # Playwright E2E (next dev :3100 + moa_test, 다른 워크�
 
 처음 설정: `cp .env.example .env` 후 `BETTER_AUTH_SECRET`을 채운다. Gmail SMTP 키(`SMTP_USER`·`SMTP_PASSWORD`)가 없으면 개발 중 메일 링크는 서버 콘솔에 찍힌다. E2E는 처음 한 번 `pnpm exec playwright install chromium`이 필요하다.
 
-Windows: Docker Desktop(`winget install Docker.DockerDesktop`, WSL2)을 설치·실행한 뒤 `pnpm db:up` → `pnpm db:migrate`. 줄바꿈은 `.gitattributes`가 LF로 고정한다. 이 설정 전에 받은 체크아웃은 `git rm --cached -r . && git reset --hard`로 한 번 정규화한다(커밋 안 한 변경이 없을 때만). `/ui-check`가 쓰는 Playwright MCP는 `.mcp.json`에 있다. 처음엔 승인 대기(`claude mcp list`에 "Pending approval")라서 터미널 `claude`에서 승인하거나 `claude mcp add playwright -s local -- npx -y @playwright/mcp@0.0.88`로 등록한 뒤 Claude Code를 새로 시작한다. T3 Code에서는 Claude Code 설정 대신 T3의 프로젝트 MCP 설정에 같은 명령을 등록해야 에이전트가 받는다.
+Windows 준비(Docker Desktop, 줄바꿈, Playwright MCP 승인)는 `docs/WINDOWS.md`를 따른다.
 
 ## 작업 흐름
 
 이슈 1개 = 브랜치 1개 = PR 1개 = 세션 1개. 브랜치는 항상 최신 `develop`에서 만들고, 다른 작업 브랜치 위에 쌓지 않는다(D44).
 
-머지는 사용자가 요청할 때만, 매번 확인을 거쳐 `scripts/merge-pr.sh <PR 번호>`로 한다. PR 체크 확인 → squash 머지 → 머지 후 `develop` CI(verify·통합 테스트·빌드)가 끝날 때까지 기다려 결과를 보고한다. PR은 최신 `develop`을 반영해야 머지된다(strict status checks).
+머지는 사용자가 요청할 때만, 매번 확인을 거쳐 `scripts/merge-pr.sh <PR 번호>`로 한다. PR 체크 확인 → squash 머지 → 머지 후 `develop` CI(verify·통합 테스트·빌드·E2E)가 끝날 때까지 기다려 결과를 보고한다. PR은 최신 `develop`을 반영하고 `check`·`e2e`를 통과해야 머지된다(strict status checks).
 
 브랜치: `develop`(기본, 개발 통합) ← 기능 브랜치(`feat/…`, `fix/…`, `chore/…`)를 squash 머지. 배포는 `develop` → `main` 릴리스 PR을 merge commit으로 머지한다. `main`은 프로덕션이다(D43).
 
